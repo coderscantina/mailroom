@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "sources": [
+    {
+      "name": "holocron",
+      "role": "workspace, type export, SSE client, Kit UI and design documents; code is copied and adapted",
+      "url": "git@github.com:coderscantina/holocron.git",
+      "commit": "b606ff381c119728e55f51c01baa500949b1cbb2",
+      "distributable": false,
+      "license": { "spdx": "MIT", "notes": "Copyright Coder's Cantina. Private repository. Keep the Kit license notices it keeps." }
+    },
+    {
+      "name": "v1per",
+      "role": "release script, CI, SSE topic and cursor scheme, app shell layout",
+      "url": "https://github.com/coderscantina/v1per.git",
+      "commit": "fc5aadc46dd807476046ab8f400f3f1477bf0df4",
+      "distributable": false,
+      "license": { "spdx": "AGPL-3.0-only", "notes": "Mike relicenses the pieces Mailroom copies to MIT (decision 0009, 2026-11-29)." }
+    },
+    {
+      "name": "mailpit",
+      "role": "behavior reference for features and test cases; no API or code is copied",
+      "url": "https://github.com/axllent/mailpit.git",
+      "tag": "v1.34.0",
+      "commit": "1f9bc21b7d7e5322192b86f42d3200a3adae129c",
+      "distributable": true,
+      "license": { "spdx": "MIT" },
+      "notes": "Commit is main on 2026-11-28, where the changelog heads at v1.34.0. Milestone 01 confirms it against the tag."
+    },
+    {
+      "name": "caniemail",
+      "role": "dataset behind the HTML check",
+      "url": "https://github.com/hteumeuleu/caniemail.git",
+      "commit": "cb8109c3f8658e003aa064b47a71b232ddc28d39",
+      "distributable": null,
+      "license": { "spdx": null, "notes": "Milestone 01 confirms the license allows embedding the data in the binary." }
+    }
+  ]
+}
