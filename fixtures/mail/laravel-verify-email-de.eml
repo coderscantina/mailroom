@@ -1,0 +1,95 @@
+From: Acme <hello@acme.test>
+To: Mara Okafor <mara@example.test>
+Subject: =?utf-8?Q?E-Mail-Adresse_best=C3=A4tigen?=
+Date: Sat, 28 Nov 2026 14:10:00 +0000
+Message-ID: <0a1b2c3d4e5f60718293a4b5c6d7e8f9@acme.test>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary=Qy3kLm9p
+
+--Qy3kLm9p
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Acme: https://acme.test
+
+# Hallo!
+
+Bitte klicken Sie auf die Schaltfl=C3=A4che, um Ihre E-Mail-Adresse zu best=
+=C3=A4tigen.
+
+E-Mail-Adresse best=C3=A4tigen: https://acme.test/email/verify/42/2c26b46b6=
+8ffc68ff99b453c1d30413413422d70?expires=3D1795000000&signature=3D8d4e3b2a1f=
+0c9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f1e0d9c8b7a6f5e4d
+
+Wenn Sie kein Konto erstellt haben, sind keine weiteren Handlungen n=C3=B6t=
+ig.
+
+Viele Gr=C3=BC=C3=9Fe,
+Acme
+
+Wenn Sie Schwierigkeiten haben, auf den Button "E-Mail-Adresse best=C3=A4ti=
+gen" zu klicken, kopieren Sie die folgende URL
+in Ihren Webbrowser: [https://acme.test/email/verify/42/2c26b46b68ffc68ff99=
+b453c1d30413413422d70?expires=3D1795000000&signature=3D8d4e3b2a1f0c9e8d7c6b=
+5a4f3e2d1c0b9a8f7e6d5c4b3a2f1e0d9c8b7a6f5e4d](https://acme.test/email/verif=
+y/42/2c26b46b68ffc68ff99b453c1d30413413422d70?expires=3D1795000000&signatur=
+e=3D8d4e3b2a1f0c9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f1e0d9c8b7a6f5e4d)
+
+=C2=A9 2026 Acme. Alle Rechte vorbehalten.
+
+--Qy3kLm9p
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset=3D"utf-8">
+<title>Acme</title>
+<style>body{font-family:sans-serif} .button{padding:8px}</style>
+</head>
+<body>
+<table class=3D"wrapper" width=3D"100%" cellpadding=3D"0" cellspacing=3D"0"=
+ role=3D"presentation">
+<tr><td class=3D"header"><a href=3D"https://acme.test" style=3D"display: in=
+line-block;">Acme</a></td></tr>
+<tr><td class=3D"body" width=3D"100%">
+<table class=3D"inner-body" align=3D"center" width=3D"570" cellpadding=3D"0=
+" cellspacing=3D"0" role=3D"presentation">
+<tr><td class=3D"content-cell">
+<h1>Hallo!</h1>
+<p>Bitte klicken Sie auf die Schaltfl=C3=A4che, um Ihre E-Mail-Adresse zu b=
+est=C3=A4tigen.</p>
+<table class=3D"action" align=3D"center" width=3D"100%" cellpadding=3D"0" c=
+ellspacing=3D"0" role=3D"presentation"><tr><td align=3D"center"><a href=3D"=
+https://acme.test/email/verify/42/2c26b46b68ffc68ff99b453c1d30413413422d70?=
+expires=3D1795000000&amp;signature=3D8d4e3b2a1f0c9e8d7c6b5a4f3e2d1c0b9a8f7e=
+6d5c4b3a2f1e0d9c8b7a6f5e4d" class=3D"button button-primary" target=3D"_blan=
+k" rel=3D"noopener">E-Mail-Adresse best=C3=A4tigen</a></td></tr></table>
+<p>Wenn Sie kein Konto erstellt haben, sind keine weiteren Handlungen n=C3=
+=B6tig.</p>
+<p>Viele Gr=C3=BC=C3=9Fe,<br>Acme</p>
+<table class=3D"subcopy" width=3D"100%" cellpadding=3D"0" cellspacing=3D"0"=
+ role=3D"presentation">
+<tr><td><p>Wenn Sie Schwierigkeiten haben, auf den Button "E-Mail-Adresse b=
+est=C3=A4tigen" zu klicken, kopieren Sie die folgende URL
+in Ihren Webbrowser: <span class=3D"break-all"><a href=3D"https://acme.test=
+/email/verify/42/2c26b46b68ffc68ff99b453c1d30413413422d70?expires=3D1795000=
+000&amp;signature=3D8d4e3b2a1f0c9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f1e0d9c8=
+b7a6f5e4d">https://acme.test/email/verify/42/2c26b46b68ffc68ff99b453c1d3041=
+3413422d70?expires=3D1795000000&amp;signature=3D8d4e3b2a1f0c9e8d7c6b5a4f3e2=
+d1c0b9a8f7e6d5c4b3a2f1e0d9c8b7a6f5e4d</a></span></p></td></tr>
+</table>
+</td></tr>
+</table>
+</td></tr>
+<tr><td><table class=3D"footer" align=3D"center" width=3D"570" cellpadding=
+=3D"0" cellspacing=3D"0" role=3D"presentation">
+<tr><td class=3D"content-cell" align=3D"center"><p>&copy; 2026 Acme. Alle R=
+echte vorbehalten.</p></td></tr>
+</table></td></tr>
+</table>
+</body>
+</html>
+
+--Qy3kLm9p--

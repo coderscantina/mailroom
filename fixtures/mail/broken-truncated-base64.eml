@@ -1,0 +1,21 @@
+From: Example Accounts <accounts@example.com>
+To: Ada Lindqvist <ada@example.com>
+Subject: Invoice 2026-0042
+Date: Mon, 30 Nov 2026 12:00:00 +0100
+Message-ID: <trunc.0019@example.com>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="mix-0019"
+
+--mix-0019
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+Your invoice is attached.
+
+--mix-0019
+Content-Type: application/pdf; name="invoice-2026-0042.pdf"
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="invoice-2026-0042.pdf"
+
+JVBERi0xLjQKMSAwIG9iago8PC9UeXBlL0NhdGFsb2cvUGFnZXMgMiAwIFI+PgplbmRvYmoKMiAw
+IG9iago8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PgplbmRvYmoKMyAwIG9iago8PC9UeXBlL1

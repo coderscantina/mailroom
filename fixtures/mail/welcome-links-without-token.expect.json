@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "description": "A welcome mail with \"Reset it here\" and \"Log in\" links that carry no token, so they stay other.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-28T18:05:00Z",
+    "message_id": "welcome.0042@app.example.test",
+    "from": {
+      "name": "Example App",
+      "address": "noreply@app.example.test"
+    },
+    "to": [
+      {
+        "name": "Ada Lindqvist",
+        "address": "ada@example.com"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "Welcome to Example App",
+    "snippet": "Welcome, Ada! Log in: https://app.example.test/login Forgot your password? Reset it here: https://app.example.test/forgot-password",
+    "size": 789,
+    "attachment_count": 0,
+    "has_html": true,
+    "tags": [],
+    "link_count": 2,
+    "code_count": 0
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": "2"
+  },
+  "parts": {
+    "part": "0",
+    "content_type": "multipart/alternative",
+    "charset": null,
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 317,
+    "sha256": null,
+    "children": [
+      {
+        "part": "1",
+        "content_type": "text/plain",
+        "charset": "utf-8",
+        "disposition": null,
+        "filename": null,
+        "content_id": null,
+        "size": 136,
+        "sha256": "21669f04574739499cbb61ebbe2dab9ce034696eccc8d6de729f981aa87a472e",
+        "children": []
+      },
+      {
+        "part": "2",
+        "content_type": "text/html",
+        "charset": "utf-8",
+        "disposition": null,
+        "filename": null,
+        "content_id": null,
+        "size": 181,
+        "sha256": "79fcbd835fe3b4469b7a19628a5e7de45622794bbe14e62704df6859f81eb6e2",
+        "children": []
+      }
+    ]
+  },
+  "attachments": [],
+  "links": [
+    {
+      "url": "https://app.example.test/login",
+      "text": "Log in",
+      "source": "html",
+      "kind": "other",
+      "primary": false
+    },
+    {
+      "url": "https://app.example.test/forgot-password",
+      "text": "Reset it here",
+      "source": "html",
+      "kind": "other",
+      "primary": false
+    }
+  ],
+  "codes": [],
+  "parse_error": null
+}

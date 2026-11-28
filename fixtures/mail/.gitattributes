@@ -1,0 +1,2 @@
+# Fixtures are byte-exact: sizes and hashes in .expect.json depend on the CRLF line endings.
+*.eml binary

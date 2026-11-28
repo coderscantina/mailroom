@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "description": "X-Inbox picks and normalizes the inbox. Two X-Tags headers give 37 tags after the plus-address one; the cap keeps the first 32, plus-address first (borrowed from Mailpit).",
+  "summary": {
+    "inbox": "shop-frontend",
+    "date": "2026-11-29T02:00:00Z",
+    "message_id": "xtags.0044@example.test",
+    "from": {
+      "name": "CI",
+      "address": "ci@example.test"
+    },
+    "to": [
+      {
+        "name": null,
+        "address": "dev+release-check@example.test"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "Nightly build passed",
+    "snippet": "All 312 tests passed.",
+    "size": 514,
+    "attachment_count": 0,
+    "has_html": false,
+    "tags": [
+      "release-check",
+      "release",
+      "nightly-build",
+      "t01",
+      "t02",
+      "t03",
+      "t04",
+      "t05",
+      "t06",
+      "t07",
+      "t08",
+      "t09",
+      "t10",
+      "t11",
+      "t12",
+      "t13",
+      "t14",
+      "t15",
+      "t16",
+      "t17",
+      "t18",
+      "t19",
+      "t20",
+      "t21",
+      "t22",
+      "t23",
+      "t24",
+      "t25",
+      "t26",
+      "t27",
+      "t28",
+      "t29"
+    ],
+    "link_count": 0,
+    "code_count": 0
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": null
+  },
+  "parts": {
+    "part": "1",
+    "content_type": "text/plain",
+    "charset": "us-ascii",
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 23,
+    "sha256": "7d01c8df33e449e9bab86c110652b5f7cf4ca41c1d1b80b01f05099f0e2fdbaf",
+    "children": []
+  },
+  "attachments": [],
+  "links": [],
+  "codes": [],
+  "parse_error": null
+}

@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "description": "A base64 text/plain UTF-8 body with an emoji.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-29T18:00:00Z",
+    "message_id": "b64.0011@example.com",
+    "from": {
+      "name": "Example Weekly",
+      "address": "weekly@example.com"
+    },
+    "to": [
+      {
+        "name": "Ada Lindqvist",
+        "address": "ada@example.com"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "Your week in numbers",
+    "snippet": "Hi Ada 🎉 You closed 14 issues this week and reviewed 9 pull requests. See you next week!",
+    "size": 421,
+    "attachment_count": 0,
+    "has_html": false,
+    "tags": [],
+    "link_count": 0,
+    "code_count": 0
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": null
+  },
+  "parts": {
+    "part": "1",
+    "content_type": "text/plain",
+    "charset": "utf-8",
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 97,
+    "sha256": "82bf7c4c1ce833b7511a6c8893d97619a5ea7c123f701fbd06bc27d4cd643eaf",
+    "children": []
+  },
+  "attachments": [],
+  "links": [],
+  "codes": [],
+  "parse_error": null
+}

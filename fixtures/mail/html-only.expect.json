@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "description": "A single text/html part with head, style, entities and links that are not http(s).",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-30T08:00:00Z",
+    "message_id": "html-only.0002@example.com",
+    "from": {
+      "name": "Example Updates",
+      "address": "updates@example.com"
+    },
+    "to": [
+      {
+        "name": "Ada Lindqvist",
+        "address": "ada@example.com"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "What changed in November",
+    "snippet": "November release We shipped search filters & faster sync. It’s live for everyone. Read the changelog Questions? Write to us or call. Settings Back to top",
+    "size": 941,
+    "attachment_count": 0,
+    "has_html": true,
+    "tags": [],
+    "link_count": 2,
+    "code_count": 0
+  },
+  "body": {
+    "text_part": null,
+    "html_part": "1"
+  },
+  "parts": {
+    "part": "1",
+    "content_type": "text/html",
+    "charset": "utf-8",
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 649,
+    "sha256": "cdb4cb75ce582dc91c3cccfe298b1f1fd7513e88fd6ac813ad1a21d3219bb192",
+    "children": []
+  },
+  "attachments": [],
+  "links": [
+    {
+      "url": "https://example.com/",
+      "text": "Example logo",
+      "source": "html",
+      "kind": "other",
+      "primary": false
+    },
+    {
+      "url": "https://example.com/changelog",
+      "text": "Read the changelog",
+      "source": "html",
+      "kind": "other",
+      "primary": false
+    }
+  ],
+  "codes": [],
+  "parse_error": null
+}

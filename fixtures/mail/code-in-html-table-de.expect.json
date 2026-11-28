@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "description": "HTML-only German OTP mail where the code sits in its own table cell, next to a customer number in a cell of its own.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-28T15:05:00Z",
+    "message_id": "8a4f3e2d-1c0b-4a9f-9e8d-7c6b5a4f3e2d@acme.test",
+    "from": {
+      "name": "Acme",
+      "address": "sicherheit@acme.test"
+    },
+    "to": [
+      {
+        "name": null,
+        "address": "mara@example.test"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "Ihr Bestätigungscode",
+    "snippet": "Ihr Bestätigungscode 739104 Der Code ist 15 Minuten gültig. Kundennummer 58213",
+    "size": 851,
+    "attachment_count": 0,
+    "has_html": true,
+    "tags": [],
+    "link_count": 0,
+    "code_count": 1
+  },
+  "body": {
+    "text_part": null,
+    "html_part": "1"
+  },
+  "parts": {
+    "part": "1",
+    "content_type": "text/html",
+    "charset": "utf-8",
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 510,
+    "sha256": "95dfff1f7093f5de1624f1e5f69431a0ef34a0dc238491e2c33950f0a321f2f2",
+    "children": []
+  },
+  "attachments": [],
+  "links": [],
+  "codes": [
+    {
+      "value": "739104",
+      "confidence": "high",
+      "primary": true
+    }
+  ],
+  "parse_error": null
+}

@@ -1,0 +1,17 @@
+Content-Type: text/plain; charset="utf-8"
+MIME-Version: 1.0
+Content-Transfer-Encoding: 8bit
+Subject: [example.test] Bitte bestätigen Sie Ihre E-Mail-Adresse
+From: webmaster@example.test
+To: mara@example.test
+Date: Wed, 25 Nov 2026 21:05:00 -0000
+Message-ID: <179500030000.12346.1234567890123456789@web-01.example.test>
+
+Hallo von example.test!
+
+Sie erhalten diese E-Mail, weil der Benutzer mara Ihre E-Mail-Adresse angegeben hat, um sein Konto bei example.test zu registrieren.
+
+Um dies zu bestätigen, rufen Sie bitte folgende Adresse auf: https://example.test/accounts/confirm-email/MQ:1tQx9z:Hn3kq2r8V0bYc5d7fE1gH4iJ6kL/
+
+Vielen Dank, dass Sie example.test nutzen!
+example.test

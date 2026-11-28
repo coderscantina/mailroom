@@ -1,0 +1,30 @@
+From: Ada Lindqvist <ada@example.com>
+To: Jonas Feller <jonas@example.test>
+Subject: Fwd: Reset your password
+Date: Mon, 23 Nov 2026 09:15:00 +0100
+Message-ID: <outer.0008@example.com>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="mix-0008"
+
+--mix-0008
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+Forwarding the reset mail below, the link had already expired.
+
+--mix-0008
+Content-Type: message/rfc822
+Content-Disposition: attachment; filename="Reset your password.eml"
+
+From: Acme <noreply@acme.test>
+To: Ada Lindqvist <ada@example.com>
+Subject: Reset your password
+Date: Mon, 23 Nov 2026 08:00:00 +0100
+Message-ID: <inner.0008@acme.test>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+Reset your password: https://acme.test/reset-password/0f3a9c2be71d4e5f8a6b?email=ada%40example.com
+
+--mix-0008--

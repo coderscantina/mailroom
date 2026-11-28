@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "description": "A German newsletter with List-Unsubscribe (mailto and https) and One-Click, plus its own footer link.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-29T08:00:00Z",
+    "message_id": "news.0039@news.example.com",
+    "from": {
+      "name": "Beispiel News",
+      "address": "news@news.example.com"
+    },
+    "to": [
+      {
+        "name": "Mara Okafor",
+        "address": "mara@example.test"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "Neu im November",
+    "snippet": "Neu im November Die Winter-Version ist da. Weiterlesen Abmelden · Einstellungen verwalten",
+    "size": 1045,
+    "attachment_count": 0,
+    "has_html": true,
+    "tags": [],
+    "link_count": 4,
+    "code_count": 0
+  },
+  "body": {
+    "text_part": null,
+    "html_part": "1"
+  },
+  "parts": {
+    "part": "1",
+    "content_type": "text/html",
+    "charset": "utf-8",
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 490,
+    "sha256": "1fe2925381d198f90ce0b41bdda7eafcf5008053ba07bc1aeab84b6a41af8709",
+    "children": []
+  },
+  "attachments": [],
+  "links": [
+    {
+      "url": "https://news.example.com/artikel/winter-release-2026",
+      "text": "Weiterlesen",
+      "source": "html",
+      "kind": "other",
+      "primary": false
+    },
+    {
+      "url": "https://news.example.com/abmelden?u=7d1f2e",
+      "text": "Abmelden",
+      "source": "html",
+      "kind": "unsubscribe",
+      "primary": false
+    },
+    {
+      "url": "https://news.example.com/preferences/7d1f2e",
+      "text": "Einstellungen verwalten",
+      "source": "html",
+      "kind": "other",
+      "primary": false
+    },
+    {
+      "url": "https://news.example.com/u/7d1f2e?list=weekly&one-click=1",
+      "text": "",
+      "source": "header",
+      "kind": "unsubscribe",
+      "primary": false
+    }
+  ],
+  "codes": [],
+  "parse_error": null
+}

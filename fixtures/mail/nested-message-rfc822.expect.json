@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "description": "A forwarded message attached as message/rfc822. Its parts show in the tree, its links are not extracted.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-23T08:15:00Z",
+    "message_id": "outer.0008@example.com",
+    "from": {
+      "name": "Ada Lindqvist",
+      "address": "ada@example.com"
+    },
+    "to": [
+      {
+        "name": "Jonas Feller",
+        "address": "jonas@example.test"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "Fwd: Reset your password",
+    "snippet": "Forwarding the reset mail below, the link had already expired.",
+    "size": 915,
+    "attachment_count": 1,
+    "has_html": false,
+    "tags": [],
+    "link_count": 0,
+    "code_count": 0
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": null
+  },
+  "parts": {
+    "part": "0",
+    "content_type": "multipart/mixed",
+    "charset": null,
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 433,
+    "sha256": null,
+    "children": [
+      {
+        "part": "1",
+        "content_type": "text/plain",
+        "charset": "utf-8",
+        "disposition": null,
+        "filename": null,
+        "content_id": null,
+        "size": 64,
+        "sha256": "7458b874976bf316be9921de2883831322094104556081302929d97c176131a0",
+        "children": []
+      },
+      {
+        "part": "2",
+        "content_type": "message/rfc822",
+        "charset": null,
+        "disposition": "attachment",
+        "filename": "Reset your password.eml",
+        "content_id": null,
+        "size": 369,
+        "sha256": "d583a7def828a106c25191bc5ccf2531a21e13e535dc0c3cc82372f699a8ff11",
+        "children": [
+          {
+            "part": "2.1",
+            "content_type": "text/plain",
+            "charset": "utf-8",
+            "disposition": null,
+            "filename": null,
+            "content_id": null,
+            "size": 100,
+            "sha256": "5416d8836c987584b9fc8b7e12b4b3db2b3ac716b32441107edb087af89e2494",
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  "attachments": [
+    {
+      "part": "2",
+      "filename": "Reset your password.eml",
+      "content_type": "message/rfc822",
+      "content_id": null,
+      "inline": false,
+      "size": 369,
+      "sha256": "d583a7def828a106c25191bc5ccf2531a21e13e535dc0c3cc82372f699a8ff11"
+    }
+  ],
+  "links": [],
+  "codes": [],
+  "parse_error": null
+}

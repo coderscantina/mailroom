@@ -1,0 +1,49 @@
+From: Paketdienst Beispiel <versand@track.example.com>
+To: Mara Okafor <mara@example.test>
+Subject: =?utf-8?Q?Ihre_Sendung_ist_unterwegs?=
+Date: Sat, 28 Nov 2026 07:45:00 +0100
+Message-ID: <qp.0010@track.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="alt-0010"
+
+--alt-0010
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Guten Tag Frau Okafor,
+
+Ihre Sendung ist unterwegs und kommt voraussichtlich am Montag. Sendungsnum=
+mer: 00340434161234567890
+
+Lieferadresse: Torstra=C3=9Fe 12, 10115 Berlin
+
+Sendung verfolgen: https://track.example.com/de/sendung?nummer=3D0034043416=
+1234567890&plz=3D10115&sprache=3Dde&quelle=3Dbenachrichtigung
+
+Freundliche Gr=C3=BC=C3=9Fe
+Ihr Paketdienst
+
+--alt-0010
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset=3D"utf-8">
+<title>Mail</title>
+<style>body{font-family:sans-serif} .button{padding:8px}</style>
+</head>
+<body>
+<p>Guten Tag Frau Okafor,</p>
+<p>Ihre Sendung ist unterwegs und kommt voraussichtlich am Montag. Sendungs=
+nummer: 00340434161234567890</p>
+<p>Lieferadresse: Torstra=C3=9Fe 12, 10115 Berlin</p>
+<p><a href=3D"https://track.example.com/de/sendung?nummer=3D003404341612345=
+67890&amp;plz=3D10115&amp;sprache=3Dde&amp;quelle=3Dbenachrichtigung">Sendu=
+ng verfolgen</a></p>
+<p>Freundliche Gr=C3=BC=C3=9Fe<br>Ihr Paketdienst</p>
+</body>
+</html>
+
+--alt-0010--

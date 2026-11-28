@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "description": "Devise confirmation_instructions as Rails sends it: HTML only.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-26T08:30:00Z",
+    "message_id": "6a7b8c9d0e1f_2a3b4c5d6e7f@app.example.test.mail",
+    "from": {
+      "name": null,
+      "address": "please-change-me-at-config-initializers-devise@example.com"
+    },
+    "to": [
+      {
+        "name": null,
+        "address": "ada@example.com"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [
+      {
+        "name": null,
+        "address": "please-change-me-at-config-initializers-devise@example.com"
+      }
+    ],
+    "subject": "Confirmation instructions",
+    "snippet": "Welcome ada@example.com! You can confirm your account email through the link below: Confirm my account",
+    "size": 618,
+    "attachment_count": 0,
+    "has_html": true,
+    "tags": [],
+    "link_count": 1,
+    "code_count": 0
+  },
+  "body": {
+    "text_part": null,
+    "html_part": "1"
+  },
+  "parts": {
+    "part": "1",
+    "content_type": "text/html",
+    "charset": "utf-8",
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 229,
+    "sha256": "50c66bc7ca3d5ff924943b65911bee4d74c6286aeaa69500973ac4f2325af9b4",
+    "children": []
+  },
+  "attachments": [],
+  "links": [
+    {
+      "url": "https://app.example.test/users/confirmation?confirmation_token=zYx3WvU5tS7rQ9pOnM1k",
+      "text": "Confirm my account",
+      "source": "html",
+      "kind": "verify",
+      "primary": true
+    }
+  ],
+  "codes": [],
+  "parse_error": null
+}

@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "description": "A plain 7bit text/plain message with URLs next to punctuation.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-24T08:12:44Z",
+    "message_id": "plain-text.0001@example.test",
+    "from": {
+      "name": "Jonas Feller",
+      "address": "jonas@example.test"
+    },
+    "to": [
+      {
+        "name": "Ada Lindqvist",
+        "address": "ada@example.com"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "Notes from Tuesday's standup",
+    "snippet": "Hi Ada, the notes are on the wiki: https://wiki.example.com/team/standup-2026-11-24. Setup steps moved (see https://example.com/docs/setup) and room 4012 is booked. Jonas",
+    "size": 477,
+    "attachment_count": 0,
+    "has_html": false,
+    "tags": [],
+    "link_count": 2,
+    "code_count": 0
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": null
+  },
+  "parts": {
+    "part": "1",
+    "content_type": "text/plain",
+    "charset": "us-ascii",
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 179,
+    "sha256": "d995b0cdb7df8ea00091b11e773acd52f3f945dd65c56c1e511d490a0b931416",
+    "children": []
+  },
+  "attachments": [],
+  "links": [
+    {
+      "url": "https://wiki.example.com/team/standup-2026-11-24",
+      "text": "",
+      "source": "text",
+      "kind": "other",
+      "primary": false
+    },
+    {
+      "url": "https://example.com/docs/setup",
+      "text": "",
+      "source": "text",
+      "kind": "other",
+      "primary": false
+    }
+  ],
+  "codes": [],
+  "parse_error": null
+}

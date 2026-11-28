@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "description": "A text body that names a charset nobody knows. It is decoded as UTF-8.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-27T08:00:00Z",
+    "message_id": "charset.0018@example.test",
+    "from": {
+      "name": "Legacy CRM",
+      "address": "crm@example.test"
+    },
+    "to": [
+      {
+        "name": "Ada Lindqvist",
+        "address": "ada@example.com"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "Contact updated",
+    "snippet": "The contact Café Nord was updated.",
+    "size": 320,
+    "attachment_count": 0,
+    "has_html": false,
+    "tags": [],
+    "link_count": 0,
+    "code_count": 0
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": null
+  },
+  "parts": {
+    "part": "1",
+    "content_type": "text/plain",
+    "charset": "x-unknown-9",
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 37,
+    "sha256": "4bfce4c093defdee79661fb72067021ae99edb0691e23252d0d33c4d1104c4ab",
+    "children": []
+  },
+  "attachments": [],
+  "links": [],
+  "codes": [],
+  "parse_error": "unknown_charset"
+}

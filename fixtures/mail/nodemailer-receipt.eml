@@ -1,0 +1,53 @@
+Content-Type: multipart/alternative;
+ boundary="--_NmP-7e3f4a5b6c7d8e9f-Part_1"
+From: Shop Example <orders@shop.example>
+To: Ada Lindqvist <ada@example.com>
+Subject: Your receipt for order 100424
+Message-ID: <0c6b5a4f-3e2d-4c1b-9a0f-9e8d7c6b5a4f@shop.example>
+Date: Sat, 28 Nov 2026 15:15:00 +0000
+MIME-Version: 1.0
+
+----_NmP-7e3f4a5b6c7d8e9f-Part_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+Thanks for your order, Ada!
+
+Order number: 100424
+Date: November 28, 2026
+
+1x Travel mug $19.00
+1x Wool beanie $24.90
+Total: $43.90
+
+View your order: https://shop.example/orders/100424?ref=email
+Questions? Call us at +1 555 0100 2233.
+
+Use promo code SAVE15NOW on your next order.
+
+----_NmP-7e3f4a5b6c7d8e9f-Part_1
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Mail</title>
+<style>body{font-family:sans-serif} .button{padding:8px}</style>
+</head>
+<body>
+<h1>Thanks for your order, Ada!</h1>
+<p>Order number: 100424<br>Date: November 28, 2026</p>
+<table>
+<tr><td>1x Travel mug</td><td>$19.00</td></tr>
+<tr><td>1x Wool beanie</td><td>$24.90</td></tr>
+<tr><td>Total</td><td>$43.90</td></tr>
+</table>
+<p><a href="https://shop.example/orders/100424?ref=email">View your order</a></p>
+<p>Questions? Call us at +1 555 0100 2233.</p>
+<p>Use promo code <b>SAVE15NOW</b> on your next order.</p>
+</body>
+</html>
+
+----_NmP-7e3f4a5b6c7d8e9f-Part_1--

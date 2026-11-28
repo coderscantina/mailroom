@@ -1,0 +1,56 @@
+From: Acme <hello@acme.test>
+To: Ada Lindqvist <ada@example.com>
+Subject: Your Acme login code
+Date: Sat, 28 Nov 2026 14:20:00 +0000
+Message-ID: <b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2@acme.test>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary=Zr5tVb2n
+
+--Zr5tVb2n
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+Acme: https://acme.test
+
+# Hello!
+
+Use this code to sign in:
+
+615204
+
+The code expires in 10 minutes. If you did not try to sign in, you can ignore this email.
+
+Regards,
+Acme
+
+© 2026 Acme. All rights reserved.
+
+--Zr5tVb2n
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Acme</title>
+<style>body{font-family:sans-serif} .button{padding:8px}</style>
+</head>
+<body>
+<table class="wrapper" width="100%" role="presentation">
+<tr><td class="header"><a href="https://acme.test">Acme</a></td></tr>
+<tr><td class="content-cell">
+<h1>Hello!</h1>
+<p>Use this code to sign in:</p>
+<table class="panel" width="100%" role="presentation"><tr><td class="panel-content">
+<table width="100%" role="presentation"><tr><td class="panel-item"><p><strong>615204</strong></p></td></tr></table>
+</td></tr></table>
+<p>The code expires in 10 minutes. If you did not try to sign in, you can ignore this email.</p>
+<p>Regards,<br>Acme</p>
+</td></tr>
+<tr><td class="footer"><p>&copy; 2026 Acme. All rights reserved.</p></td></tr>
+</table>
+</body>
+</html>
+
+--Zr5tVb2n--

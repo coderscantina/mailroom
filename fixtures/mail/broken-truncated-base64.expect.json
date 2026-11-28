@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "description": "A mail cut off inside a base64 PDF: the base64 ends in an incomplete group and the closing boundary is missing.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-30T11:00:00Z",
+    "message_id": "trunc.0019@example.com",
+    "from": {
+      "name": "Example Accounts",
+      "address": "accounts@example.com"
+    },
+    "to": [
+      {
+        "name": "Ada Lindqvist",
+        "address": "ada@example.com"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "Invoice 2026-0042",
+    "snippet": "Your invoice is attached.",
+    "size": 720,
+    "attachment_count": 1,
+    "has_html": false,
+    "tags": [],
+    "link_count": 0,
+    "code_count": 0
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": null
+  },
+  "parts": {
+    "part": "0",
+    "content_type": "multipart/mixed",
+    "charset": null,
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 148,
+    "sha256": null,
+    "children": [
+      {
+        "part": "1",
+        "content_type": "text/plain",
+        "charset": "utf-8",
+        "disposition": null,
+        "filename": null,
+        "content_id": null,
+        "size": 27,
+        "sha256": "b44a013c5efe7fa8d13f019661b2c233255c76666511ba1c60368aeaef43c65b",
+        "children": []
+      },
+      {
+        "part": "2",
+        "content_type": "application/pdf",
+        "charset": null,
+        "disposition": "attachment",
+        "filename": "invoice-2026-0042.pdf",
+        "content_id": null,
+        "size": 121,
+        "sha256": "dd0cbf466609665285dd9303ec68bb459ec23f15ff5f6d038117441291d2ca12",
+        "children": []
+      }
+    ]
+  },
+  "attachments": [
+    {
+      "part": "2",
+      "filename": "invoice-2026-0042.pdf",
+      "content_type": "application/pdf",
+      "content_id": null,
+      "inline": false,
+      "size": 121,
+      "sha256": "dd0cbf466609665285dd9303ec68bb459ec23f15ff5f6d038117441291d2ca12"
+    }
+  ],
+  "links": [],
+  "codes": [],
+  "parse_error": "invalid_base64"
+}

@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "description": "No Date, Message-ID, Subject, MIME-Version or Content-Type, an empty group in To and a Bcc header.",
+  "summary": {
+    "inbox": "default",
+    "date": null,
+    "message_id": null,
+    "from": {
+      "name": null,
+      "address": "cron@example.test"
+    },
+    "to": [],
+    "cc": [],
+    "bcc": [
+      {
+        "name": null,
+        "address": "qa@example.test"
+      }
+    ],
+    "reply_to": [],
+    "subject": "",
+    "snippet": "Nightly job finished without errors.",
+    "size": 117,
+    "attachment_count": 0,
+    "has_html": false,
+    "tags": [],
+    "link_count": 0,
+    "code_count": 0
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": null
+  },
+  "parts": {
+    "part": "1",
+    "content_type": "text/plain",
+    "charset": null,
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 38,
+    "sha256": "bd13d7f19a871c5dcd8bb43129382fd0a7209deb61bb93ba2eb00a402be1a876",
+    "children": []
+  },
+  "attachments": [],
+  "links": [],
+  "codes": [],
+  "parse_error": null
+}

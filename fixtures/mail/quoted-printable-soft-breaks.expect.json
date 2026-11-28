@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "description": "German quoted-printable text and HTML with soft line breaks inside a long URL and =3D in its query.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-28T06:45:00Z",
+    "message_id": "qp.0010@track.example.com",
+    "from": {
+      "name": "Paketdienst Beispiel",
+      "address": "versand@track.example.com"
+    },
+    "to": [
+      {
+        "name": "Mara Okafor",
+        "address": "mara@example.test"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "Ihre Sendung ist unterwegs",
+    "snippet": "Guten Tag Frau Okafor, Ihre Sendung ist unterwegs und kommt voraussichtlich am Montag. Sendungsnummer: 00340434161234567890 Lieferadresse: Torstraße 12, 10115 Berlin Sendung verfolgen: https://track.e",
+    "size": 1502,
+    "attachment_count": 0,
+    "has_html": true,
+    "tags": [],
+    "link_count": 1,
+    "code_count": 0
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": "2"
+  },
+  "parts": {
+    "part": "0",
+    "content_type": "multipart/alternative",
+    "charset": null,
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 925,
+    "sha256": null,
+    "children": [
+      {
+        "part": "1",
+        "content_type": "text/plain",
+        "charset": "utf-8",
+        "disposition": null,
+        "filename": null,
+        "content_id": null,
+        "size": 346,
+        "sha256": "bdb774fa412bde5e8a0b105c0ecc01c3619e98a3c31832ad9af8bee7fa7dc2e9",
+        "children": []
+      },
+      {
+        "part": "2",
+        "content_type": "text/html",
+        "charset": "utf-8",
+        "disposition": null,
+        "filename": null,
+        "content_id": null,
+        "size": 579,
+        "sha256": "c735d937458d267ea50c569efc10c32bddaa78774fafc7cff16e8fd2cb2dfe41",
+        "children": []
+      }
+    ]
+  },
+  "attachments": [],
+  "links": [
+    {
+      "url": "https://track.example.com/de/sendung?nummer=00340434161234567890&plz=10115&sprache=de&quelle=benachrichtigung",
+      "text": "Sendung verfolgen",
+      "source": "html",
+      "kind": "other",
+      "primary": false
+    }
+  ],
+  "codes": [],
+  "parse_error": null
+}

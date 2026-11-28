@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "description": "A code and an order number in the same sentence: only the code counts.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-28T16:00:00Z",
+    "message_id": "order.0036@shop.example",
+    "from": {
+      "name": "Shop Example",
+      "address": "orders@shop.example"
+    },
+    "to": [
+      {
+        "name": "Ada Lindqvist",
+        "address": "ada@example.com"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "Confirm your order",
+    "snippet": "Hi Ada, Your confirmation code is 482913 for order 10042. Order #10042 ships tomorrow.",
+    "size": 375,
+    "attachment_count": 0,
+    "has_html": false,
+    "tags": [],
+    "link_count": 0,
+    "code_count": 1
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": null
+  },
+  "parts": {
+    "part": "1",
+    "content_type": "text/plain",
+    "charset": "utf-8",
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 94,
+    "sha256": "6f3828b4fdfd5bcee5ab8e6eec2d3596e39c9eda8307b6f333a2a4e81bb4809a",
+    "children": []
+  },
+  "attachments": [],
+  "links": [],
+  "codes": [
+    {
+      "value": "482913",
+      "confidence": "high",
+      "primary": true
+    }
+  ],
+  "parse_error": null
+}

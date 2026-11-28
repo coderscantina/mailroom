@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "description": "Borrowed from Mailpit tags.eml: plus-addresses in To, Cc and Bcc, one with two tags. The plus in From adds nothing.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-25T14:44:41Z",
+    "message_id": "plus.0043@example.com",
+    "from": {
+      "name": "Sender Smith",
+      "address": "sender+fromtag@example.com"
+    },
+    "to": [
+      {
+        "name": "Ada Lindqvist",
+        "address": "ada+Checkout@example.com"
+      }
+    ],
+    "cc": [
+      {
+        "name": null,
+        "address": "qa+smoke+EU@example.test"
+      }
+    ],
+    "bcc": [
+      {
+        "name": null,
+        "address": "audit+billing@example.test"
+      }
+    ],
+    "reply_to": [],
+    "subject": "Plus-address tags",
+    "snippet": "Tags come from the recipients.",
+    "size": 361,
+    "attachment_count": 0,
+    "has_html": false,
+    "tags": [
+      "checkout",
+      "smoke",
+      "eu",
+      "billing"
+    ],
+    "link_count": 0,
+    "code_count": 0
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": null
+  },
+  "parts": {
+    "part": "1",
+    "content_type": "text/plain",
+    "charset": "us-ascii",
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 32,
+    "sha256": "49a4014ad2443e00edc2bee8d751bf6b1fd29ada12ab3a7a4c5fe5494563c828",
+    "children": []
+  },
+  "attachments": [],
+  "links": [],
+  "codes": [],
+  "parse_error": null
+}

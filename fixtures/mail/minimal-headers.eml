@@ -1,0 +1,5 @@
+From: cron@example.test
+To: undisclosed-recipients:;
+Bcc: qa@example.test
+
+Nightly job finished without errors.

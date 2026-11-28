@@ -1,0 +1,41 @@
+From: Example <hello@example.com>
+To: Ada Lindqvist <ada@example.com>
+List-Unsubscribe: <https://example.com/email/settings/u42>
+Subject: See what's new
+Date: Mon, 30 Nov 2026 10:00:00 +0000
+Message-ID: <dup.0040@example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="alt-0040"
+
+--alt-0040
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+Example (https://example.com)
+
+See what's new: https://example.com/whats-new?utm_source=email&utm_medium=newsletter
+
+We also wrote about it here: https://example.com/whats-new?utm_source=email&utm_medium=newsletter
+
+Change your email settings: https://example.com/email/settings/u42
+
+--alt-0040
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Mail</title>
+<style>body{font-family:sans-serif} .button{padding:8px}</style>
+</head>
+<body>
+<p><a href="https://example.com/"><img src="https://example.com/logo.png" alt="Example"></a></p>
+<p><a href="https://example.com/whats-new?utm_source=email&amp;utm_medium=newsletter" class="button">See what&#39;s new</a></p>
+<p>We also wrote about it <a href="https://example.com/whats-new?utm_source=email&amp;utm_medium=newsletter">in our blog</a>.</p>
+<p>Change your email settings <a href="https://example.com/email/settings/u42">here</a>.</p>
+</body>
+</html>
+
+--alt-0040--

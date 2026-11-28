@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "description": "Nodemailer OTP mail with the code grouped as \"482 913\" in text and HTML.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-28T15:00:00Z",
+    "message_id": "7f3e2d1c-0b9a-4f8e-8d7c-6b5a4f3e2d1c@acme.test",
+    "from": {
+      "name": "Acme",
+      "address": "security@acme.test"
+    },
+    "to": [
+      {
+        "name": null,
+        "address": "ada@example.com"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "Your Acme verification code",
+    "snippet": "Your Acme verification code is 482 913. It expires in 10 minutes. If you didn't request this, you can ignore this email.",
+    "size": 972,
+    "attachment_count": 0,
+    "has_html": true,
+    "tags": [],
+    "link_count": 0,
+    "code_count": 1
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": "2"
+  },
+  "parts": {
+    "part": "0",
+    "content_type": "multipart/alternative",
+    "charset": null,
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 417,
+    "sha256": null,
+    "children": [
+      {
+        "part": "1",
+        "content_type": "text/plain",
+        "charset": "utf-8",
+        "disposition": null,
+        "filename": null,
+        "content_id": null,
+        "size": 125,
+        "sha256": "3979aeeb561c2fbe37c36db642ebdd5c5a0ba50d16a000ab931251d0838ccb30",
+        "children": []
+      },
+      {
+        "part": "2",
+        "content_type": "text/html",
+        "charset": "utf-8",
+        "disposition": null,
+        "filename": null,
+        "content_id": null,
+        "size": 292,
+        "sha256": "d29d4f08627ba1a27acaf25bc00756ecc7484bdff079a5ed6d8dedf853773976",
+        "children": []
+      }
+    ]
+  },
+  "attachments": [],
+  "links": [],
+  "codes": [
+    {
+      "value": "482913",
+      "confidence": "high",
+      "primary": true
+    }
+  ],
+  "parse_error": null
+}

@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "description": "A Laravel markdown notification with a one-time code in a panel, which renders as nested tables.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-28T14:20:00Z",
+    "message_id": "b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2@acme.test",
+    "from": {
+      "name": "Acme",
+      "address": "hello@acme.test"
+    },
+    "to": [
+      {
+        "name": "Ada Lindqvist",
+        "address": "ada@example.com"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "Your Acme login code",
+    "snippet": "Acme: https://acme.test # Hello! Use this code to sign in: 615204 The code expires in 10 minutes. If you did not try to sign in, you can ignore this email. Regards, Acme © 2026 Acme. All rights reserv",
+    "size": 1528,
+    "attachment_count": 0,
+    "has_html": true,
+    "tags": [],
+    "link_count": 1,
+    "code_count": 1
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": "2"
+  },
+  "parts": {
+    "part": "0",
+    "content_type": "multipart/alternative",
+    "charset": null,
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 1063,
+    "sha256": null,
+    "children": [
+      {
+        "part": "1",
+        "content_type": "text/plain",
+        "charset": "utf-8",
+        "disposition": null,
+        "filename": null,
+        "content_id": null,
+        "size": 225,
+        "sha256": "0cb53d08b9c9578754650f551ef6eb03006de65b7e99910f33b8aad0514b3d38",
+        "children": []
+      },
+      {
+        "part": "2",
+        "content_type": "text/html",
+        "charset": "utf-8",
+        "disposition": null,
+        "filename": null,
+        "content_id": null,
+        "size": 838,
+        "sha256": "c1a666af0f3190ae92f4883e3e6f35d4b604c13bffdac5bd30956bbc2ee905b7",
+        "children": []
+      }
+    ]
+  },
+  "attachments": [],
+  "links": [
+    {
+      "url": "https://acme.test",
+      "text": "Acme",
+      "source": "html",
+      "kind": "other",
+      "primary": false
+    }
+  ],
+  "codes": [
+    {
+      "value": "615204",
+      "confidence": "high",
+      "primary": true
+    }
+  ],
+  "parse_error": null
+}

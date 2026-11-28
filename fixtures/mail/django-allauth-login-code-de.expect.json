@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "description": "django-allauth login by code in German: an alphanumeric code on its own line.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-25T20:10:00Z",
+    "message_id": "179500060000.12347.2345678901234567890@web-01.example.test",
+    "from": {
+      "name": null,
+      "address": "webmaster@example.test"
+    },
+    "to": [
+      {
+        "name": null,
+        "address": "mara@example.test"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "[example.test] Anmeldecode",
+    "snippet": "Hallo von example.test! Ihr Anmeldecode ist unten aufgeführt. Bitte geben Sie ihn in Ihrem geöffneten Browserfenster ein. K7F29Q Diese E-Mail kann ignoriert werden, wenn Sie diese Aktion nicht ausgelö",
+    "size": 601,
+    "attachment_count": 0,
+    "has_html": false,
+    "tags": [],
+    "link_count": 0,
+    "code_count": 1
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": null
+  },
+  "parts": {
+    "part": "1",
+    "content_type": "text/plain",
+    "charset": "utf-8",
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 283,
+    "sha256": "ebff27b4cbd5de5463f48ae36f3a5b1edf3f8a1596ad5c69a31a58bb053480c5",
+    "children": []
+  },
+  "attachments": [],
+  "links": [],
+  "codes": [
+    {
+      "value": "K7F29Q",
+      "confidence": "high",
+      "primary": true
+    }
+  ],
+  "parse_error": null
+}

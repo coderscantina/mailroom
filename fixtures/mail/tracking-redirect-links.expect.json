@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "description": "An ESP wraps every link in a click-tracking redirect. URLs stay as sent and the anchor text decides the kind.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-28T16:10:00Z",
+    "message_id": "track.0038@acme.test",
+    "from": {
+      "name": "Acme",
+      "address": "noreply@acme.test"
+    },
+    "to": [
+      {
+        "name": "Ada Lindqvist",
+        "address": "ada@example.com"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "Reset your Acme password",
+    "snippet": "Reset your password: https://click.mailer.example/ls/click?upn=u001.Qx7-2FbG4kLm9Np-3DzT&r=9 Privacy policy: https://click.mailer.example/ls/click?upn=u001.Pp1&r=11 Unsubscribe: https://click.mailer.e",
+    "size": 1286,
+    "attachment_count": 0,
+    "has_html": true,
+    "tags": [],
+    "link_count": 3,
+    "code_count": 0
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": "2"
+  },
+  "parts": {
+    "part": "0",
+    "content_type": "multipart/alternative",
+    "charset": null,
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 835,
+    "sha256": null,
+    "children": [
+      {
+        "part": "1",
+        "content_type": "text/plain",
+        "charset": "utf-8",
+        "disposition": null,
+        "filename": null,
+        "content_id": null,
+        "size": 250,
+        "sha256": "8a284c4dbe706644b35e90b18a7f410ebef0dfa21086dc6b92210b660bdc377e",
+        "children": []
+      },
+      {
+        "part": "2",
+        "content_type": "text/html",
+        "charset": "utf-8",
+        "disposition": null,
+        "filename": null,
+        "content_id": null,
+        "size": 585,
+        "sha256": "384f9aaddb1aa4e0d6711a1769b57ce956760b24eb4e4d721db4579a8caacc3b",
+        "children": []
+      }
+    ]
+  },
+  "attachments": [],
+  "links": [
+    {
+      "url": "https://click.mailer.example/ls/click?upn=u001.Qx7-2FbG4kLm9Np-3DzT&r=9",
+      "text": "Reset your password",
+      "source": "html",
+      "kind": "reset",
+      "primary": true
+    },
+    {
+      "url": "https://click.mailer.example/ls/click?upn=u001.Pp1&r=11",
+      "text": "Privacy policy",
+      "source": "html",
+      "kind": "other",
+      "primary": false
+    },
+    {
+      "url": "https://click.mailer.example/ls/click?upn=u001.Zz9-2FyH5aB6cD&r=10",
+      "text": "Unsubscribe",
+      "source": "html",
+      "kind": "unsubscribe",
+      "primary": false
+    }
+  ],
+  "codes": [],
+  "parse_error": null
+}

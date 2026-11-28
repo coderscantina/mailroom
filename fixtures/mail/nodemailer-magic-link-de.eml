@@ -1,0 +1,35 @@
+Content-Type: multipart/alternative;
+ boundary="--_NmP-6d2e3f4a5b6c7d8e-Part_1"
+From: Acme <login@acme.test>
+To: Mara Okafor <mara@example.test>
+Subject: Dein Anmeldelink
+Message-ID: <9b5a4f3e-2d1c-4b0a-8f9e-8d7c6b5a4f3e@acme.test>
+Date: Sat, 28 Nov 2026 15:10:00 +0000
+MIME-Version: 1.0
+
+----_NmP-6d2e3f4a5b6c7d8e-Part_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Hallo Mara,
+
+klicke auf den Link, um dich bei Acme anzumelden:
+
+https://acme.test/auth/magic?token=3Df1e2d3c4b5a69788&email=3Dmara%40exampl=
+e.test
+
+Der Link ist 15 Minuten g=C3=BCltig. Du hast keine Anmeldung angefordert? D=
+ann ignoriere diese E-Mail.
+
+----_NmP-6d2e3f4a5b6c7d8e-Part_1
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<p>Hallo Mara,</p>
+<p>klicke auf den Button, um dich bei Acme anzumelden:</p>
+<p><a href=3D"https://acme.test/auth/magic?token=3Df1e2d3c4b5a69788&amp;ema=
+il=3Dmara%40example.test" style=3D"background:#222;color:#fff;padding:10px =
+16px">Jetzt anmelden</a></p>
+<p>Der Link ist 15 Minuten g=C3=BCltig. Du hast keine Anmeldung angefordert=
+? Dann ignoriere diese E-Mail.</p>
+----_NmP-6d2e3f4a5b6c7d8e-Part_1--

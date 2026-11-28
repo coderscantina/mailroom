@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "description": "The same links repeated in HTML and text. A footer link is unsubscribe only because List-Unsubscribe names it. \"https://example.com\" and \"https://example.com/\" stay distinct.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-30T10:00:00Z",
+    "message_id": "dup.0040@example.com",
+    "from": {
+      "name": "Example",
+      "address": "hello@example.com"
+    },
+    "to": [
+      {
+        "name": "Ada Lindqvist",
+        "address": "ada@example.com"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "See what's new",
+    "snippet": "Example (https://example.com) See what's new: https://example.com/whats-new?utm_source=email&utm_medium=newsletter We also wrote about it here: https://example.com/whats-new?utm_source=email&utm_mediu",
+    "size": 1425,
+    "attachment_count": 0,
+    "has_html": true,
+    "tags": [],
+    "link_count": 4,
+    "code_count": 0
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": "2"
+  },
+  "parts": {
+    "part": "0",
+    "content_type": "multipart/alternative",
+    "charset": null,
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 921,
+    "sha256": null,
+    "children": [
+      {
+        "part": "1",
+        "content_type": "text/plain",
+        "charset": "utf-8",
+        "disposition": null,
+        "filename": null,
+        "content_id": null,
+        "size": 290,
+        "sha256": "dbe71c1580a4a96bf4e48713a78bcb3c0aed183d6ef1d06c4df412d2e6955cb7",
+        "children": []
+      },
+      {
+        "part": "2",
+        "content_type": "text/html",
+        "charset": "utf-8",
+        "disposition": null,
+        "filename": null,
+        "content_id": null,
+        "size": 631,
+        "sha256": "d5b98e22d430a57fa215cd4a5ce7cae608e530fdb217bc2602fc23109f8a25b3",
+        "children": []
+      }
+    ]
+  },
+  "attachments": [],
+  "links": [
+    {
+      "url": "https://example.com/",
+      "text": "Example",
+      "source": "html",
+      "kind": "other",
+      "primary": false
+    },
+    {
+      "url": "https://example.com/whats-new?utm_source=email&utm_medium=newsletter",
+      "text": "See what's new",
+      "source": "html",
+      "kind": "other",
+      "primary": false
+    },
+    {
+      "url": "https://example.com/email/settings/u42",
+      "text": "here",
+      "source": "html",
+      "kind": "unsubscribe",
+      "primary": false
+    },
+    {
+      "url": "https://example.com",
+      "text": "",
+      "source": "text",
+      "kind": "other",
+      "primary": false
+    }
+  ],
+  "codes": [],
+  "parse_error": null
+}

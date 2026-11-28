@@ -1,0 +1,31 @@
+Date: Thu, 26 Nov 2026 09:00:00 +0000
+From: Example App <noreply@app.example.test>
+To: ada@example.com
+Message-ID: <8c9d0e1f2a3b_4c5d6e7f8a9b@app.example.test.mail>
+Subject: Your sign-in link
+Mime-Version: 1.0
+Content-Type: multipart/alternative; boundary="--==_mimepart_8c9d0e1f_2b3c"; charset=UTF-8
+Content-Transfer-Encoding: 7bit
+
+----==_mimepart_8c9d0e1f_2b3c
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 7bit
+
+Hi ada@example.com,
+
+here is your link to sign in to Example App. It works once and expires in 20 minutes.
+
+https://app.example.test/users/sign_in/9b1deb4d3b7d4bad9bdd2b0d7b3dcb6d
+
+If you didn't ask for this, you can ignore this email.
+
+----==_mimepart_8c9d0e1f_2b3c
+Content-Type: text/html; charset=UTF-8
+Content-Transfer-Encoding: 7bit
+
+<p>Hi ada@example.com,</p>
+<p>here is your link to sign in to Example App. It works once and expires in 20 minutes.</p>
+<p><a href="https://app.example.test/users/sign_in/9b1deb4d3b7d4bad9bdd2b0d7b3dcb6d">Sign in to Example App</a></p>
+<p>If you didn't ask for this, you can ignore this email.</p>
+
+----==_mimepart_8c9d0e1f_2b3c--

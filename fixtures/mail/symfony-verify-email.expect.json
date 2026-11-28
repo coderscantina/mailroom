@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "description": "SymfonyCasts VerifyEmailBundle confirmation mail with a signed query string.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-27T19:05:00Z",
+    "message_id": "4d0f2a3b7c8e9f10@shop.example",
+    "from": {
+      "name": "Shop Example",
+      "address": "noreply@shop.example"
+    },
+    "to": [
+      {
+        "name": "Ada Lindqvist",
+        "address": "ada@example.com"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "Please Confirm your Email",
+    "snippet": "Hi! Please confirm your email! Please confirm your email address by clicking the following link: Confirm my Email [https://shop.example/verify/email?expires=1795003600&signature=Zk9%2BYm1xT0R4c2c%3D&t",
+    "size": 1211,
+    "attachment_count": 0,
+    "has_html": true,
+    "tags": [],
+    "link_count": 1,
+    "code_count": 0
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": "2"
+  },
+  "parts": {
+    "part": "0",
+    "content_type": "multipart/alternative",
+    "charset": null,
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 599,
+    "sha256": null,
+    "children": [
+      {
+        "part": "1",
+        "content_type": "text/plain",
+        "charset": "utf-8",
+        "disposition": null,
+        "filename": null,
+        "content_id": null,
+        "size": 277,
+        "sha256": "4b9b30700b37cf216c4a257c2753356807bb41f322904d844dc0c70807c2104f",
+        "children": []
+      },
+      {
+        "part": "2",
+        "content_type": "text/html",
+        "charset": "utf-8",
+        "disposition": null,
+        "filename": null,
+        "content_id": null,
+        "size": 322,
+        "sha256": "0756c5a3d4df5fa092b45e65a8b0adbebe97ada5561e795c16ce76876842670d",
+        "children": []
+      }
+    ]
+  },
+  "attachments": [],
+  "links": [
+    {
+      "url": "https://shop.example/verify/email?expires=1795003600&signature=Zk9%2BYm1xT0R4c2c%3D&token=c2VjcmV0LXRva2Vu",
+      "text": "Confirm my Email",
+      "source": "html",
+      "kind": "verify",
+      "primary": true
+    }
+  ],
+  "codes": [],
+  "parse_error": null
+}

@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "description": "Borrowed from Mailpit: a multipart Content-Type with no boundary. Mailroom stores it as a text/plain part.",
+  "summary": {
+    "inbox": "default",
+    "date": null,
+    "message_id": null,
+    "from": {
+      "name": null,
+      "address": "sender@example.com"
+    },
+    "to": [
+      {
+        "name": null,
+        "address": "recipient@example.com"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "No boundary",
+    "snippet": "Body",
+    "size": 116,
+    "attachment_count": 0,
+    "has_html": false,
+    "tags": [],
+    "link_count": 0,
+    "code_count": 0
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": null
+  },
+  "parts": {
+    "part": "1",
+    "content_type": "text/plain",
+    "charset": null,
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 6,
+    "sha256": "c7f37cfe2bd17c6331179ea9f3fbe4ad368794f69d1a28c7456cf4301f3bf169",
+    "children": []
+  },
+  "attachments": [],
+  "links": [],
+  "codes": [],
+  "parse_error": "missing_boundary"
+}

@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "description": "The text alternative holds a download URL that the HTML does not link.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-28T18:00:00Z",
+    "message_id": "export.0041@app.example.test",
+    "from": {
+      "name": "Example App",
+      "address": "noreply@app.example.test"
+    },
+    "to": [
+      {
+        "name": "Ada Lindqvist",
+        "address": "ada@example.com"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "Your export is ready",
+    "snippet": "Your export is ready. Open dashboard: https://app.example.test/dashboard Direct download: https://files.example.test/exports/2026-11-28/report.csv?sig=ab12cd34ef56",
+    "size": 732,
+    "attachment_count": 0,
+    "has_html": true,
+    "tags": [],
+    "link_count": 2,
+    "code_count": 0
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": "2"
+  },
+  "parts": {
+    "part": "0",
+    "content_type": "multipart/alternative",
+    "charset": null,
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 263,
+    "sha256": null,
+    "children": [
+      {
+        "part": "1",
+        "content_type": "text/plain",
+        "charset": "utf-8",
+        "disposition": null,
+        "filename": null,
+        "content_id": null,
+        "size": 169,
+        "sha256": "cfe95779dbe24cb10fc4a1ededc07b7d5aa30ac62cfe6674563f24bb941c06b9",
+        "children": []
+      },
+      {
+        "part": "2",
+        "content_type": "text/html",
+        "charset": "utf-8",
+        "disposition": null,
+        "filename": null,
+        "content_id": null,
+        "size": 94,
+        "sha256": "a51ab008337cd0b57c557124aab221268cc8f2370630643c5687e888ddd10b29",
+        "children": []
+      }
+    ]
+  },
+  "attachments": [],
+  "links": [
+    {
+      "url": "https://app.example.test/dashboard",
+      "text": "Open dashboard",
+      "source": "html",
+      "kind": "other",
+      "primary": false
+    },
+    {
+      "url": "https://files.example.test/exports/2026-11-28/report.csv?sig=ab12cd34ef56",
+      "text": "",
+      "source": "text",
+      "kind": "other",
+      "primary": false
+    }
+  ],
+  "codes": [],
+  "parse_error": null
+}

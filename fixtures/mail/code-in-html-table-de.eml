@@ -1,0 +1,27 @@
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+From: Acme <sicherheit@acme.test>
+To: mara@example.test
+Subject: =?UTF-8?Q?Ihr_Best=C3=A4tigungscode?=
+Message-ID: <8a4f3e2d-1c0b-4a9f-9e8d-7c6b5a4f3e2d@acme.test>
+Date: Sat, 28 Nov 2026 15:05:00 +0000
+MIME-Version: 1.0
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset=3D"utf-8">
+<title>Acme</title>
+<style>body{font-family:sans-serif} .button{padding:8px}</style>
+</head>
+<body>
+<table width=3D"100%" cellpadding=3D"0" cellspacing=3D"0" role=3D"presentat=
+ion">
+<tr><td style=3D"font-size:14px">Ihr Best=C3=A4tigungscode</td></tr>
+<tr><td style=3D"font-size:28px;font-weight:bold;letter-spacing:6px">739104=
+</td></tr>
+<tr><td>Der Code ist 15 Minuten g=C3=BCltig.</td></tr>
+<tr><td>Kundennummer</td><td>58213</td></tr>
+</table>
+</body>
+</html>

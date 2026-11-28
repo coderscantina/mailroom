@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "description": "multipart/related around an alternative, with two cid images (one with an inline disposition, one with none).",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-12-01T06:00:00Z",
+    "message_id": "related.0004@example.com",
+    "from": {
+      "name": "Example Billing",
+      "address": "billing@example.com"
+    },
+    "to": [
+      {
+        "name": "Ada Lindqvist",
+        "address": "ada@example.com"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "Your usage in November",
+    "snippet": "Your monthly usage is below.",
+    "size": 1383,
+    "attachment_count": 0,
+    "has_html": true,
+    "tags": [],
+    "link_count": 0,
+    "code_count": 0
+  },
+  "body": {
+    "text_part": "1.1",
+    "html_part": "1.2"
+  },
+  "parts": {
+    "part": "0",
+    "content_type": "multipart/related",
+    "charset": null,
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 473,
+    "sha256": null,
+    "children": [
+      {
+        "part": "1",
+        "content_type": "multipart/alternative",
+        "charset": null,
+        "disposition": null,
+        "filename": null,
+        "content_id": null,
+        "size": 361,
+        "sha256": null,
+        "children": [
+          {
+            "part": "1.1",
+            "content_type": "text/plain",
+            "charset": "utf-8",
+            "disposition": null,
+            "filename": null,
+            "content_id": null,
+            "size": 30,
+            "sha256": "8b4a3bca84e6700fd34e3a917f8dcfa7fb457f406dd6eb803040a75d0e3d09cf",
+            "children": []
+          },
+          {
+            "part": "1.2",
+            "content_type": "text/html",
+            "charset": "utf-8",
+            "disposition": null,
+            "filename": null,
+            "content_id": null,
+            "size": 331,
+            "sha256": "7925c8a801ae3226a0916584e09e5aa065440ed139d611bf7301a21fa90f32ca",
+            "children": []
+          }
+        ]
+      },
+      {
+        "part": "2",
+        "content_type": "image/png",
+        "charset": null,
+        "disposition": "inline",
+        "filename": "logo.png",
+        "content_id": "logo@example.com",
+        "size": 70,
+        "sha256": "cdb30873bdf16770bfea1fe86e44db7476e504c2dca1542b0660b20f47f523a7",
+        "children": []
+      },
+      {
+        "part": "3",
+        "content_type": "image/gif",
+        "charset": null,
+        "disposition": null,
+        "filename": null,
+        "content_id": "chart@example.com",
+        "size": 42,
+        "sha256": "ef1955ae757c8b966c83248350331bd3a30f658ced11f387f8ebf05ab3368629",
+        "children": []
+      }
+    ]
+  },
+  "attachments": [
+    {
+      "part": "2",
+      "filename": "logo.png",
+      "content_type": "image/png",
+      "content_id": "logo@example.com",
+      "inline": true,
+      "size": 70,
+      "sha256": "cdb30873bdf16770bfea1fe86e44db7476e504c2dca1542b0660b20f47f523a7"
+    },
+    {
+      "part": "3",
+      "filename": null,
+      "content_type": "image/gif",
+      "content_id": "chart@example.com",
+      "inline": true,
+      "size": 42,
+      "sha256": "ef1955ae757c8b966c83248350331bd3a30f658ced11f387f8ebf05ab3368629"
+    }
+  ],
+  "links": [],
+  "codes": [],
+  "parse_error": null
+}

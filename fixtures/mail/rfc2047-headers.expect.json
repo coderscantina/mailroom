@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "description": "Encoded words in From, To, Cc and Reply-To, and a folded subject of adjacent B and Q words whose separating space must go.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-28T15:40:00Z",
+    "message_id": "rfc2047.0016@example.test",
+    "from": {
+      "name": "Jörg Müller",
+      "address": "joerg@example.test"
+    },
+    "to": [
+      {
+        "name": "Mara Ökafor",
+        "address": "mara@example.test"
+      }
+    ],
+    "cc": [
+      {
+        "name": "Ada Lindqvist",
+        "address": "ada@example.com"
+      },
+      {
+        "name": "Renée Dubois",
+        "address": "renee@example.test"
+      }
+    ],
+    "bcc": [],
+    "reply_to": [
+      {
+        "name": "Support Team",
+        "address": "support@example.test"
+      }
+    ],
+    "subject": "[Acme] Bestätigung für Ihre Bestellung",
+    "snippet": "Danke, wir melden uns bald.",
+    "size": 551,
+    "attachment_count": 0,
+    "has_html": false,
+    "tags": [],
+    "link_count": 0,
+    "code_count": 0
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": null
+  },
+  "parts": {
+    "part": "1",
+    "content_type": "text/plain",
+    "charset": "utf-8",
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 29,
+    "sha256": "ca2ce8f7106ea9a6703c3032469031add190756f67dc7ebd216113e19e71e8d6",
+    "children": []
+  },
+  "attachments": [],
+  "links": [],
+  "codes": [],
+  "parse_error": null
+}
