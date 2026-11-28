@@ -17,10 +17,10 @@ Read [docs/STATUS.md](docs/STATUS.md), then [docs/README.md](docs/README.md) and
 
 ## Checks
 
-Once milestone 02 scaffolds the Rust workspace and 03 the web app, run the checks for the paths you changed:
+Run the checks for the paths you changed:
 
-- Rust: `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, and the `export-types --check` drift check
-- Web (`apps/web`): `bun run typecheck`, `bun run lint`, `bun run test`, `bun run e2e`
+- Rust, from the repo root: `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings` and `cargo test --workspace`. `cargo run -p mailroom-server -- serve --data-dir <dir>` starts the server; ctrl-c stops it.
+- Web (`apps/web`), once milestone 03 scaffolds it: `bun run typecheck`, `bun run lint`, `bun run test`, `bun run e2e`
 
 Documentation names a command only after the code adds it.
 
@@ -30,6 +30,7 @@ Filled in once the app runs (milestone 04): build command, the SMTP seed script,
 
 ## Gotchas
 
+- `rust-toolchain.toml` pins Rust 1.100.0 with rustfmt and clippy. `mail-parser` 1.0 needs 1.98 or newer, so an older default toolchain fails to build it.
 - Each worktree uses its own `CARGO_TARGET_DIR`. V1Per shared one, filled the disk and mixed builds between branches on 2026-11-11.
 - The defaults are SMTP on 1025 and HTTP on 8025, the same ports Mailpit uses. A running Mailpit makes startup fail with "address in use".
 

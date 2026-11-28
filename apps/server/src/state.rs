@@ -1,0 +1,63 @@
+//! What every task of `serve` shares: settings, the store, the live hub, the clock and the
+//! shutdown signal.
+
+use std::sync::Arc;
+
+use mailroom_store::{Store, StoreOptions};
+use tokio::sync::watch;
+
+use crate::clock::Clock;
+use crate::config::ServeArgs;
+use crate::hub::Hub;
+
+/// How many events a slow subscriber may fall behind before it has to resync.
+const HUB_CAPACITY: usize = 1024;
+
+pub struct State {
+    pub config: ServeArgs,
+    pub store: Store,
+    pub hub: Hub,
+    pub clock: Clock,
+    pub shutdown: Shutdown,
+}
+
+impl State {
+    /// Opens the store in the data dir, creating it when missing.
+    pub async fn new(config: ServeArgs, clock: Clock) -> anyhow::Result<Arc<Self>> {
+        let data_dir = config.resolved_data_dir()?;
+        let options = StoreOptions {
+            disk_reserve_bytes: config.disk_reserve,
+        };
+        let store = Store::open(&data_dir, options).await?;
+        Ok(Arc::new(Self {
+            config,
+            store,
+            hub: Hub::new(HUB_CAPACITY),
+            clock,
+            shutdown: Shutdown::default(),
+        }))
+    }
+}
+
+/// Fires once, on ctrl-c or when a task fails. Listeners stop accepting and drain.
+#[derive(Debug)]
+pub struct Shutdown(watch::Sender<bool>);
+
+impl Default for Shutdown {
+    fn default() -> Self {
+        Self(watch::Sender::new(false))
+    }
+}
+
+impl Shutdown {
+    pub fn trigger(&self) {
+        self.0.send_replace(true);
+    }
+
+    /// Resolves once [`Shutdown::trigger`] ran, also when it ran before the call.
+    pub async fn wait(&self) {
+        let mut rx = self.0.subscribe();
+        // The sender lives in `State`, which outlives every waiter, so this cannot fail.
+        let _ = rx.wait_for(|stopped| *stopped).await;
+    }
+}
