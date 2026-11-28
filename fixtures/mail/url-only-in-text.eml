@@ -1,0 +1,24 @@
+From: Example App <noreply@app.example.test>
+To: Ada Lindqvist <ada@example.com>
+Subject: Your export is ready
+Date: Sat, 28 Nov 2026 18:00:00 +0000
+Message-ID: <export.0041@app.example.test>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="alt-0041"
+
+--alt-0041
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+Your export is ready.
+
+Open dashboard: https://app.example.test/dashboard
+Direct download: https://files.example.test/exports/2026-11-28/report.csv?sig=ab12cd34ef56
+
+--alt-0041
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+<p>Your export is ready. <a href="https://app.example.test/dashboard">Open dashboard</a></p>
+
+--alt-0041--

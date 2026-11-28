@@ -1,0 +1,6 @@
+From: sender@example.com
+To: recipient@example.com
+Subject: No boundary
+Content-Type: multipart/report;
+
+Body

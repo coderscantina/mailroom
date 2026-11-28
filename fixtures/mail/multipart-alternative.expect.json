@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "description": "Text and HTML alternatives with the same links, one written with &amp; in the HTML.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-20T16:30:00Z",
+    "message_id": "alt.0003@example.com",
+    "from": {
+      "name": "Core Team",
+      "address": "core@example.com"
+    },
+    "to": [
+      {
+        "name": "Ada Lindqvist",
+        "address": "ada@example.com"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "Week 47 report",
+    "snippet": "Hi Ada, the week 47 report is ready: https://example.com/report?week=47&team=core Core Team",
+    "size": 903,
+    "attachment_count": 0,
+    "has_html": true,
+    "tags": [],
+    "link_count": 1,
+    "code_count": 0
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": "2"
+  },
+  "parts": {
+    "part": "0",
+    "content_type": "multipart/alternative",
+    "charset": null,
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 412,
+    "sha256": null,
+    "children": [
+      {
+        "part": "1",
+        "content_type": "text/plain",
+        "charset": "utf-8",
+        "disposition": null,
+        "filename": null,
+        "content_id": null,
+        "size": 99,
+        "sha256": "70ef6dbb3f90d9c80d73b32dac1d5ccc37c67c8ea27a4f9f5a38ffc36ed8d5d7",
+        "children": []
+      },
+      {
+        "part": "2",
+        "content_type": "text/html",
+        "charset": "utf-8",
+        "disposition": null,
+        "filename": null,
+        "content_id": null,
+        "size": 313,
+        "sha256": "11d39c2f2257d728db3cd8596cacf005841f1f08a8d21765968fb1db907a293a",
+        "children": []
+      }
+    ]
+  },
+  "attachments": [],
+  "links": [
+    {
+      "url": "https://example.com/report?week=47&team=core",
+      "text": "week 47 report",
+      "source": "html",
+      "kind": "other",
+      "primary": false
+    }
+  ],
+  "codes": [],
+  "parse_error": null
+}

@@ -1,0 +1,38 @@
+From: Core Team <core@example.com>
+To: Ada Lindqvist <ada@example.com>
+Subject: Week 47 report
+Date: Fri, 20 Nov 2026 17:30:00 +0100
+Message-ID: <alt.0003@example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="alt-0003"
+
+This is a multi-part message in MIME format.
+--alt-0003
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+Hi Ada,
+
+the week 47 report is ready: https://example.com/report?week=47&team=core
+
+Core Team
+
+--alt-0003
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Mail</title>
+<style>body{font-family:sans-serif} .button{padding:8px}</style>
+</head>
+<body>
+<p>Hi Ada,</p>
+<p>the <a href="https://example.com/report?week=47&amp;team=core">week 47 report</a> is ready.</p>
+<p>Core Team</p>
+</body>
+</html>
+
+--alt-0003--

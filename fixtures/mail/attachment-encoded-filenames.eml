@@ -1,0 +1,45 @@
+From: Mara Okafor <mara@example.test>
+To: Ada Lindqvist <ada@example.com>
+Subject: Q4 files
+Date: Thu, 26 Nov 2026 15:20:00 +0100
+Message-ID: <names.0006@example.test>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="mix-0006"
+
+--mix-0006
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+Three files for the Q4 review.
+
+--mix-0006
+Content-Type: image/png
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename*=utf-8''%C3%9Cbersicht%20Q4.png
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI
+7wAAAABJRU5ErkJggg==
+
+--mix-0006
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="fallback.pdf"; filename*0*=iso-8859-1''Cl%E9; filename*1*=a%2Epdf
+
+JVBERi0xLjQKMSAwIG9iago8PC9UeXBlL0NhdGFsb2cvUGFnZXMgMiAwIFI+PgplbmRvYmoKMiAw
+IG9iago8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PgplbmRvYmoKMyAwIG9iago8
+PC9UeXBlL1BhZ2UvUGFyZW50IDIgMCBSL01lZGlhQm94WzAgMCAyMDAgMTAwXS9Db250ZW50cyA0
+IDAgUj4+CmVuZG9iago0IDAgb2JqCjw8L0xlbmd0aCAzND4+c3RyZWFtCkJUIC9GMSAxMiBUZiAy
+MCA1MCBUZCAoQ2xlYSkgVGogRVQKZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgNQowMDAwMDAwMDAw
+IDY1NTM1IGYgCjAwMDAwMDAwMDkgMDAwMDAgbiAKMDAwMDAwMDA1NCAwMDAwMCBuIAowMDAwMDAw
+MTA1IDAwMDAwIG4gCjAwMDAwMDAxODUgMDAwMDAgbiAKdHJhaWxlcgo8PC9TaXplIDUvUm9vdCAx
+IDAgUj4+CnN0YXJ0eHJlZgoyNjYKJSVFT0YK
+
+--mix-0006
+Content-Type: text/csv; charset=utf-8; name="=?utf-8?Q?Ums=C3=A4tze.csv?="
+Content-Transfer-Encoding: 7bit
+
+month,revenue
+October,1200
+November,1350
+
+--mix-0006--

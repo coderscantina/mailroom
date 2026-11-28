@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "description": "multipart/alternative without its closing boundary. The parts are kept and parse_error says why.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-29T03:00:00Z",
+    "message_id": "broken.0017@example.com",
+    "from": {
+      "name": "Example Alerts",
+      "address": "alerts@example.com"
+    },
+    "to": [
+      {
+        "name": "Ada Lindqvist",
+        "address": "ada@example.com"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "Disk usage above 80%",
+    "snippet": "Disk usage on build-02 is above 80%. Details: https://status.example.com/hosts/build-02",
+    "size": 645,
+    "attachment_count": 0,
+    "has_html": true,
+    "tags": [],
+    "link_count": 1,
+    "code_count": 0
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": "2"
+  },
+  "parts": {
+    "part": "0",
+    "content_type": "multipart/alternative",
+    "charset": null,
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 198,
+    "sha256": null,
+    "children": [
+      {
+        "part": "1",
+        "content_type": "text/plain",
+        "charset": "utf-8",
+        "disposition": null,
+        "filename": null,
+        "content_id": null,
+        "size": 89,
+        "sha256": "feb4f069d781d0f5caeae11efbd4f765e01e549ed1d3b4e7711085d99b3143d8",
+        "children": []
+      },
+      {
+        "part": "2",
+        "content_type": "text/html",
+        "charset": "utf-8",
+        "disposition": null,
+        "filename": null,
+        "content_id": null,
+        "size": 109,
+        "sha256": "11bb6ded90b1de9724f305dcaa142f76bca4888c498af86a2330ae0b52b6d2be",
+        "children": []
+      }
+    ]
+  },
+  "attachments": [],
+  "links": [
+    {
+      "url": "https://status.example.com/hosts/build-02",
+      "text": "Details",
+      "source": "html",
+      "kind": "other",
+      "primary": false
+    }
+  ],
+  "codes": [],
+  "parse_error": "unterminated_multipart"
+}

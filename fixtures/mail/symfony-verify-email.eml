@@ -1,0 +1,37 @@
+From: Shop Example <noreply@shop.example>
+To: Ada Lindqvist <ada@example.com>
+Subject: Please Confirm your Email
+Date: Fri, 27 Nov 2026 20:05:00 +0100
+Message-ID: <4d0f2a3b7c8e9f10@shop.example>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary=_=_symfony_1795000300_d4e5f6_=_
+
+--_=_symfony_1795000300_d4e5f6_=_
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Hi! Please confirm your email!
+
+Please confirm your email address by clicking the following link:
+
+Confirm my Email [https://shop.example/verify/email?expires=3D1795003600&si=
+gnature=3DZk9%2BYm1xT0R4c2c%3D&token=3Dc2VjcmV0LXRva2Vu]
+
+This link will expire in 1 hour.
+
+Cheers!
+
+--_=_symfony_1795000300_d4e5f6_=_
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<h1>Hi! Please confirm your email!</h1>
+<p>Please confirm your email address by clicking the following link: <br><b=
+r>
+<a href=3D"https://shop.example/verify/email?expires=3D1795003600&amp;signa=
+ture=3DZk9%2BYm1xT0R4c2c%3D&amp;token=3Dc2VjcmV0LXRva2Vu">Confirm my Email<=
+/a>.
+This link will expire in 1 hour.</p>
+<p>Cheers!</p>
+
+--_=_symfony_1795000300_d4e5f6_=_--

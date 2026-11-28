@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "description": "Nodemailer magic sign-in link in German, \"Jetzt anmelden\".",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-28T15:10:00Z",
+    "message_id": "9b5a4f3e-2d1c-4b0a-8f9e-8d7c6b5a4f3e@acme.test",
+    "from": {
+      "name": "Acme",
+      "address": "login@acme.test"
+    },
+    "to": [
+      {
+        "name": "Mara Okafor",
+        "address": "mara@example.test"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "Dein Anmeldelink",
+    "snippet": "Hallo Mara, klicke auf den Link, um dich bei Acme anzumelden: https://acme.test/auth/magic?token=f1e2d3c4b5a69788&email=mara%40example.test Der Link ist 15 Minuten gültig. Du hast keine Anmeldung ange",
+    "size": 1222,
+    "attachment_count": 0,
+    "has_html": true,
+    "tags": [],
+    "link_count": 1,
+    "code_count": 0
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": "2"
+  },
+  "parts": {
+    "part": "0",
+    "content_type": "multipart/alternative",
+    "charset": null,
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 606,
+    "sha256": null,
+    "children": [
+      {
+        "part": "1",
+        "content_type": "text/plain",
+        "charset": "utf-8",
+        "disposition": null,
+        "filename": null,
+        "content_id": null,
+        "size": 249,
+        "sha256": "e54884fd3249ef7da6cc61486a868912145ac44da027f3a3f1193ecfd8d9581f",
+        "children": []
+      },
+      {
+        "part": "2",
+        "content_type": "text/html",
+        "charset": "utf-8",
+        "disposition": null,
+        "filename": null,
+        "content_id": null,
+        "size": 357,
+        "sha256": "fccdd3dce7dae9a707a03efa3aabfbf982305c039cae35d01ba74cb1a4281e59",
+        "children": []
+      }
+    ]
+  },
+  "attachments": [],
+  "links": [
+    {
+      "url": "https://acme.test/auth/magic?token=f1e2d3c4b5a69788&email=mara%40example.test",
+      "text": "Jetzt anmelden",
+      "source": "html",
+      "kind": "magic",
+      "primary": true
+    }
+  ],
+  "codes": [],
+  "parse_error": null
+}

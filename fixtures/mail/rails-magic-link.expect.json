@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "description": "A Rails passwordless sign-in mail with the token as a path segment.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-26T09:00:00Z",
+    "message_id": "8c9d0e1f2a3b_4c5d6e7f8a9b@app.example.test.mail",
+    "from": {
+      "name": "Example App",
+      "address": "noreply@app.example.test"
+    },
+    "to": [
+      {
+        "name": null,
+        "address": "ada@example.com"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "Your sign-in link",
+    "snippet": "Hi ada@example.com, here is your link to sign in to Example App. It works once and expires in 20 minutes. https://app.example.test/users/sign_in/9b1deb4d3b7d4bad9bdd2b0d7b3dcb6d If you didn't ask for ",
+    "size": 1138,
+    "attachment_count": 0,
+    "has_html": true,
+    "tags": [],
+    "link_count": 1,
+    "code_count": 0
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": "2"
+  },
+  "parts": {
+    "part": "0",
+    "content_type": "multipart/alternative",
+    "charset": "utf-8",
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 545,
+    "sha256": null,
+    "children": [
+      {
+        "part": "1",
+        "content_type": "text/plain",
+        "charset": "utf-8",
+        "disposition": null,
+        "filename": null,
+        "content_id": null,
+        "size": 243,
+        "sha256": "36e9665907b3acfaf4910e7c36bda97aa3bd73ea47c6c8cac597ea26ca31c191",
+        "children": []
+      },
+      {
+        "part": "2",
+        "content_type": "text/html",
+        "charset": "utf-8",
+        "disposition": null,
+        "filename": null,
+        "content_id": null,
+        "size": 302,
+        "sha256": "5db3a0270db414fabce2d6631aee8f84043921f2883ba6cc518a87aa22b80b8a",
+        "children": []
+      }
+    ]
+  },
+  "attachments": [],
+  "links": [
+    {
+      "url": "https://app.example.test/users/sign_in/9b1deb4d3b7d4bad9bdd2b0d7b3dcb6d",
+      "text": "Sign in to Example App",
+      "source": "html",
+      "kind": "magic",
+      "primary": true
+    }
+  ],
+  "codes": [],
+  "parse_error": null
+}

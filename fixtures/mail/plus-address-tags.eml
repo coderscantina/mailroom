@@ -1,0 +1,11 @@
+From: Sender Smith <sender+fromtag@example.com>
+To: Ada Lindqvist <ada+Checkout@example.com>
+Cc: <qa+smoke+EU@example.test>
+Bcc: audit+billing@example.test
+Subject: Plus-address tags
+Date: Wed, 25 Nov 2026 15:44:41 +0100
+Message-ID: <plus.0043@example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=us-ascii
+
+Tags come from the recipients.

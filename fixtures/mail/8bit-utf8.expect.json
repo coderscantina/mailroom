@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "description": "An 8bit UTF-8 body and a raw UTF-8 Subject and From name, as an SMTPUTF8 client sends them.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-26T18:02:00Z",
+    "message_id": "8bit.0012@example.test",
+    "from": {
+      "name": "Jörg Müller",
+      "address": "joerg@example.test"
+    },
+    "to": [
+      {
+        "name": "Ada Lindqvist",
+        "address": "ada@example.com"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "Grüße aus Köln",
+    "snippet": "Hallo Ada, viele Grüße aus Köln. Die Straße vor dem Büro ist endlich fertig ☀️ Jörg",
+    "size": 380,
+    "attachment_count": 0,
+    "has_html": false,
+    "tags": [],
+    "link_count": 0,
+    "code_count": 0
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": null
+  },
+  "parts": {
+    "part": "1",
+    "content_type": "text/plain",
+    "charset": "utf-8",
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 101,
+    "sha256": "36ffdbff36b0470e6a512b8b3961f71a2cbeb9976677ad33d73b9aaead078d2f",
+    "children": []
+  },
+  "attachments": [],
+  "links": [],
+  "codes": [],
+  "parse_error": null
+}

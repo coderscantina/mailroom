@@ -1,0 +1,20 @@
+From: Example Alerts <alerts@example.com>
+To: Ada Lindqvist <ada@example.com>
+Subject: Disk usage above 80%
+Date: Sun, 29 Nov 2026 03:00:00 +0000
+Message-ID: <broken.0017@example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="alt-0017"
+
+--alt-0017
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+Disk usage on build-02 is above 80%. Details: https://status.example.com/hosts/build-02
+
+--alt-0017
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+<p>Disk usage on build-02 is above 80%. <a href="https://status.example.com/hosts/build-02">Details</a></p>
+

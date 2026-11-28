@@ -1,0 +1,102 @@
+{
+  "schema": 1,
+  "description": "Borrowed from Mailpit: an HTML body, an inline cid image and a PDF attachment in multipart/mixed.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-25T09:00:00Z",
+    "message_id": "mixed.0005@example.com",
+    "from": {
+      "name": "Example Accounts",
+      "address": "accounts@example.com"
+    },
+    "to": [
+      {
+        "name": "Ada Lindqvist",
+        "address": "ada@example.com"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "Document attached",
+    "snippet": "Document attached",
+    "size": 1499,
+    "attachment_count": 1,
+    "has_html": true,
+    "tags": [],
+    "link_count": 0,
+    "code_count": 0
+  },
+  "body": {
+    "text_part": null,
+    "html_part": "1"
+  },
+  "parts": {
+    "part": "0",
+    "content_type": "multipart/mixed",
+    "charset": null,
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 600,
+    "sha256": null,
+    "children": [
+      {
+        "part": "1",
+        "content_type": "text/html",
+        "charset": "utf-8",
+        "disposition": null,
+        "filename": null,
+        "content_id": null,
+        "size": 100,
+        "sha256": "560106501f017a587e6a4c16d96592847d227955bd9fcfe909898dcc7ca970c6",
+        "children": []
+      },
+      {
+        "part": "2",
+        "content_type": "image/png",
+        "charset": null,
+        "disposition": "inline",
+        "filename": "inline.png",
+        "content_id": "inline@example.com",
+        "size": 70,
+        "sha256": "cdb30873bdf16770bfea1fe86e44db7476e504c2dca1542b0660b20f47f523a7",
+        "children": []
+      },
+      {
+        "part": "3",
+        "content_type": "application/pdf",
+        "charset": null,
+        "disposition": "attachment",
+        "filename": "document.pdf",
+        "content_id": null,
+        "size": 430,
+        "sha256": "8d31d081073e07712fb4eb0e4ef66fbc9cde9278093df0d3c206b4149faba673",
+        "children": []
+      }
+    ]
+  },
+  "attachments": [
+    {
+      "part": "2",
+      "filename": "inline.png",
+      "content_type": "image/png",
+      "content_id": "inline@example.com",
+      "inline": true,
+      "size": 70,
+      "sha256": "cdb30873bdf16770bfea1fe86e44db7476e504c2dca1542b0660b20f47f523a7"
+    },
+    {
+      "part": "3",
+      "filename": "document.pdf",
+      "content_type": "application/pdf",
+      "content_id": null,
+      "inline": false,
+      "size": 430,
+      "sha256": "8d31d081073e07712fb4eb0e4ef66fbc9cde9278093df0d3c206b4149faba673"
+    }
+  ],
+  "links": [],
+  "codes": [],
+  "parse_error": null
+}

@@ -1,0 +1,28 @@
+Content-Type: multipart/alternative;
+ boundary="--_NmP-5c1d2e3f4a5b6c7d-Part_1"
+From: Acme <security@acme.test>
+To: ada@example.com
+Subject: Your Acme verification code
+Message-ID: <7f3e2d1c-0b9a-4f8e-8d7c-6b5a4f3e2d1c@acme.test>
+Date: Sat, 28 Nov 2026 15:00:00 +0000
+MIME-Version: 1.0
+
+----_NmP-5c1d2e3f4a5b6c7d-Part_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+Your Acme verification code is 482 913. It expires in 10 minutes.
+
+If you didn't request this, you can ignore this email.
+
+----_NmP-5c1d2e3f4a5b6c7d-Part_1
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+<div style="font-family:Arial,sans-serif;max-width:480px">
+<p>Your verification code</p>
+<div style="font-size:32px;letter-spacing:8px;font-weight:bold">482 913</div>
+<p>It expires in 10 minutes.</p>
+<p style="color:#666">If you didn't request this, you can ignore this email.</p>
+</div>
+----_NmP-5c1d2e3f4a5b6c7d-Part_1--

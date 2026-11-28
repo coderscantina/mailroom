@@ -1,0 +1,15 @@
+Date: Thu, 26 Nov 2026 08:30:00 +0000
+From: please-change-me-at-config-initializers-devise@example.com
+Reply-To: please-change-me-at-config-initializers-devise@example.com
+To: ada@example.com
+Message-ID: <6a7b8c9d0e1f_2a3b4c5d6e7f@app.example.test.mail>
+Subject: Confirmation instructions
+Mime-Version: 1.0
+Content-Type: text/html; charset=UTF-8
+Content-Transfer-Encoding: 7bit
+
+<p>Welcome ada@example.com!</p>
+
+<p>You can confirm your account email through the link below:</p>
+
+<p><a href="https://app.example.test/users/confirmation?confirmation_token=zYx3WvU5tS7rQ9pOnM1k">Confirm my account</a></p>

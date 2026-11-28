@@ -1,0 +1,54 @@
+From: Example Billing <billing@example.com>
+To: Ada Lindqvist <ada@example.com>
+Subject: Your usage in November
+Date: Tue, 01 Dec 2026 06:00:00 +0000
+Message-ID: <related.0004@example.com>
+MIME-Version: 1.0
+Content-Type: multipart/related; type="multipart/alternative"; boundary="rel-0004"
+
+--rel-0004
+Content-Type: multipart/alternative; boundary="alt-0004"
+
+--alt-0004
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+Your monthly usage is below.
+
+--alt-0004
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Mail</title>
+<style>body{font-family:sans-serif} .button{padding:8px}</style>
+</head>
+<body>
+<p><img src="cid:logo@example.com" alt="Example"></p>
+<p>Your monthly usage is below.</p>
+<p><img src="cid:chart@example.com" alt="Usage chart"></p>
+</body>
+</html>
+
+--alt-0004--
+
+--rel-0004
+Content-Type: image/png; name="logo.png"
+Content-Transfer-Encoding: base64
+Content-Disposition: inline; filename="logo.png"
+Content-ID: <logo@example.com>
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI
+7wAAAABJRU5ErkJggg==
+
+--rel-0004
+Content-Type: image/gif
+Content-Transfer-Encoding: base64
+Content-ID: <chart@example.com>
+
+R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7
+
+--rel-0004--

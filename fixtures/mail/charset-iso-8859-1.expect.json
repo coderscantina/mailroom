@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "description": "An 8bit ISO-8859-1 body and a Q-encoded ISO-8859-1 subject.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-25T10:11:00Z",
+    "message_id": "latin1.0013@example.test",
+    "from": {
+      "name": "Jonas Feller",
+      "address": "jonas@example.test"
+    },
+    "to": [
+      {
+        "name": "Mara Okafor",
+        "address": "mara@example.test"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "Schöne Grüße",
+    "snippet": "Hallo Mara, schöne Grüße und bis Donnerstag. Der Kuchen ist für alle. Jonas",
+    "size": 386,
+    "attachment_count": 0,
+    "has_html": false,
+    "tags": [],
+    "link_count": 0,
+    "code_count": 0
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": null
+  },
+  "parts": {
+    "part": "1",
+    "content_type": "text/plain",
+    "charset": "iso-8859-1",
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 83,
+    "sha256": "d6089e7beeed49218a7bc73778349819c98d1e2704cd5d08daba6980715d363f",
+    "children": []
+  },
+  "attachments": [],
+  "links": [],
+  "codes": [],
+  "parse_error": null
+}

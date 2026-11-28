@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "description": "A base64 Shift_JIS body and a B-encoded Shift_JIS subject, with a reset link found by its path.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-24T13:00:00Z",
+    "message_id": "sjis.0015@app.example.test",
+    "from": {
+      "name": "サンプルアプリ",
+      "address": "noreply@app.example.test"
+    },
+    "to": [
+      {
+        "name": "Ada Lindqvist",
+        "address": "ada@example.com"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "パスワードの再設定",
+    "snippet": "エイダ様 パスワードの再設定を受け付けました。次のリンクから新しいパスワードを設定してください。 https://app.example.test/password/reset/4f9c1b2a7d3e8f60 サンプルアプリ",
+    "size": 589,
+    "attachment_count": 0,
+    "has_html": false,
+    "tags": [],
+    "link_count": 1,
+    "code_count": 0
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": null
+  },
+  "parts": {
+    "part": "1",
+    "content_type": "text/plain",
+    "charset": "shift_jis",
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 178,
+    "sha256": "b553ce45a43edbfc5bf3c57c47f13820a2d41b7c2c051f6d811fbf399fe11714",
+    "children": []
+  },
+  "attachments": [],
+  "links": [
+    {
+      "url": "https://app.example.test/password/reset/4f9c1b2a7d3e8f60",
+      "text": "",
+      "source": "text",
+      "kind": "reset",
+      "primary": true
+    }
+  ],
+  "codes": [],
+  "parse_error": null
+}

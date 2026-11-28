@@ -1,0 +1,25 @@
+From: Example Updates <updates@example.com>
+To: Ada Lindqvist <ada@example.com>
+Subject: What changed in November
+Date: Mon, 30 Nov 2026 08:00:00 +0000
+Message-ID: <html-only.0002@example.com>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>November release</title>
+<style>body{font-family:sans-serif} .button{padding:8px}</style>
+</head>
+<body>
+<a href="https://example.com/"><img src="https://example.com/logo.png" alt="Example logo"></a>
+<h1>November&nbsp;release</h1>
+<p>We shipped search filters &amp; faster sync. It&#8217;s live for everyone.</p>
+<p><a href=" https://example.com/changelog ">Read the changelog</a></p>
+<p>Questions? <a href="mailto:support@example.com">Write to us</a> or <a href="tel:+15550100">call</a>.
+<a href="/settings">Settings</a> <a href="#top">Back to top</a></p>
+</body>
+</html>

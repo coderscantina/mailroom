@@ -1,0 +1,14 @@
+From: Shop Example <orders@shop.example>
+To: Ada Lindqvist <ada@example.com>
+Subject: Confirm your order
+Date: Sat, 28 Nov 2026 16:00:00 +0000
+Message-ID: <order.0036@shop.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+Hi Ada,
+
+Your confirmation code is 482913 for order 10042.
+
+Order #10042 ships tomorrow.

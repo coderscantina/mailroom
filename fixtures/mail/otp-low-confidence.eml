@@ -1,0 +1,14 @@
+From: Acme <security@acme.test>
+To: Ada Lindqvist <ada@example.com>
+Subject: Finish signing in
+Date: Sat, 28 Nov 2026 16:05:00 +0000
+Message-ID: <low.0037@acme.test>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+Hi Ada,
+
+Enter 7391 in the app to continue.
+
+This code expires in 10 minutes.

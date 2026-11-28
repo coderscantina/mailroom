@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "description": "A quoted-printable windows-1252 HTML body with the euro sign, German quotes and an en dash.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-23T09:00:00Z",
+    "message_id": "cp1252.0014@shop.example",
+    "from": {
+      "name": "Shop Example",
+      "address": "angebote@shop.example"
+    },
+    "to": [
+      {
+        "name": "Mara Okafor",
+        "address": "mara@example.test"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "Winterangebot",
+    "snippet": "Unser „Winterangebot“ – nur diese Woche: Thermobecher für 19 €.",
+    "size": 408,
+    "attachment_count": 0,
+    "has_html": true,
+    "tags": [],
+    "link_count": 0,
+    "code_count": 0
+  },
+  "body": {
+    "text_part": null,
+    "html_part": "1"
+  },
+  "parts": {
+    "part": "1",
+    "content_type": "text/html",
+    "charset": "windows-1252",
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 98,
+    "sha256": "a41d319572986f248ed60f6bb448bf23bd39e8240ee7d8e61d18001e19c0a718",
+    "children": []
+  },
+  "attachments": [],
+  "links": [],
+  "codes": [],
+  "parse_error": null
+}

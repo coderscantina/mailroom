@@ -1,0 +1,75 @@
+From: Jonas Feller <jonas@example.test>
+To: Ada Lindqvist <ada@example.com>
+Subject: Invitation: Sprint planning @ Wed Dec 2, 2026 10am - 10:30am (CET)
+Date: Fri, 27 Nov 2026 12:00:00 +0100
+Message-ID: <invite.0007@calendar.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="mix-0007"
+
+--mix-0007
+Content-Type: multipart/alternative; boundary="alt-0007"
+
+--alt-0007
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+Sprint planning
+Wednesday, December 2, 2026 10:00 - 10:30 (CET)
+Join: https://meet.example.com/abc-defg-hij
+Going? Yes: https://calendar.example.com/event?eid=abc123&action=accept
+
+--alt-0007
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Mail</title>
+<style>body{font-family:sans-serif} .button{padding:8px}</style>
+</head>
+<body>
+<h2>Sprint planning</h2>
+<p>Wednesday, December 2, 2026 10:00 &ndash; 10:30 (CET)</p>
+<p><a href="https://meet.example.com/abc-defg-hij">Join video call</a></p>
+<p>Going? <a href="https://calendar.example.com/event?eid=abc123&amp;action=accept">Yes</a></p>
+</body>
+</html>
+
+--alt-0007
+Content-Type: text/calendar; charset=utf-8; method=REQUEST
+Content-Transfer-Encoding: 7bit
+
+BEGIN:VCALENDAR
+PRODID:-//Example//Calendar 1.0//EN
+VERSION:2.0
+METHOD:REQUEST
+BEGIN:VEVENT
+UID:planning-2026-12-02@calendar.example.com
+DTSTART:20261202T090000Z
+DTEND:20261202T093000Z
+SUMMARY:Sprint planning
+ORGANIZER;CN=Jonas Feller:mailto:jonas@example.test
+ATTENDEE;CN=Ada Lindqvist;RSVP=TRUE:mailto:ada@example.com
+DESCRIPTION:Join at https://meet.example.com/abc-defg-hij
+END:VEVENT
+END:VCALENDAR
+
+--alt-0007--
+
+--mix-0007
+Content-Type: application/ics; name="invite.ics"
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="invite.ics"
+
+QkVHSU46VkNBTEVOREFSDQpQUk9ESUQ6LS8vRXhhbXBsZS8vQ2FsZW5kYXIgMS4wLy9FTg0KVkVS
+U0lPTjoyLjANCk1FVEhPRDpSRVFVRVNUDQpCRUdJTjpWRVZFTlQNClVJRDpwbGFubmluZy0yMDI2
+LTEyLTAyQGNhbGVuZGFyLmV4YW1wbGUuY29tDQpEVFNUQVJUOjIwMjYxMjAyVDA5MDAwMFoNCkRU
+RU5EOjIwMjYxMjAyVDA5MzAwMFoNClNVTU1BUlk6U3ByaW50IHBsYW5uaW5nDQpPUkdBTklaRVI7
+Q049Sm9uYXMgRmVsbGVyOm1haWx0bzpqb25hc0BleGFtcGxlLnRlc3QNCkFUVEVOREVFO0NOPUFk
+YSBMaW5kcXZpc3Q7UlNWUD1UUlVFOm1haWx0bzphZGFAZXhhbXBsZS5jb20NCkRFU0NSSVBUSU9O
+OkpvaW4gYXQgaHR0cHM6Ly9tZWV0LmV4YW1wbGUuY29tL2FiYy1kZWZnLWhpag0KRU5EOlZFVkVO
+VA0KRU5EOlZDQUxFTkRBUg0K
+
+--mix-0007--

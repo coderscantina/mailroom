@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "description": "An English receipt with an order number, a long date, prices, a phone number and a promo code. None is a one-time code.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-28T15:15:00Z",
+    "message_id": "0c6b5a4f-3e2d-4c1b-9a0f-9e8d7c6b5a4f@shop.example",
+    "from": {
+      "name": "Shop Example",
+      "address": "orders@shop.example"
+    },
+    "to": [
+      {
+        "name": "Ada Lindqvist",
+        "address": "ada@example.com"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "Your receipt for order 100424",
+    "snippet": "Thanks for your order, Ada! Order number: 100424 Date: November 28, 2026 1x Travel mug $19.00 1x Wool beanie $24.90 Total: $43.90 View your order: https://shop.example/orders/100424?ref=email Question",
+    "size": 1499,
+    "attachment_count": 0,
+    "has_html": true,
+    "tags": [],
+    "link_count": 1,
+    "code_count": 0
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": "2"
+  },
+  "parts": {
+    "part": "0",
+    "content_type": "multipart/alternative",
+    "charset": null,
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 914,
+    "sha256": null,
+    "children": [
+      {
+        "part": "1",
+        "content_type": "text/plain",
+        "charset": "utf-8",
+        "disposition": null,
+        "filename": null,
+        "content_id": null,
+        "size": 294,
+        "sha256": "7ba14aa6c56c7c6bb4e2e472f44bb38db59121ed81e69989186b094c2e9f9ef2",
+        "children": []
+      },
+      {
+        "part": "2",
+        "content_type": "text/html",
+        "charset": "utf-8",
+        "disposition": null,
+        "filename": null,
+        "content_id": null,
+        "size": 620,
+        "sha256": "d9a543eb9fedb4a94859bf412c6023442b082f74517de31af8e23b076905befe",
+        "children": []
+      }
+    ]
+  },
+  "attachments": [],
+  "links": [
+    {
+      "url": "https://shop.example/orders/100424?ref=email",
+      "text": "View your order",
+      "source": "html",
+      "kind": "other",
+      "primary": false
+    }
+  ],
+  "codes": [],
+  "parse_error": null
+}

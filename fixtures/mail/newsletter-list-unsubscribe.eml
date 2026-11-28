@@ -1,0 +1,29 @@
+From: Beispiel News <news@news.example.com>
+To: Mara Okafor <mara@example.test>
+List-Unsubscribe: <mailto:unsubscribe@news.example.com?subject=unsubscribe>, <https://news.example.com/u/7d1f2e?list=weekly&one-click=1>
+List-Unsubscribe-Post: List-Unsubscribe=One-Click
+List-Id: Beispiel Weekly <weekly.news.example.com>
+Subject: Neu im November
+Date: Sun, 29 Nov 2026 09:00:00 +0100
+Message-ID: <news.0039@news.example.com>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset=3D"utf-8">
+<title>Mail</title>
+<style>body{font-family:sans-serif} .button{padding:8px}</style>
+</head>
+<body>
+<h1>Neu im November</h1>
+<p>Die Winter-Version ist da. <a href=3D"https://news.example.com/artikel/w=
+inter-release-2026">Weiterlesen</a></p>
+<hr>
+<p><a href=3D"https://news.example.com/abmelden?u=3D7d1f2e">Abmelden</a> &m=
+iddot; <a href=3D"https://news.example.com/preferences/7d1f2e">Einstellunge=
+n verwalten</a></p>
+</body>
+</html>

@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "description": "A code whose context word is on the next line only, so its confidence is low. It is still primary.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-28T16:05:00Z",
+    "message_id": "low.0037@acme.test",
+    "from": {
+      "name": "Acme",
+      "address": "security@acme.test"
+    },
+    "to": [
+      {
+        "name": "Ada Lindqvist",
+        "address": "ada@example.com"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "Finish signing in",
+    "snippet": "Hi Ada, Enter 7391 in the app to continue. This code expires in 10 minutes.",
+    "size": 349,
+    "attachment_count": 0,
+    "has_html": false,
+    "tags": [],
+    "link_count": 0,
+    "code_count": 1
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": null
+  },
+  "parts": {
+    "part": "1",
+    "content_type": "text/plain",
+    "charset": "utf-8",
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 83,
+    "sha256": "aee901099d676c45bdda11a832344eca7e15c2cbffb60e5d4bd8eecb2ef44bdc",
+    "children": []
+  },
+  "attachments": [],
+  "links": [],
+  "codes": [
+    {
+      "value": "7391",
+      "confidence": "low",
+      "primary": true
+    }
+  ],
+  "parse_error": null
+}

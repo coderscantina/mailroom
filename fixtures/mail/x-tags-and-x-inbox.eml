@@ -1,0 +1,12 @@
+From: CI <ci@example.test>
+To: dev+release-check@example.test
+X-Inbox: Shop Frontend
+X-Tags: Release, nightly build, release, !!!
+X-Tags: T01, T02, T03, T04, T05, T06, T07, T08, T09, T10, T11, T12, T13, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25, T26, T27, T28, T29, T30, T31, T32, T33, T34, T35
+Subject: Nightly build passed
+Date: Sun, 29 Nov 2026 02:00:00 +0000
+Message-ID: <xtags.0044@example.test>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=us-ascii
+
+All 312 tests passed.

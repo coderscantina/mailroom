@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "description": "Laravel VerifyEmail notification in German, with a signed URL whose query holds a 10-digit expiry.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-28T14:10:00Z",
+    "message_id": "0a1b2c3d4e5f60718293a4b5c6d7e8f9@acme.test",
+    "from": {
+      "name": "Acme",
+      "address": "hello@acme.test"
+    },
+    "to": [
+      {
+        "name": "Mara Okafor",
+        "address": "mara@example.test"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "E-Mail-Adresse bestätigen",
+    "snippet": "Acme: https://acme.test # Hallo! Bitte klicken Sie auf die Schaltfläche, um Ihre E-Mail-Adresse zu bestätigen. E-Mail-Adresse bestätigen: https://acme.test/email/verify/42/2c26b46b68ffc68ff99b453c1d30",
+    "size": 3835,
+    "attachment_count": 0,
+    "has_html": true,
+    "tags": [],
+    "link_count": 2,
+    "code_count": 0
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": "2"
+  },
+  "parts": {
+    "part": "0",
+    "content_type": "multipart/alternative",
+    "charset": null,
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 3068,
+    "sha256": null,
+    "children": [
+      {
+        "part": "1",
+        "content_type": "text/plain",
+        "charset": "utf-8",
+        "disposition": null,
+        "filename": null,
+        "content_id": null,
+        "size": 948,
+        "sha256": "38bc3a79b2c8edd6ccd49115ab0cb2fc2a4eb3202af58ccafdae6ce61f045b61",
+        "children": []
+      },
+      {
+        "part": "2",
+        "content_type": "text/html",
+        "charset": "utf-8",
+        "disposition": null,
+        "filename": null,
+        "content_id": null,
+        "size": 2120,
+        "sha256": "60ce7816d94c8fe19731780d43e3f90dc3dd67f04dd1cbcfceaaf8eee2e01372",
+        "children": []
+      }
+    ]
+  },
+  "attachments": [],
+  "links": [
+    {
+      "url": "https://acme.test",
+      "text": "Acme",
+      "source": "html",
+      "kind": "other",
+      "primary": false
+    },
+    {
+      "url": "https://acme.test/email/verify/42/2c26b46b68ffc68ff99b453c1d30413413422d70?expires=1795000000&signature=8d4e3b2a1f0c9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f1e0d9c8b7a6f5e4d",
+      "text": "E-Mail-Adresse bestätigen",
+      "source": "html",
+      "kind": "verify",
+      "primary": true
+    }
+  ],
+  "codes": [],
+  "parse_error": null
+}

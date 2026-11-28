@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "description": "A German order receipt full of numbers that are not codes: order and customer numbers, an invoice number, a date, a phone number and a voucher code.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-28T12:37:00Z",
+    "message_id": "5e1a3b4c8d9f0a21@shop.example",
+    "from": {
+      "name": "Shop Example",
+      "address": "bestellung@shop.example"
+    },
+    "to": [
+      {
+        "name": "Mara Okafor",
+        "address": "mara@example.test"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "Ihre Bestellung 100423 bei Shop Example",
+    "snippet": "Hallo Mara, vielen Dank für Ihre Bestellung! Bestellnummer: 100423 Bestelldatum: 28.11.2026 Kundennummer: 58213 Rechnungsnummer: RE-2026-0042 1 x Thermobecher, 19,00 € 1 x Wollmütze, 24,90 € Summe: 43",
+    "size": 2331,
+    "attachment_count": 0,
+    "has_html": true,
+    "tags": [],
+    "link_count": 3,
+    "code_count": 0
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": "2"
+  },
+  "parts": {
+    "part": "0",
+    "content_type": "multipart/alternative",
+    "charset": null,
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 1633,
+    "sha256": null,
+    "children": [
+      {
+        "part": "1",
+        "content_type": "text/plain",
+        "charset": "utf-8",
+        "disposition": null,
+        "filename": null,
+        "content_id": null,
+        "size": 545,
+        "sha256": "11d690ca55fdd1fff259914f79e8326dc061b422ab975c82a5d26c3558ecea45",
+        "children": []
+      },
+      {
+        "part": "2",
+        "content_type": "text/html",
+        "charset": "utf-8",
+        "disposition": null,
+        "filename": null,
+        "content_id": null,
+        "size": 1088,
+        "sha256": "123c5b48fb5db0da13a2132e1a470dd00280b23670c00d61fafbfa08e45cca21",
+        "children": []
+      }
+    ]
+  },
+  "attachments": [],
+  "links": [
+    {
+      "url": "https://shop.example/account/orders/100423",
+      "text": "Bestellung ansehen",
+      "source": "html",
+      "kind": "other",
+      "primary": false
+    },
+    {
+      "url": "https://shop.example/account/invoices/RE-2026-0042.pdf",
+      "text": "Rechnung herunterladen",
+      "source": "html",
+      "kind": "other",
+      "primary": false
+    },
+    {
+      "url": "https://shop.example/newsletter/unsubscribe?u=58213",
+      "text": "Newsletter abbestellen",
+      "source": "html",
+      "kind": "unsubscribe",
+      "primary": false
+    }
+  ],
+  "codes": [],
+  "parse_error": null
+}

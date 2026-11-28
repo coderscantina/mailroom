@@ -1,0 +1,75 @@
+From: Shop Example <bestellung@shop.example>
+To: Mara Okafor <mara@example.test>
+Subject: =?utf-8?Q?Ihre_Bestellung_100423_bei_Shop_Example?=
+Date: Sat, 28 Nov 2026 13:37:00 +0100
+Message-ID: <5e1a3b4c8d9f0a21@shop.example>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary=_=_symfony_1795000400_g7h8i9_=_
+
+--_=_symfony_1795000400_g7h8i9_=_
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Hallo Mara,
+
+vielen Dank f=C3=BCr Ihre Bestellung!
+
+Bestellnummer: 100423
+Bestelldatum: 28.11.2026
+Kundennummer: 58213
+Rechnungsnummer: RE-2026-0042
+
+1 x Thermobecher, 19,00 =E2=82=AC
+1 x Wollm=C3=BCtze, 24,90 =E2=82=AC
+Summe: 43,90 =E2=82=AC
+
+Gutscheincode f=C3=BCr Ihren n=C3=A4chsten Einkauf: WINTER25
+
+Bestellung ansehen: https://shop.example/account/orders/100423
+Rechnung herunterladen: https://shop.example/account/invoices/RE-2026-0042.=
+pdf
+
+Fragen? Telefon: +49 30 1234567
+
+Newsletter abbestellen: https://shop.example/newsletter/unsubscribe?u=3D582=
+13
+
+--_=_symfony_1795000400_g7h8i9_=_
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset=3D"utf-8">
+<title>Mail</title>
+<style>body{font-family:sans-serif} .button{padding:8px}</style>
+</head>
+<body>
+<p>Hallo Mara,</p>
+<p>vielen Dank f=C3=BCr Ihre Bestellung!</p>
+<table>
+<tr><td>Bestellnummer</td><td>100423</td></tr>
+<tr><td>Bestelldatum</td><td>28.11.2026</td></tr>
+<tr><td>Kundennummer</td><td>58213</td></tr>
+<tr><td>Rechnungsnummer</td><td>RE-2026-0042</td></tr>
+</table>
+<table>
+<tr><td>1 x Thermobecher</td><td>19,00&nbsp;&euro;</td></tr>
+<tr><td>1 x Wollm=C3=BCtze</td><td>24,90&nbsp;&euro;</td></tr>
+<tr><td><strong>Summe</strong></td><td><strong>43,90&nbsp;&euro;</strong></=
+td></tr>
+</table>
+<p>Gutscheincode f=C3=BCr Ihren n=C3=A4chsten Einkauf: <strong>WINTER25</st=
+rong></p>
+<p><a href=3D"https://shop.example/account/orders/100423">Bestellung ansehe=
+n</a> &middot;
+<a href=3D"https://shop.example/account/invoices/RE-2026-0042.pdf">Rechnung=
+ herunterladen</a></p>
+<p>Fragen? Telefon: +49 30 1234567</p>
+<p><a href=3D"https://shop.example/newsletter/unsubscribe?u=3D58213">Newsle=
+tter abbestellen</a></p>
+</body>
+</html>
+
+--_=_symfony_1795000400_g7h8i9_=_--
