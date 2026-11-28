@@ -37,12 +37,18 @@ Revision 1, agreed with Mike on 2026-11-28. Nothing described here is built or m
 
 ## Architecture
 
-**Stack.** Copied from the sibling workspaces and pinned in milestone 02:
+**Stack.** Copied from the sibling workspaces. Versions checked on crates.io on 2026-11-29 ([evidence](evidence/m01/t3-api.md)) and pinned in milestone 02:
 
-- Rust edition 2024, Cargo workspace (resolver 3) with `apps/server` and `crates/*`.
-- tokio, axum 0.8, tower-http, sqlx with SQLite (bundled, FTS5 on), clap 4 with derive and env, tracing, serde.
-- `mail-parser` for MIME, `zstd` for raw message compression, `rustls` for TLS, `rust-embed` for the web build. Milestone 02 confirms each crate by measurement against the targets.
-- Types: `ts-rs` for the TypeScript types the UI uses, and `utoipa` with `utoipa-axum` for the OpenAPI document ([0002](decisions/0002-rest-api.md)).
+- Rust edition 2024, Cargo workspace (resolver 3) with `apps/server` and `crates/*`. `rust-toolchain.toml` pins Rust 1.98 or newer, the floor that `mail-parser` 1.0 sets.
+- Runtime and HTTP: tokio 1.54, axum 0.8.9, tower-http 0.7 (compression, limit, timeout, trace), clap 4.6 with derive and env, tracing 0.1, serde 1.
+- Storage: sqlx 0.9 with `sqlite-bundled`, `runtime-tokio`, `migrate` and `macros`. It bundles SQLite 3.54.1 through libsqlite3-sys 0.40, which compiles FTS5 in. `zstd` 0.14 for raw messages, `ulid` 3.0 for ids, `directories` 6.0 for the data dir.
+- Time: `jiff` 1.0 for timestamps, zones and DST in search dates. It reads the system zone database, so the binary carries none outside Windows. ts-rs and utoipa only know jiff 0.2, so `crates/api` wraps timestamps in one `Timestamp` newtype with its own schema.
+- Mail: `mail-parser` 1.0 for MIME, `html2text` 0.17 for HTML as text (search, `body_contains`, MCP bodies), `lettre` 0.11 with `smtp-transport`, `tokio1-rustls` and `builder` for release and the workload senders. SMTP is a hand-written state machine on tokio: the server crates are stale (`mailin` last released in 2024, `samotop` in 2022) and none fit commit-before-250, streaming DATA and chaos.
+- TLS: `rustls` 0.23 with the `ring` provider, `tokio-rustls` 0.26, and `rcgen` 0.14 for the self-signed certificate made on first start.
+- Web build: `rust-embed` 8.14, with brotli and gzip precompressed at build time ([0001](decisions/0001-single-binary.md)).
+- Types: `ts-rs` 12 for the TypeScript types the UI uses, and `utoipa` 6 with `utoipa-axum` 0.3 for the OpenAPI document ([0002](decisions/0002-rest-api.md)).
+- MCP: `rmcp` 3.12, the official SDK, with `server`, `macros` and `transport-streamable-http-server`. Its `StreamableHttpService` is a tower service that mounts at `/mcp` in the axum router. `schemars` 1.2 derives the tool input schemas. Milestone 06 confirms it ([0006](decisions/0006-mcp.md)).
+- Milestone 02 confirms each crate by measurement against the targets.
 - Web: Vue 3.5, vue-router, TanStack Vue Query as the only server cache, vueuse, Kit components on reka-ui, Tailwind 4, lucide icons through Iconify, vue-i18n, Vite, bun, vitest, Playwright with axe-core, and oxlint.
 
 **Process model.** One tokio runtime. The SMTP listener streams each message into a bounded ingest queue. One writer task owns SQLite writes and batches them in short transactions. Reads go through a small read pool. A broadcast hub wakes SSE streams, waits and MCP sessions. A retention task runs after writes and on a timer.
