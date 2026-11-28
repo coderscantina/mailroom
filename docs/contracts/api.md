@@ -107,7 +107,7 @@ Field names and types. `?` marks a field that can be `null`. The OpenAPI documen
 | `MessageSummary` | `id`, `inbox`, `received_at: time`, `date?: time`, `message_id?: string`, `from?: Address`, `to`, `cc`, `bcc`, `reply_to: Address[]`, `subject: string` (empty if none), `snippet: string`, `size: int` (raw bytes), `attachment_count`, `link_count`, `code_count: int`, `has_html: bool`, `read: bool`, `tags: string[]` |
 | `MessageDetail` | `MessageSummary` plus `text?: string`, `html?: string` (as sent), `headers: { name, value }[]` (in order, RFC 2047 decoded), `parts: Part[]`, `envelope: { mail_from: string, rcpt_to: string[] }`, `smtp_username?`, `client_addr: string`, `helo?: string`, `links: Link[]`, `codes: Code[]`, `releases: Release[]`, `parse_error?: string` |
 | `Part` | `part: string`, `content_type`, `charset?`, `disposition?: inline \| attachment`, `filename?`, `content_id?`, `size: int`, `sha256?: string` (leaf parts), `children: Part[]` |
-| `Link` | `url`, `text: string`, `source: html \| text`, `kind: verify \| reset \| magic \| unsubscribe \| other`, `primary: bool` |
+| `Link` | `url`, `text: string`, `source: html \| text \| header` (`header` for a `List-Unsubscribe` URL found in no body), `kind: verify \| reset \| magic \| unsubscribe \| other`, `primary: bool` |
 | `Code` | `value`, `confidence: high \| low`, `primary: bool` |
 | `MessagesPatch` | `ids?: id[]` or `q?: string` with `inbox?`, `tz?`, then `read?: bool`, `add_tags?: string[]`, `remove_tags?: string[]` |
 | `LinkCheck` | `url`, `ok: bool`, `status?: int`, `final_url?: string` (after redirects), `error?: string`, `ms: int` |
@@ -157,8 +157,8 @@ The store has one FTS5 table (tokenizer `unicode61 remove_diacritics 2`) with th
 | `word`, `word*` | the word's tokens, in order, in any column but `headers` | FTS phrase `"tok1 tok2"`, prefix `"tok"*`, on `{subject from to cc bcc text html_text}` |
 | `"a phrase"` | the tokens adjacent and in order | FTS phrase |
 | `from:` | name or address of the sender | FTS phrase on `from` |
-| `to:` | any recipient: To, Cc or envelope-only (Bcc) | FTS phrase on `{to cc bcc}` |
-| `cc:`, `bcc:` | Cc header, envelope recipients not in the headers | FTS phrase on `cc` or `bcc` |
+| `to:` | any recipient: To, Cc, Bcc header or envelope-only | FTS phrase on `{to cc bcc}` |
+| `cc:`, `bcc:` | Cc header; Bcc header plus envelope recipients not in the headers | FTS phrase on `cc` or `bcc` |
 | `subject:` | the decoded subject | FTS phrase on `subject` |
 | `inbox:name` | the normalized inbox name | SQL `inbox = ?` |
 | `tag:name` | the tag, exact | SQL `EXISTS` on tags |
@@ -214,7 +214,7 @@ An invalid query is `invalid_query`, never an empty result. `details.position` i
 | 8 | `from:shop.test` | Phrase `shop test` in the sender, so any address at that domain |
 | 9 | `FROM:Alice` | Same as `from:alice` |
 | 10 | `to:bob` | Token `bob` in To, Cc or an envelope-only recipient |
-| 11 | `bcc:audit@shop.test` | Phrase `audit shop test` in the envelope-only recipients |
+| 11 | `bcc:audit@shop.test` | Phrase `audit shop test` in the Bcc header or the envelope-only recipients |
 | 12 | `subject:"order confirmed"` | Phrase `order confirmed` in the subject |
 | 13 | `inbox:Shop` | `inbox = 'shop'` |
 | 14 | `tag:checkout` | Has the tag `checkout` |
