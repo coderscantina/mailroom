@@ -32,7 +32,7 @@ Pinned in [sources/manifest.json](../sources/manifest.json):
 - **Holocron** at `b606ff38`: the workspace, protocol export, SSE live layer, Kit UI and design documents (MIT, Coder's Cantina). Agents on Mike's machine read it at its local checkout. Its `docs/ux-v2/design.md` and `docs/kit-implementation.md` are the base of [design.md](design.md).
 - **V1Per** at `fc5aadc4`: the newer variant of the same template. It covers the release script, CI, the topic log behind SSE and the shell layout. It is AGPL-3.0. Mike relicenses the pieces Mailroom copies to MIT ([0009](decisions/0009-v1per-relicensing.md)).
 - **Mailpit** v1.34.0 at `1f9bc21b`: the behavior reference for features (MIT). Borrow behavior and test cases, not its API or code.
-- **caniemail**: the dataset behind the HTML check. Milestone 01 confirms its revision and license.
+- **caniemail**: the dataset behind the HTML check, pinned at commit cb8109c (hteumeuleu/caniemail, 2026-09-16), MIT licensed. The data is the `_features` front matter, and embedding it needs the MIT notice shipped with the binary.
 
 ## Evidence and status
 
