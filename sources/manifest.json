@@ -7,7 +7,10 @@
       "url": "git@github.com:coderscantina/holocron.git",
       "commit": "b606ff381c119728e55f51c01baa500949b1cbb2",
       "distributable": false,
-      "license": { "spdx": "MIT", "notes": "Copyright Coder's Cantina. Private repository. Keep the Kit license notices it keeps." }
+      "license": {
+        "spdx": "MIT",
+        "notes": "Copyright Coder's Cantina. Private repository. Keep the Kit license notices it keeps."
+      }
     },
     {
       "name": "v1per",
@@ -15,25 +18,42 @@
       "url": "https://github.com/coderscantina/v1per.git",
       "commit": "fc5aadc46dd807476046ab8f400f3f1477bf0df4",
       "distributable": false,
-      "license": { "spdx": "AGPL-3.0-only", "notes": "Mike relicenses the pieces Mailroom copies to MIT (decision 0009, 2026-11-29)." }
+      "license": {
+        "spdx": "AGPL-3.0-only",
+        "notes": "Mike relicenses the pieces Mailroom copies to MIT (decision 0009, 2026-11-29)."
+      },
+      "notes": "Pinned commit fc5aadc is one commit ahead of origin main (613d10f) and is not pushed yet, so it exists only in a local checkout. Push it before anyone has to fetch this source."
     },
     {
       "name": "mailpit",
       "role": "behavior reference for features and test cases; no API or code is copied",
       "url": "https://github.com/axllent/mailpit.git",
       "tag": "v1.34.0",
-      "commit": "1f9bc21b7d7e5322192b86f42d3200a3adae129c",
+      "commit": "55a301791fed4c757850bf7afb9672a1dace30bb",
       "distributable": true,
-      "license": { "spdx": "MIT" },
-      "notes": "Commit is main on 2026-11-28, where the changelog heads at v1.34.0. Milestone 01 confirms it against the tag."
+      "license": {
+        "spdx": "MIT"
+      },
+      "notes": "Commit is the one tag v1.34.0 points to (the tag object is bb7d15e5f029b250823f0baaf65a373006934828). Confirmed with git ls-remote on 2026-11-29. Replaces main's commit 1f9bc21 from 2026-11-28."
     },
     {
       "name": "caniemail",
       "role": "dataset behind the HTML check",
       "url": "https://github.com/hteumeuleu/caniemail.git",
       "commit": "cb8109c3f8658e003aa064b47a71b232ddc28d39",
-      "distributable": null,
-      "license": { "spdx": null, "notes": "Milestone 01 confirms the license allows embedding the data in the binary." }
+      "distributable": true,
+      "license": {
+        "spdx": "MIT",
+        "sha256": "03d4f044342faff19184a0db21506f70a2440d597e124f93856ab927897899ea",
+        "notes": "Copyright (c) 2019 Remi Parmentier, file LICENSE. The README names no separate data license. Embedding in an MIT binary is allowed if the copyright and permission notice ship with it."
+      },
+      "data": {
+        "path": "_features/*.md",
+        "format": "YAML front matter per feature with a stats map of client, platform and version to a support code; client labels in _data/nicenames.yml",
+        "files": 308,
+        "bytes": 1015950
+      },
+      "notes": "Pinned at master of 2026-11-29 (commit dated 2026-09-16). The site's api/data.json is a Jekyll template over _features, so there is no built JSON in the repo; the build step reads _features and _data/nicenames.yml. Evidence in docs/evidence/m01/t1-sources.md."
     }
   ]
 }
