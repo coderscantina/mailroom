@@ -6,8 +6,8 @@ import type { TlsMode } from "./TlsMode";
  */
 export type RelayInfo = { host: string, port: number, tls: TlsMode, username: string | null, 
 /**
- * Recipient patterns a release has to pass, `*` for any run of characters. Empty lets
- * every recipient through.
+ * Recipient patterns a release has to pass, `*` for any run of characters. Empty blocks
+ * every release.
  */
 allowed_recipients: Array<string>, 
 /**

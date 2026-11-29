@@ -104,7 +104,7 @@ const send = async () => {
             class="text-muted"
           >
             {{ t('release.toHint') }}
-            {{ relay && relay.allowed_recipients.length > 0 ? t('release.allowlist', { patterns: relay.allowed_recipients.join(', ') }) : t('release.anyone') }}
+            {{ relay && relay.allowed_recipients.length > 0 ? t('release.allowlist', { patterns: relay.allowed_recipients.join(', ') }) : t('release.noneAllowed') }}
           </p>
           <ul
             v-if="recipients.length > 0"

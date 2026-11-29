@@ -72,9 +72,10 @@ pub fn rewrite(raw: &[u8], rewrite: Rewrite<'_>) -> Vec<u8> {
 }
 
 /// Whether `address` passes the allowlist: it matches one of the patterns, where `*` stands
-/// for any run of characters and case does not count. An empty allowlist passes everything.
+/// for any run of characters and case does not count. An empty allowlist blocks every
+/// release (Mike, 2026-11-29); `*` lets every recipient through.
 pub fn allowed(patterns: &[String], address: &str) -> bool {
-    patterns.is_empty() || patterns.iter().any(|pattern| glob(pattern, address))
+    patterns.iter().any(|pattern| glob(pattern, address))
 }
 
 /// `pattern` with `*` wildcards matches all of `text`, ignoring ASCII case.
@@ -217,7 +218,8 @@ mod tests {
         assert!(allowed(&patterns, "qa+eu@corp.test"));
         assert!(!allowed(&patterns, "qa@corp.test"));
         assert!(!allowed(&patterns, "bob@example.test.evil"));
-        assert!(allowed(&[], "anyone@anywhere.test"));
+        assert!(!allowed(&[], "anyone@anywhere.test"));
+        assert!(allowed(&["*".to_owned()], "anyone@anywhere.test"));
         assert!(glob("a*b*c", "axxbyyc") && !glob("a*b*c", "axxbyy"));
     }
 }

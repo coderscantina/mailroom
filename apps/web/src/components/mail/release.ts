@@ -1,10 +1,9 @@
 /**
  * Whether `address` passes the relay's allowlist: it matches a pattern where `*` stands for
- * any run of characters, ignoring case. An empty allowlist passes everyone. Mirrors
+ * any run of characters, ignoring case. An empty allowlist blocks everyone. Mirrors
  * `mailroom_mail::release::allowed`, so the dialog shows the server's answer before sending.
  */
 export function allowed(patterns: readonly string[], address: string): boolean {
-  if (patterns.length === 0) return true
   const text = address.trim().toLowerCase()
   return patterns.some((pattern) => {
     const parts = pattern.trim().toLowerCase().split('*').map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))

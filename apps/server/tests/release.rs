@@ -113,7 +113,7 @@ const RAW: &str = "From: Shop <shop@example.test>\r\nTo: qa@example.test\r\n\
 #[tokio::test]
 async fn a_release_sends_the_stored_bytes_apart_from_from_and_subject() {
     let target = Server::start(Clock::system(), &[]).await;
-    let sender = Sender::start(Some(relay_to(target.smtp, &[]))).await;
+    let sender = Sender::start(Some(relay_to(target.smtp, &["*"]))).await;
     let id = send(
         &mailer(sender.smtp, None),
         "shop@example.test",
@@ -246,7 +246,7 @@ async fn the_relay_password_never_reaches_logs_the_api_or_sqlite() {
     let relay = RelayConfig {
         username: Some("relay-user".into()),
         password_file: Some(password_file),
-        ..relay_to(target.smtp, &[])
+        ..relay_to(target.smtp, &["*"])
     };
     let sender = Sender::start(Some(relay)).await;
     tracing::info!("startup state: {:?}", sender.state.relay);

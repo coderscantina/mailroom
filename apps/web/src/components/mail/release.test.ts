@@ -9,7 +9,8 @@ describe('release', () => {
     expect(allowed(patterns, 'qa+eu@corp.test')).toBe(true)
     expect(allowed(patterns, 'qa@corp.test')).toBe(false)
     expect(allowed(patterns, 'bob@example.test.evil')).toBe(false)
-    expect(allowed([], 'anyone@anywhere.test')).toBe(true)
+    expect(allowed([], 'anyone@anywhere.test')).toBe(false)
+    expect(allowed(['*'], 'anyone@anywhere.test')).toBe(true)
   })
 
   it('splits recipients at commas, spaces and line breaks', () => {

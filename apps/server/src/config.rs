@@ -149,7 +149,7 @@ pub struct RelayConfig {
     /// File holding the password. Without it, `MAILROOM_RELAY_PASSWORD` is used.
     pub password_file: Option<PathBuf>,
     /// Recipient patterns a release has to pass, `*` for any run of characters, such as
-    /// `*@example.test`. Empty lets every recipient through.
+    /// `*@example.test`. Empty blocks every release; `["*"]` lets every recipient through.
     #[serde(default)]
     pub allowed_recipients: Vec<String>,
     /// The `From` a release sends when the request names none.

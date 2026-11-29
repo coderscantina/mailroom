@@ -3204,7 +3204,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Recipient patterns a release has to pass, `*` for any run of characters. Empty lets\nevery recipient through."
+            "description": "Recipient patterns a release has to pass, `*` for any run of characters. Empty blocks\nevery release."
           },
           "from": {
             "type": [

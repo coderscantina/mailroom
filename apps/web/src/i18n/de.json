@@ -297,7 +297,7 @@
     "allowed": "Erlaubt",
     "blocked": "Nicht auf der Erlaubt-Liste",
     "allowlist": "Das Relay nimmt nur {patterns}.",
-    "anyone": "Das Relay nimmt jeden Empfänger.",
+    "noneAllowed": "Das Relay erlaubt noch keine Empfänger. Trage Muster in allowed_recipients im Abschnitt [relay] der config.toml ein, oder \"*\" für alle.",
     "send": "Senden",
     "sent": "Das Relay hat die Nachricht angenommen",
     "failed": "Das Relay hat die Nachricht abgelehnt",

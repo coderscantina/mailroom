@@ -54,8 +54,8 @@ pub struct RelayInfo {
     pub port: u16,
     pub tls: TlsMode,
     pub username: Option<String>,
-    /// Recipient patterns a release has to pass, `*` for any run of characters. Empty lets
-    /// every recipient through.
+    /// Recipient patterns a release has to pass, `*` for any run of characters. Empty blocks
+    /// every release.
     pub allowed_recipients: Vec<String>,
     /// The `From` a release sends when the request names none. Null keeps the message's own.
     pub from: Option<String>,
