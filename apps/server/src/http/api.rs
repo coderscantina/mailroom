@@ -13,6 +13,7 @@ use mailroom_api::{
 use super::Ctx;
 use super::access::COOKIE;
 use super::error::{Failure, JsonBody};
+use crate::config::SmtpTls;
 
 const VERSION: &str = env!("MAILROOM_VERSION");
 
@@ -39,9 +40,12 @@ pub async fn info(State(ctx): State<Ctx>) -> Result<Json<Info>, Failure> {
         git_sha: env!("MAILROOM_GIT_SHA").to_owned(),
         smtp: SmtpInfo {
             addr: state.config.smtp_bind.to_string(),
-            // Milestone 07 adds the SMTP auth file and TLS.
-            auth: false,
-            tls: TlsMode::None,
+            auth: state.smtp.auth.is_some(),
+            tls: match state.config.smtp_tls {
+                SmtpTls::None => TlsMode::None,
+                SmtpTls::Starttls => TlsMode::Starttls,
+                SmtpTls::Implicit => TlsMode::Implicit,
+            },
         },
         http: HttpInfo {
             addr: ctx.http_addr.to_string(),

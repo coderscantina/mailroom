@@ -7,7 +7,9 @@ use std::path::PathBuf;
 
 use anyhow::Context as _;
 use clap::parser::ValueSource;
-use clap::{ArgMatches, Args, CommandFactory as _, FromArgMatches as _, Parser, Subcommand};
+use clap::{
+    ArgMatches, Args, CommandFactory as _, FromArgMatches as _, Parser, Subcommand, ValueEnum,
+};
 use serde::Deserialize;
 
 #[derive(Debug, Parser)]
@@ -82,6 +84,40 @@ pub struct ServeArgs {
     /// File with the access token. Required to bind to a non-loopback address.
     #[arg(long, env = "MAILROOM_TOKEN_FILE")]
     pub token_file: Option<PathBuf>,
+
+    /// File with the SMTP logins, one `username:hash` or `username:hash:inbox` per line. The
+    /// hash comes from `htpasswd -nB`, or is `{PLAIN}password` for CRAM-MD5. With it, mail
+    /// needs a login.
+    #[arg(long, env = "MAILROOM_SMTP_AUTH_FILE")]
+    pub smtp_auth_file: Option<PathBuf>,
+
+    /// Lets AUTH PLAIN and LOGIN send auth file passwords over a connection without TLS.
+    #[arg(long, env = "MAILROOM_SMTP_AUTH_ALLOW_INSECURE")]
+    pub smtp_auth_allow_insecure: bool,
+
+    /// TLS on the SMTP listener: `starttls` offers the upgrade, `implicit` starts every
+    /// connection with the handshake.
+    #[arg(long, env = "MAILROOM_SMTP_TLS", value_enum, default_value_t)]
+    pub smtp_tls: SmtpTls,
+
+    /// PEM certificate chain for SMTP TLS, with `--smtp-tls-key`. Without the two, a
+    /// self-signed certificate is made in the data dir on first use.
+    #[arg(long, env = "MAILROOM_SMTP_TLS_CERT")]
+    pub smtp_tls_cert: Option<PathBuf>,
+
+    /// PEM private key for `--smtp-tls-cert`.
+    #[arg(long, env = "MAILROOM_SMTP_TLS_KEY")]
+    pub smtp_tls_key: Option<PathBuf>,
+}
+
+/// `--smtp-tls`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, ValueEnum, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SmtpTls {
+    #[default]
+    None,
+    Starttls,
+    Implicit,
 }
 
 impl ServeArgs {
@@ -141,6 +177,27 @@ impl ServeArgs {
             file.max_recipients,
             unset("max_recipients"),
         );
+        fill(
+            &mut self.smtp_auth_file,
+            file.smtp_auth_file.map(Some),
+            unset("smtp_auth_file"),
+        );
+        fill(
+            &mut self.smtp_auth_allow_insecure,
+            file.smtp_auth_allow_insecure,
+            unset("smtp_auth_allow_insecure"),
+        );
+        fill(&mut self.smtp_tls, file.smtp_tls, unset("smtp_tls"));
+        fill(
+            &mut self.smtp_tls_cert,
+            file.smtp_tls_cert.map(Some),
+            unset("smtp_tls_cert"),
+        );
+        fill(
+            &mut self.smtp_tls_key,
+            file.smtp_tls_key.map(Some),
+            unset("smtp_tls_key"),
+        );
         let size = |size: Option<FileSize>| size.map(FileSize::bytes).transpose();
         fill(
             &mut self.max_message_size,
@@ -168,6 +225,11 @@ struct FileConfig {
     max_recipients: Option<usize>,
     disk_reserve: Option<FileSize>,
     token_file: Option<PathBuf>,
+    smtp_auth_file: Option<PathBuf>,
+    smtp_auth_allow_insecure: Option<bool>,
+    smtp_tls: Option<SmtpTls>,
+    smtp_tls_cert: Option<PathBuf>,
+    smtp_tls_key: Option<PathBuf>,
 }
 
 impl FileConfig {
@@ -297,6 +359,38 @@ mod tests {
         assert_eq!(args.http_bind.to_string(), "127.0.0.1:7025");
         assert_eq!(args.max_message_size, 1 << 20);
         assert_eq!((args.disk_reserve, args.max_recipients), (4096, 5));
+    }
+
+    #[test]
+    fn smtp_auth_and_tls_come_from_flags_or_the_config_file_as_paths() {
+        let (_dir, path) = config_file(
+            "smtp_auth_file = \"/etc/mailroom/smtp-users\"\nsmtp_tls = \"starttls\"\n\
+             smtp_tls_cert = \"/etc/mailroom/cert.pem\"\nsmtp_tls_key = \"/etc/mailroom/key.pem\"\n\
+             smtp_auth_allow_insecure = true\n",
+        );
+        let args = load(&[
+            "mailroom",
+            "serve",
+            "--config",
+            &path,
+            "--smtp-tls",
+            "implicit",
+        ])
+        .unwrap();
+        assert_eq!(
+            args.smtp_auth_file,
+            Some(PathBuf::from("/etc/mailroom/smtp-users"))
+        );
+        assert_eq!(args.smtp_tls, SmtpTls::Implicit);
+        assert_eq!(
+            args.smtp_tls_key,
+            Some(PathBuf::from("/etc/mailroom/key.pem"))
+        );
+        assert!(args.smtp_auth_allow_insecure);
+        // Off unless asked for.
+        let args = load(&["mailroom", "serve", "--config", "/dev/null"]).unwrap();
+        assert_eq!(args.smtp_tls, SmtpTls::None);
+        assert!(args.smtp_auth_file.is_none() && !args.smtp_auth_allow_insecure);
     }
 
     #[test]

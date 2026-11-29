@@ -49,10 +49,16 @@ utoipa.workspace = true
 utoipa-axum.workspace = true
 
 [dev-dependencies]
+base64.workspace = true
+bcrypt.workspace = true
+hmac.workspace = true
 http-body-util = "0.1"
 lettre.workspace = true
+md-5.workspace = true
+rustls.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
+tokio-rustls.workspace = true
 tokio = { workspace = true, features = ["test-util"] }
 tower = { version = "0.5", features = ["util"] }
 
