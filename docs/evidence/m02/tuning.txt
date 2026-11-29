@@ -1,0 +1,83 @@
+Tuning runs, 2026-11-29, M1 Pro, release builds. All with the store in-process:
+
+  mailroom-workload load --data-dir <dir> --count <n> --size 50k [--capped] [setting]
+
+20 commits in flight, 4 inboxes. --capped keeps the default caps, so every commit past
+4,000 messages deletes as much as it stores. "writer thread" is the CPU time of the busiest
+thread per message. Wall-clock rates moved with the other load on the machine (load average
+5 to 30 during these runs), so compare the writer thread time first.
+
+1. FTS5 merge policy, capped, 30,000 messages (three rounds)
+   deletemerge 50, automerge 8:              writer 0.85 0.84 0.84 ms, 994 1010 1021 msgs/s, index 51-53 MiB
+   deletemerge 90, automerge 8:              writer 0.78 0.82 0.83 ms, 1093 978 937 msgs/s, index 68-70 MiB
+   deletemerge 90, automerge 8, WAL 16000:   writer 0.79 0.80 0.80 ms, 1088 1058 1059 msgs/s, index 68-69 MiB
+   deletemerge 90, automerge 12, WAL 16000:  writer 0.77 0.76 0.75 ms, 1011 1137 1168 msgs/s, index 108-111 MiB, max commit 133-299 ms
+   automerge 0 (merge only at 16 segments):  writer 0.80 ms, 1054-1215 msgs/s, index 217 MiB, max commit 350-390 ms
+   automerge 4 and deletemerge 10 (FTS5 defaults, before the deletes moved ahead of the inserts): 591 msgs/s
+   Chosen: automerge 8, deletemerge 50.
+
+2. zstd level, uncapped, 10,000 messages
+   level 1: 1442 msgs/s, CPU 1.01 ms per message, 16,684 bytes per message
+   level 3: 1477 msgs/s, CPU 1.03 ms per message, 16,336 bytes per message
+   level 6: 1407 msgs/s, CPU 1.24 ms per message, 16,034 bytes per message
+   level 9: 1354 msgs/s, CPU 1.41 ms per message, 16,008 bytes per message
+   Chosen: 3.
+
+3. Writer page cache, capped, 20,000 messages (RSS is the loader process, generator included)
+   2 MiB:  writer 0.80 ms, 1089 msgs/s, max RSS 30.3 MB
+   8 MiB:  writer 0.87 ms, 897 msgs/s, max RSS 40.0 MB
+   32 MiB: writer 0.82 ms, 1059 msgs/s, max RSS 70.0 MB
+   Chosen: 4 MiB. Ingest appends, so a larger cache buys nothing.
+
+4. Batch size (max messages per transaction), capped, 20,000 messages
+   1:  writer 1.21 ms, 707 msgs/s
+   8:  writer 0.84 ms, 1041 msgs/s
+   64: writer 0.84 ms, 1034 msgs/s
+   Chosen: 64. With 20 senders a batch never has more than 20 messages.
+   With 4 commits in flight (--concurrency 4) the writer needs 1.07 ms per message.
+
+5. mmap, capped, 20,000 messages
+   off:     writer 0.80-0.87 ms, max RSS 30-40 MB
+   256 MiB: writer 0.80 ms, 1068 msgs/s, max RSS 177.9 MB
+   Chosen: off. Mapped pages count as resident memory.
+
+6. synchronous, capped, 20,000 messages
+   NORMAL: writer 0.84 ms, about 1040 msgs/s
+   FULL:   writer 0.88 ms, 753 msgs/s, p99 commit 170 ms
+   Chosen: NORMAL. A commit survives a killed process either way.
+
+7. Read connections at 100,000 messages (mailroom-workload query --runs 100, load average 24-32)
+   2 MiB cache:   all runs p95 34.87 ms, max RSS 46.9 MB
+   16 MiB cache:  all runs p95 21.83 ms, max RSS 123.1 MB
+   4 GiB mmap:    all runs p95 24.12 ms, max RSS 172.1 MB
+   Chosen: 2 MiB per connection, no mmap.
+
+8. Not adopted, no measurable gain: SQLite page size 16 KiB (1433 against 1424 msgs/s),
+   FTS5 hashsize 8 MiB (770 against 760 msgs/s), FTS5 pgsz 16000, 32000 and 64000
+   (writer 0.79 to 1.00 ms against 0.85 to 0.94 ms, inside the noise).
+
+9. By message shape, uncapped, 10,000 messages, automerge 0 (early build)
+   attachment only: 3359 msgs/s, database 34.9 KiB per message
+   HTML only:       1623 msgs/s, database 16.8 KiB per message
+   plain text only:  445 msgs/s, database 52.2 KiB per message
+   mix 6:3:1:       1424 msgs/s, database 26.1 KiB per message
+
+10. Retention on the 100,000 message database (mailroom-workload purge, load average 10-12)
+   batch 100:  purged 12332 messages in 124 batches in 5727 ms: 46.2 ms per batch, 464 µs per message
+   batch 500:  purged 25665 messages in 52 batches in 4745 ms: 91.2 ms per batch, 185 µs per message
+   batch 2000: purged 6174 messages in 4 batches in 1203 ms: 300.7 ms per batch, 195 µs per message
+   batch 500, the last 52329 of 53329 messages of the largest inbox, which makes FTS5 rewrite
+   most of its index: 39185 ms, 373.2 ms per batch, 749 µs per message
+   Chosen: 500.
+   Vacuum, one step of 16 MiB: p50 298-348 ms. In steps of 1 MiB with a checkpoint every
+   4 MiB: gave back 1598.3 MiB in about 83.2 s at a load average of 90, and the file went
+   from 1.8 GB to 100 MB.
+
+11. Statement round trips and log size, mixed shape over SMTP with retention (see ingest-smtp.txt)
+   Each statement is a round trip between the writer task and the connection's thread, about
+   50 µs of waiting. A commit of 15 messages into 4 full inboxes took 45 of them.
+   before:                                              890 msgs/s (calmest window)
+   purge in one round trip, counters in one statement:  980 msgs/s
+   plus eight messages per insert round trip:           981 and 1011 msgs/s
+   plus the log checkpointed at 16,000 pages, not 4,000: 1010 and 1079 msgs/s, then 1065, 1065 and 1072
+   Chosen: all three. A start after a kill with a full log took 24 to 59 ms (start.txt).

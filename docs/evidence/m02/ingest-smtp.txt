@@ -1,0 +1,213 @@
+SMTP ingest, release build, 2026-11-29, M1 Pro. Each run starts a server on an empty data dir:
+
+  mailroom serve --data-dir <dir> --smtp-bind 127.0.0.1:12525 --http-bind 127.0.0.1:18525
+  mailroom-workload send --smtp 127.0.0.1:12525 --senders 20 --count <n> --size 50k \
+      --inboxes 4 --shape <shape> --watch-pid <server pid>
+
+20 lettre connections with AUTH PLAIN, 4 inboxes with the default caps (1,000 messages, 7 days),
+so after the first 4,000 messages every commit deletes as much as it stores. "load" is the
+1, 5 and 15 minute load average of the machine, which ran other work the whole time.
+
+Shapes: mixed is six in ten HTML with a text alternative, three in ten with an attachment,
+one in ten plain text. rich is seven in ten HTML and three in ten with an attachment.
+
+Final build (9b1bed9)
+=====================
+
+=== shape mixed count 60000, load before { 7.03 10.71 12.05 }
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 56.34 s, 0 failed
+rate 1065 msgs/s, 52.3 MiB/s
+per second: min 689, median 1089, max 1560 msgs
+acknowledgement latency: p50 11.34 ms, p95 50.66 ms, p99 91.96 ms, max 127.85 ms
+server CPU 76.26 s, 1.27 ms per message, 135% of one core
+server writer thread 0.86 ms per message, room for 1169 msgs/s
+server RSS over 275 samples: peak 30.2 MiB, last 30.2 MiB
+load after { 5.64 9.65 11.57 }
+=== shape mixed count 60000, load before { 6.23 9.71 11.57 }
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 56.33 s, 0 failed
+rate 1065 msgs/s, 52.3 MiB/s
+per second: min 690, median 1093, max 1542 msgs
+acknowledgement latency: p50 11.31 ms, p95 50.62 ms, p99 90.56 ms, max 137.11 ms
+server CPU 75.97 s, 1.27 ms per message, 135% of one core
+server writer thread 0.86 ms per message, room for 1166 msgs/s
+server RSS over 275 samples: peak 29.9 MiB, last 29.9 MiB
+load after { 5.53 8.95 11.18 }
+=== shape mixed count 60000, load before { 5.53 8.95 11.18 }
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 55.95 s, 0 failed
+rate 1072 msgs/s, 52.7 MiB/s
+per second: min 591, median 1091, max 1512 msgs
+acknowledgement latency: p50 11.16 ms, p95 50.14 ms, p99 86.51 ms, max 128.77 ms
+server CPU 75.83 s, 1.26 ms per message, 136% of one core
+server writer thread 0.85 ms per message, room for 1172 msgs/s
+server RSS over 273 samples: peak 30.6 MiB, last 30.6 MiB
+load after { 4.64 8.14 10.73 }
+=== shape rich count 60000, load before { 4.35 8.02 10.68 }
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 43.49 s, 0 failed
+rate 1379 msgs/s, 67.8 MiB/s
+per second: min 1075, median 1381, max 2073 msgs
+acknowledgement latency: p50 8.49 ms, p95 36.98 ms, p99 72.10 ms, max 116.54 ms
+server CPU 63.19 s, 1.05 ms per message, 145% of one core
+server writer thread 0.65 ms per message, room for 1531 msgs/s
+server RSS over 212 samples: peak 28.3 MiB, last 28.3 MiB
+load after { 5.64 7.85 10.47 }
+=== shape html count 40000, load before { 5.55 7.76 10.41 }
+sent 40000 messages of 51200 bytes from 20 senders to 4 inboxes in 31.75 s, 0 failed
+rate 1260 msgs/s, 62.2 MiB/s
+per second: min 772, median 1260, max 1865 msgs
+acknowledgement latency: p50 8.92 ms, p95 45.56 ms, p99 73.82 ms, max 118.77 ms
+server CPU 46.01 s, 1.15 ms per message, 145% of one core
+server writer thread 0.73 ms per message, room for 1365 msgs/s
+server RSS over 155 samples: peak 27.6 MiB, last 27.6 MiB
+load after { 5.18 7.46 10.21 }
+=== shape attachment count 40000, load before { 4.85 7.35 10.16 }
+sent 40000 messages of 51200 bytes from 20 senders to 4 inboxes in 15.92 s, 0 failed
+rate 2512 msgs/s, 122.6 MiB/s
+per second: min 2061, median 2498, max 3612 msgs
+acknowledgement latency: p50 5.24 ms, p95 25.38 ms, p99 59.12 ms, max 83.28 ms
+server CPU 26.21 s, 0.66 ms per message, 165% of one core
+server writer thread 0.34 ms per message, room for 2920 msgs/s
+server RSS over 78 samples: peak 26.2 MiB, last 26.2 MiB
+load after { 5.08 7.27 10.08 }
+=== shape text count 15000, load before { 5.08 7.27 10.08 }
+sent 15000 messages of 51200 bytes from 20 senders to 4 inboxes in 37.88 s, 0 failed
+rate 396 msgs/s, 19.4 MiB/s
+per second: min 152, median 420, max 610 msgs
+acknowledgement latency: p50 38.96 ms, p95 109.18 ms, p99 174.20 ms, max 247.78 ms
+server CPU 45.45 s, 3.03 ms per message, 120% of one core
+server writer thread 2.38 ms per message, room for 419 msgs/s
+server RSS over 184 samples: peak 34.5 MiB, last 34.5 MiB
+load after { 4.13 6.76 9.76 }
+
+Builds in between, mixed shape
+==============================
+
+7af127f, the calmest window before the round trip cuts, load before 3.48 10.54 15.34, after 5.01 9.60 14.64:
+rate 890 msgs/s, per second: min 549, median 908, max 1436 msgs
+acknowledgement latency: p50 13.88 ms, p95 57.84 ms, p99 84.91 ms, max 171.56 ms
+server writer thread 0.92 ms per message, server RSS peak 30.7 MiB
+
+Purge and inbox counters in one round trip each, load before 3.67 6.99 12.18, after 5.00 6.79 11.75:
+rate 980 msgs/s, per second: min 569, median 991, max 1488 msgs
+acknowledgement latency: p50 11.88 ms, p95 54.41 ms, p99 82.67 ms, max 105.79 ms
+server writer thread 0.90 ms per message, server RSS peak 27.7 MiB
+
+Plus eight messages per insert round trip, load before 11.80 13.20 13.10 and 7.03 11.54 12.48:
+rate 1011 msgs/s, per second: min 628, median 1029, max 1482 msgs, writer thread 0.88 ms, RSS peak 31.3 MiB
+rate 981 msgs/s, per second: min 489, median 1011, max 1497 msgs, writer thread 0.89 ms, RSS peak 30.9 MiB
+
+Plus the log checkpointed at 16,000 pages (this is 9b1bed9), load before 21.73 14.88 13.59 and 11.96 13.28 13.08:
+rate 1010 msgs/s, per second: min 285, median 1010, max 1539 msgs, writer thread 0.88 ms, RSS peak 30.4 MiB
+rate 1079 msgs/s, per second: min 660, median 1090, max 1566 msgs, writer thread 0.85 ms, RSS peak 29.8 MiB
+
+Earlier builds
+==============
+
+=== shape mixed count 60000 (build 317767c), load before 11.33 19.66 17.70
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 64.60 s, 0 failed
+rate 929 msgs/s, 45.6 MiB/s
+per second: min 480, median 952, max 1389 msgs
+acknowledgement latency: p50 13.55 ms, p95 54.89 ms, p99 83.02 ms, max 112.58 ms
+server CPU 79.50 s, 1.32 ms per message, 123% of one core
+server writer thread 0.90 ms per message, room for 1110 msgs/s
+server RSS over 315 samples: peak 34.6 MiB, last 34.6 MiB
+
+=== shape mixed count 60000 (build 86db1cf), load before 5.64 14.41 15.77, after 11.99 14.16 15.54
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 72.87 s, 0 failed
+rate 823 msgs/s, 40.4 MiB/s
+per second: min 220, median 880, max 1492 msgs
+acknowledgement latency: p50 14.35 ms, p95 64.39 ms, p99 104.08 ms, max 214.69 ms
+server CPU 81.95 s, 1.37 ms per message, 112% of one core
+server writer thread 0.92 ms per message, room for 1091 msgs/s
+server RSS over 352 samples: peak 29.8 MiB, last 29.8 MiB
+
+=== shape rich count 40000 (build 86db1cf), load before 11.01 13.55 15.13
+sent 40000 messages of 51200 bytes from 20 senders to 4 inboxes in 32.47 s, 0 failed
+rate 1232 msgs/s, 60.6 MiB/s
+per second: min 840, median 1201, max 1924 msgs
+acknowledgement latency: p50 9.71 ms, p95 45.27 ms, p99 62.38 ms, max 107.20 ms
+server CPU 42.83 s, 1.07 ms per message, 132% of one core
+server writer thread 0.67 ms per message, room for 1488 msgs/s
+server RSS over 158 samples: peak 27.7 MiB, last 27.7 MiB
+
+=== shape html count 40000 (build 86db1cf), load before 8.91 12.74 14.77
+sent 40000 messages of 51200 bytes from 20 senders to 4 inboxes in 54.30 s, 0 failed
+rate 737 msgs/s, 36.3 MiB/s
+per second: min 138, median 752, max 1588 msgs
+acknowledgement latency: p50 18.62 ms, p95 80.39 ms, p99 139.36 ms, max 240.61 ms
+server CPU 54.12 s, 1.35 ms per message, 100% of one core
+server writer thread 0.88 ms per message, room for 1130 msgs/s
+server RSS over 260 samples: peak 28.2 MiB, last 28.2 MiB
+
+=== shape attachment count 40000 (build 86db1cf), load before 17.10 14.49 15.29
+sent 40000 messages of 51200 bytes from 20 senders to 4 inboxes in 25.21 s, 0 failed
+rate 1587 msgs/s, 77.4 MiB/s
+per second: min 466, median 1880, max 2682 msgs
+acknowledgement latency: p50 7.23 ms, p95 34.42 ms, p99 64.35 ms, max 146.26 ms
+server CPU 29.03 s, 0.73 ms per message, 115% of one core
+server writer thread 0.39 ms per message, room for 2576 msgs/s
+server RSS over 121 samples: peak 25.9 MiB, last 25.9 MiB
+
+=== shape text count 15000 (build 86db1cf), load before 15.15 14.28 15.20
+sent 15000 messages of 51200 bytes from 20 senders to 4 inboxes in 44.44 s, 0 failed
+rate 338 msgs/s, 16.5 MiB/s
+per second: min 140, median 340, max 554 msgs
+acknowledgement latency: p50 49.55 ms, p95 133.03 ms, p99 160.13 ms, max 197.12 ms
+server CPU 49.42 s, 3.29 ms per message, 111% of one core
+server writer thread 2.61 ms per message, room for 383 msgs/s
+server RSS over 216 samples: peak 32.7 MiB, last 32.7 MiB
+
+=== shape mixed count 40000 (build 86db1cf), load before 11.90 13.53 14.86
+sent 40000 messages of 51200 bytes from 20 senders to 4 inboxes in 42.56 s, 0 failed
+rate 940 msgs/s, 46.2 MiB/s
+per second: min 473, median 960, max 1348 msgs
+acknowledgement latency: p50 13.12 ms, p95 54.64 ms, p99 81.65 ms, max 132.79 ms
+server CPU 52.99 s, 1.32 ms per message, 125% of one core
+server writer thread 0.91 ms per message, room for 1104 msgs/s
+server RSS over 207 samples: peak 28.4 MiB, last 28.4 MiB
+
+Build 7af127f, while other jobs on the machine came and went:
+
+=== shape mixed count 60000, load before 3.67 19.70 22.65, after 10.42 17.66 21.58
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 78.96 s, 0 failed
+rate 760 msgs/s, 37.3 MiB/s
+per second: min 147, median 861, max 1388 msgs
+acknowledgement latency: p50 16.75 ms, p95 71.68 ms, p99 132.53 ms, max 280.20 ms
+server CPU 87.84 s, 1.46 ms per message, 111% of one core
+server writer thread 0.98 ms per message, room for 1019 msgs/s
+server RSS over 379 samples: peak 30.5 MiB, last 30.5 MiB
+
+=== shape rich count 60000, load before 10.42 17.66 21.58, after 18.57 19.08 21.77
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 88.04 s, 0 failed
+rate 682 msgs/s, 33.5 MiB/s
+per second: min 289, median 589, max 1230 msgs
+acknowledgement latency: p50 23.26 ms, p95 71.88 ms, p99 113.03 ms, max 218.22 ms
+server CPU 84.72 s, 1.41 ms per message, 96% of one core
+server writer thread 0.90 ms per message, room for 1108 msgs/s
+server RSS over 415 samples: peak 30.8 MiB, last 30.6 MiB
+
+=== shape mixed count 60000, load before 5.70 12.52 18.26, after 13.13 14.40 18.47
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 93.94 s, 0 failed
+rate 639 msgs/s, 31.4 MiB/s
+per second: min 107, median 637, max 1091 msgs
+acknowledgement latency: p50 20.63 ms, p95 88.04 ms, p99 165.52 ms, max 407.14 ms
+server CPU 87.74 s, 1.46 ms per message, 93% of one core
+server writer thread 1.00 ms per message, room for 1002 msgs/s
+server RSS over 449 samples: peak 30.5 MiB, last 30.5 MiB
+
+=== shape mixed count 60000, load before 13.13 14.40 18.47, after 7.95 12.54 17.42
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 70.62 s, 0 failed
+rate 850 msgs/s, 41.7 MiB/s
+per second: min 309, median 852, max 1427 msgs
+acknowledgement latency: p50 15.52 ms, p95 60.91 ms, p99 88.71 ms, max 178.76 ms
+server CPU 85.81 s, 1.43 ms per message, 122% of one core
+server writer thread 0.95 ms per message, room for 1051 msgs/s
+server RSS over 343 samples: peak 29.2 MiB, last 29.2 MiB
+
+=== shape rich count 60000, load before 7.95 12.54 17.42, after 14.84 14.40 17.69
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 88.60 s, 0 failed
+rate 677 msgs/s, 33.3 MiB/s
+per second: min 140, median 512, max 1799 msgs
+acknowledgement latency: p50 18.48 ms, p95 90.20 ms, p99 162.68 ms, max 405.52 ms
+server CPU 75.26 s, 1.25 ms per message, 85% of one core
+server writer thread 0.80 ms per message, room for 1252 msgs/s
+server RSS over 421 samples: peak 29.4 MiB, last 29.4 MiB

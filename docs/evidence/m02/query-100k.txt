@@ -1,0 +1,76 @@
+List and search at 100,000 stored messages, release build 9b1bed9, 2026-11-29, M1 Pro.
+
+  mailroom-workload load --data-dir target/bench/big --count 100000 --size 50k
+  mailroom-workload query --data-dir target/bench/big --runs 200
+
+load before { 3.54 6.41 9.55 }
+loaded 100000 messages of 51200 bytes into 4 inboxes in 84.8 s: 1179 msgs/s
+commit latency: p50 16.80 ms, p95 33.57 ms, p99 77.88 ms, max 166.65 ms; CPU 1.20 ms per message with generating
+writer thread 0.79 ms per message, room for 1273 msgs/s
+store now holds 100000 messages, database 2478.3 MiB after checkpoint (25.4 KiB per message)
+load after { 3.45 5.78 9.01 }
+raw|1622
+search_data|786
+message_text|48
+messages|4
+message_text_message_id|4
+search_idx|2
+search_docsize|2
+messages_id|2
+segments|18
+load-0|53329
+load-1|26665
+load-2|13332
+load-3|6674
+
+The lines after the loader's are the database by table in MiB (sqlite3 dbstat), the number
+of FTS5 segments, and the inboxes with their message counts.
+
+Each query runs 200 times through Store::messages with limit 50: the page and the total,
+on two read connections at once. Three of four runs page on with the cursor.
+
+load before { 3.50 5.75 8.98 }
+100000 messages in 4 inboxes, the largest is load-0 with 53329
+query                           p50 ms    p95 ms    max ms  first ms  total
+inbox list, first page            0.27      0.32      0.63      0.63  53329
+all mail, first page              0.27      0.32      0.38      0.34  100000
+common word                      20.99     22.43     25.85     20.53  100000
+common word in inbox             20.11     22.76     40.08     20.63  53329
+rare word                         0.28      0.43      0.94      0.53  20
+two words                         1.62      2.53      5.10      1.86  2663
+phrase                            2.97      4.24      8.68      5.04  12466
+prefix                           18.03     20.20     22.78     19.01  75062
+subject field in inbox            1.62      2.25      4.35      2.25  6661
+from field                        9.03     10.00     15.28      9.05  53329
+to field                          0.28      0.36      0.76      0.76  23
+word or word                      1.53      1.66      1.85      1.66  25032
+word without word                 2.36      2.73      2.88      2.84  0
+unread with attachment            7.75      9.32     14.05      8.22  16067
+last 7 days                       4.08      4.87      7.44      4.32  23329
+word in the last day             25.42     26.93     33.42     25.23  3329
+larger than                       4.18      4.93      5.94      4.40  100000
+tag                               3.12      3.77      7.03      3.45  12499
+header                           10.56     11.14     15.95     11.53  100000
+message id                        0.12      0.17      0.26      0.26  0
+all 4000 runs: p50 3.06 ms, p95 24.11 ms, p99 26.13 ms, max 40.08 ms; worst query p95 26.93 ms (word in the last day)
+load after { 3.47 5.56 8.82 }
+
+The queries, in the order of the table:
+  "" in load-0 | "" | ka | ka in load-0 | 4242 | password tolen | "reset your password" |
+  shami* | subject:weekly in load-0 | from:load-0 | to:user42 | invoice OR welcome |
+  password -reset in load-0 | is:unread has:attachment in load-0 | after:7d | ka after:1d |
+  larger:49k | tag:checkout | header:X-Mailer=mailroom | message-id:nobody@nowhere.example
+
+An earlier run of the same benchmark on build 7af127f, at a load average of 8 to 10:
+all 4000 runs: p50 3.13 ms, p95 24.32 ms, p99 26.95 ms, max 56.74 ms; worst query p95 30.19 ms (word in the last day)
+maximum resident set size of the query process: 49856512 bytes
+
+Before the query rework (build 3d68e6f plus tuning, one wide messages table, every match
+checked through "rowid IN (subquery)", load 8.23 15.18 14.82):
+common word                     187.91    216.07    298.65    229.50  100000
+common word in inbox             38.25     40.00     41.11     38.28  53329
+prefix                          150.25    200.25    310.87    148.20  75062
+from field                      150.48    213.19    280.68    159.40  53329
+word or word                     61.61     70.83     83.53     66.19  25031
+header                          185.81    196.68    409.14    184.30  100000
+all 4000 runs: p50 19.93 ms, p95 187.95 ms, p99 211.78 ms, max 409.14 ms
