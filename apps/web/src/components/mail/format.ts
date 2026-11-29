@@ -44,3 +44,11 @@ export function groupByDay(list: MessageSummary[], now: Date, locale: string, wo
 
 /** The sender's name, else the address, else nothing. */
 export const displayName = (address: Address | null): string => address?.name ?? address?.address ?? ''
+
+/** `512 B`, `14.2 KB`, `3.1 MB`. */
+export const formatBytes = (bytes: number): string =>
+  bytes < 1024 ? `${bytes} B` : bytes < 1024 ** 2 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1024 ** 2).toFixed(1)} MB`
+
+/** `Name <address>`, or the address alone. */
+export const formatAddress = (address: Address): string =>
+  address.name ? `${address.name} <${address.address}>` : address.address

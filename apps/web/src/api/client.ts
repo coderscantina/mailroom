@@ -1,4 +1,16 @@
-import type { ErrorBody, ErrorCode, Info, InboxList, SessionRequest } from '~/generated'
+import type {
+  Deleted,
+  ErrorBody,
+  ErrorCode,
+  Info,
+  InboxList,
+  MessageDetail,
+  MessagesPatch,
+  MessageSummary,
+  Page,
+  SessionRequest,
+  Updated,
+} from '~/generated'
 import { errorCodes } from '~/generated'
 
 /** A proxy's HTML error page can be arbitrarily large; keep enough to identify it. */
@@ -48,6 +60,23 @@ async function errorBody(response: Response): Promise<ErrorBody> {
   }
   const message = text.slice(0, MAX_ERROR_TEXT) || response.statusText || `HTTP ${response.status}`
   return { error: { code: codeForStatus(response.status), message, details: null } }
+}
+
+/** Messages one list request asks for. */
+export const PAGE_SIZE = 50
+
+/** What a list shows: an inbox or every inbox, narrowed by a query in the search language. */
+export interface MessageScope {
+  inbox: string | null
+  q: string
+  /** The browser's zone, for dates in `q`. */
+  tz: string
+}
+
+/** A path under one message, such as its sandboxed HTML or a part. */
+export function messageUrl(id: string, path: 'raw' | 'html' | `parts/${string}`, params: Record<string, string> = {}): string {
+  const query = new URLSearchParams(params).toString()
+  return `/api/messages/${encodeURIComponent(id)}/${path}${query ? `?${query}` : ''}`
 }
 
 /** One server-sent event: its `id`, `event` name and `data`. */
@@ -132,6 +161,47 @@ export class ApiClient {
 
   inboxes(signal?: AbortSignal): Promise<InboxList> {
     return this.json('/api/inboxes', { signal })
+  }
+
+  /** A page of messages, newest first: one inbox, or every inbox when `inbox` is null. */
+  messages(scope: MessageScope, before: string | null, signal?: AbortSignal): Promise<Page<MessageSummary>> {
+    const params = new URLSearchParams({ q: scope.q, tz: scope.tz, limit: String(PAGE_SIZE) })
+    if (before) params.set('before', before)
+    const base = scope.inbox ? `/api/inboxes/${encodeURIComponent(scope.inbox)}/messages` : '/api/messages'
+    return this.json(`${base}?${params}`, { signal })
+  }
+
+  message(id: string, signal?: AbortSignal): Promise<MessageDetail> {
+    return this.json(`/api/messages/${encodeURIComponent(id)}`, { signal })
+  }
+
+  /** The stored bytes as text, for the Source tab. */
+  async source(id: string, signal?: AbortSignal): Promise<string> {
+    const response = await this.request(messageUrl(id, 'raw'), { signal })
+    return response.text()
+  }
+
+  patchMessages(body: MessagesPatch): Promise<Updated> {
+    return this.json('/api/messages', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  }
+
+  /** Deletes by ids, or by query with an optional inbox. An empty query clears the scope. */
+  deleteMessages(selection: { ids: readonly string[] } | { q: string; inbox: string | null }): Promise<Deleted> {
+    const params = new URLSearchParams()
+    if ('ids' in selection) params.set('ids', selection.ids.join(','))
+    else {
+      params.set('q', selection.q)
+      if (selection.inbox) params.set('inbox', selection.inbox)
+    }
+    return this.json(`/api/messages?${params}`, { method: 'DELETE' })
+  }
+
+  async deleteInbox(inbox: string): Promise<void> {
+    await this.request(`/api/inboxes/${encodeURIComponent(inbox)}`, { method: 'DELETE' })
   }
 
   async signIn(body: SessionRequest): Promise<void> {

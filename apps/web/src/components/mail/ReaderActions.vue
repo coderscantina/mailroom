@@ -1,10 +1,12 @@
 <script setup lang="ts">
-// Ported from prototypes/inbox/src/mail/ReaderActions.vue.
+// Ported from prototypes/inbox/src/mail/ReaderActions.vue. Release stays disabled until
+// milestone 08 adds the relay.
 import Icon from '~/components/Icon.vue'
 import { Button } from '~/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '~/components/ui/tooltip'
 import { type MessageKey, useI18n } from '~/plugins/i18n'
 
+defineProps<{ canRelease: boolean }>()
 const emit = defineEmits<{ release: []; raw: []; delete: [] }>()
 
 const { t } = useI18n()
@@ -31,6 +33,7 @@ const fire = (id: 'release' | 'raw' | 'delete') => {
       >
         <TooltipTrigger as-child>
           <Button
+            :disabled="action.id === 'release' && !canRelease"
             variant="ghost"
             size="icon"
             class="text-muted hover:text-primary"
