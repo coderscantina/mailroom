@@ -9,6 +9,7 @@ import { ApiError } from '~/api/client'
 import Icon from '~/components/Icon.vue'
 import BulkBar from '~/components/mail/BulkBar.vue'
 import InboxActions from '~/components/mail/InboxActions.vue'
+import InboxEmpty from '~/components/mail/InboxEmpty.vue'
 import MessageRow from '~/components/mail/MessageRow.vue'
 import SearchError from '~/components/mail/SearchError.vue'
 import { dayLabel } from '~/components/mail/format'
@@ -350,13 +351,17 @@ const demoAttr = (id: string) => (id === props.message ? 'row-selected' : id ===
         :title="t('inbox.noMatch')"
         :description="t('inbox.noMatchHint')"
       />
+      <InboxEmpty
+        v-else-if="messages.length === 0 && !queryError && inbox"
+        :inbox="inbox"
+      />
       <EmptyState
         v-else-if="messages.length === 0 && !queryError"
         data-demo="list-empty"
         icon="lucide:inbox"
         class="mx-3 my-auto border-0"
-        :title="inbox ? t('inbox.emptyOne', { inbox }) : t('inbox.emptyAll')"
-        :description="inbox ? t('inbox.emptyOneHint', { smtp, inbox }) : t('inbox.emptyAllHint', { smtp })"
+        :title="t('inbox.emptyAll')"
+        :description="t('inbox.emptyAllHint', { smtp })"
       />
       <div
         v-else-if="!queryError"
