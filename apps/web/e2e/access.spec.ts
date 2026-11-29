@@ -29,6 +29,8 @@ for (const theme of ['dark', 'light'] as const) {
     await page.getByLabel('Access token').fill('wrong')
     await page.getByRole('button', { name: 'Sign in' }).click()
     await expect(page.getByRole('alert')).toHaveText('That token is not right.')
+    const withError = await new AxeBuilder({ page }).analyze()
+    expect(withError.violations.map((violation) => violation.id)).toEqual([])
 
     await page.getByLabel('Access token').fill(E2E_TOKEN)
     await page.getByRole('button', { name: 'Sign in' }).click()

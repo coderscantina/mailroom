@@ -187,7 +187,8 @@
   --sidebar-border: var(--color-gray-150);
   --sidebar-ring: var(--ring);
 
-  --destructive: var(--color-red-600);
+  /* red-600 on the canvas was 4.3:1, under AA for error text. */
+  --destructive: var(--color-red-700);
   --destructive-foreground: var(--color-red-800);
   --destructive-background: var(--color-red-200);
 
