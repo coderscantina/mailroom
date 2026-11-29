@@ -324,10 +324,12 @@ test('mark all read and delete all clear an inbox from its menu', async ({ page 
 
 test.describe.serial('the demo data', () => {
   let reset: MessageSummary
+  let signIn: MessageSummary
 
   test.beforeAll(async ({ request }) => {
     execFileSync('bun', ['../../scripts/demo-seed.ts', '--smtp', `127.0.0.1:${SMTP_PORT}`, '--http', OPEN_URL])
     reset = await find(request, 'inbox:shop subject:"reset your password"')
+    signIn = await find(request, 'inbox:auth subject:"Your sign-in code"')
   })
 
   for (const theme of ['dark', 'light'] as const) {
@@ -353,6 +355,10 @@ test.describe.serial('the demo data', () => {
         await page.goto(`/messages/${reset.id}`)
         await expect(page.locator('[data-demo="reader-header"]')).toBeVisible()
         await expect(page.frameLocator('[data-demo="html-frame"]').locator('body')).toContainText('Reset your password')
+        expect(await overflow()).toBe(0)
+        expect(await violations(page)).toEqual([])
+        await page.goto(`/messages/${signIn.id}`)
+        await expect(page.locator('[data-demo="copy-code"]')).toBeVisible()
         expect(await overflow()).toBe(0)
         expect(await violations(page)).toEqual([])
         expect(errors).toEqual([])

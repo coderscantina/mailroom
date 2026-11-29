@@ -71,7 +71,7 @@
     "from": "Von",
     "to": "An",
     "code": "Code",
-    "copyCode": "Code {code} kopieren",
+    "copy": "Kopieren",
     "copyLink": "Link kopieren",
     "openLink": "Link in neuem Tab öffnen",
     "checksPass": "Prüfungen bestanden",
