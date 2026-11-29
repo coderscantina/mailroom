@@ -5,15 +5,16 @@ Updated 2026-11-29. Read by agents at the start of a thread; rewrite it before h
 ## Branches
 
 - `main`: milestones 01 to 10, the shell polish, the wave 4 decisions and the wave 4 follow-ups (merged on Mike's go, 2026-11-29).
-- `integration/w5`: milestone 11, branched from the wave 4 follow-ups, now on `main`. Task branches in `.claude/worktrees/<task>`: `task/w5-security` (Fable high, port offset 400) and `task/w5-docs` (Sonnet, the user guide and a test against `--help`). The performance targets and journeys run after both, alone on the machine, so builds don't skew the numbers.
+- `integration/w5` in worktree `.claude/worktrees/w5-int`: milestone 11 so far. The user guide (`docs/guide/`, with a test that fails when a flag or `MAILROOM_*` variable is undocumented) and the security pass (`docs/evidence/m11/security.md`, five fixes: HTTP-to-SMTP injection, a cap of ten wrong SMTP logins, an exact 4,096 byte line limit, a 30 s release timeout, a strict Host parse).
+- `task/w5-security-decisions` in `.claude/worktrees/m11-sec2`: a Sonnet agent applies Mike's six security decisions (below).
 
 ## Uncommitted work
 
-Only in the milestone 11 worktrees, owned by their agents.
+Only in the security decisions worktree, owned by its agent.
 
 ## Running
 
-- The milestone 11 security and guide agents.
+- The security decisions agent.
 
 ## Waiting on Mike
 
@@ -21,6 +22,8 @@ Only in the milestone 11 worktrees, owned by their agents.
 - `HOMEBREW_TAP_TOKEN` once the repo exists.
 
 ## Settled on 2026-11-29
+
+- Security decisions: refuse `Sec-Fetch-Site: cross-site` on `/api`, `/mcp` and message routes; a reverse proxy works through `--allow-host`, which needs a token like a network bind; UI framing stays allowed (Claude's reading of "allow reverse proxy through nginx, otherwise refuse"); tokens need 16 characters; a TLS proxy note in the guide; a startup warning for open SMTP on a network bind; a new data dir is 0700; the default log filter is `info,rmcp=warn`.
 
 - Wave 4 answers: an empty relay allowlist blocks every release (`*` allows any), tag rules keep their own `/rules` route, Linux builds stay static musl, the SMTP auth file keeps `{PLAIN}` entries for CRAM-MD5, the link check skips one-time links by default, the HTML score is a hint.
 - Ratings: wave 3 all 9. Wave 4 all 9 except the empty guide (6, moved to the reader area) and logo B (6). Logo C ships.
@@ -38,6 +41,7 @@ Only in the milestone 11 worktrees, owned by their agents.
 
 ## Next
 
-1. Merge the security and guide branches into `integration/w5`, then run the gate measurements and journeys alone (Opus): the targets on this M1 Pro with a release build and the workload, UI on SSE, two MCP sessions and ten waits; the journeys on macOS and Linux (Docker), WebKit for list and reader, a Firefox smoke run, a Linux ingest run for musl. Ingest under 1,000 msg/s gets one optimization pass, then the numbers go to Mike.
+1. Merge the security decisions into `integration/w5`, then run the gate measurements and journeys alone (Opus): the targets on this M1 Pro with a release build and the workload, UI on SSE, two MCP sessions and ten waits; the journeys on macOS and Linux (Docker), WebKit for list and reader, a Firefox smoke run, a Linux ingest run for musl. Ingest under 1,000 msg/s gets one optimization pass, then the numbers go to Mike.
 2. README dark screenshots and the demo GIF, then the gate report `docs/evidence/m11-release-gate.md`.
 3. Mike decides on the first public release, the GitHub remote and the tap.
+4. Security follow-ups: `cargo deny` in CI with a `deny.toml`, accept a lowercase `bearer` scheme, answer two Host headers with 400.
