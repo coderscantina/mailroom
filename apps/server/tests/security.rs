@@ -22,7 +22,7 @@ use mailroom_server::state::State;
 use serde_json::Value;
 use tower::ServiceExt as _;
 
-const TOKEN: &str = "tok-4f1c9a7e2b";
+const TOKEN: &str = "tok-4f1c9a7e2b5d8c3a";
 const HOST: &str = "localhost:8025";
 
 struct App {

@@ -1,5 +1,6 @@
 //! Who may talk to the server (decision 0005): the access token, the bind rule that requires
-//! it, and the `Host` and `Origin` checks against DNS rebinding.
+//! it, and the `Host`, `Origin` and `Sec-Fetch-Site` checks against DNS rebinding and
+//! cross-site requests.
 
 use std::net::IpAddr;
 use std::sync::Arc;
@@ -17,10 +18,15 @@ use crate::config::ServeArgs;
 /// The UI's session cookie. It holds the token, HttpOnly and SameSite=Strict.
 pub const COOKIE: &str = "mailroom_session";
 
+/// The shortest token startup accepts.
+const MIN_TOKEN_CHARS: usize = 16;
+
 /// The access rule of one server. Cheap to clone.
 #[derive(Clone, Default)]
 pub struct Access {
     token: Option<Arc<str>>,
+    /// Lowercase host names a reverse proxy forwards in `Host`. Never set without a token.
+    allowed_hosts: Arc<[String]>,
 }
 
 impl std::fmt::Debug for Access {
@@ -37,11 +43,13 @@ impl Access {
     pub fn with_token(token: &str) -> Self {
         Self {
             token: Some(token.into()),
+            allowed_hosts: Arc::default(),
         }
     }
 
-    /// Reads the token from `--token-file`, else from `MAILROOM_TOKEN`, and refuses a
-    /// non-loopback SMTP or HTTP bind without one.
+    /// Reads the token from `--token-file`, else from `MAILROOM_TOKEN`. Refuses a token
+    /// under 16 characters, and a non-loopback SMTP or HTTP bind or an `--allow-host`
+    /// without a token.
     pub fn from_args(args: &ServeArgs) -> anyhow::Result<Self> {
         let token = match &args.token_file {
             Some(path) => Some(
@@ -56,6 +64,20 @@ impl Access {
                 "the access token is empty; put a random string in the token file or MAILROOM_TOKEN"
             );
         }
+        if let Some(token) = &token
+            && token.chars().count() < MIN_TOKEN_CHARS
+        {
+            anyhow::bail!(
+                "the access token is shorter than {MIN_TOKEN_CHARS} characters. \
+                 Make one with `openssl rand -hex 24`"
+            );
+        }
+        if token.is_none() && !args.allow_host.is_empty() {
+            anyhow::bail!(
+                "--allow-host makes Mailroom reachable through a reverse proxy, so it needs an access token. \
+                 Write one to a file and pass --token-file <path>, or set MAILROOM_TOKEN"
+            );
+        }
         for (name, addr) in [("HTTP", args.http_bind), ("SMTP", args.smtp_bind)] {
             if token.is_none() && !addr.ip().is_loopback() {
                 anyhow::bail!(
@@ -66,6 +88,11 @@ impl Access {
         }
         Ok(Self {
             token: token.map(Into::into),
+            allowed_hosts: args
+                .allow_host
+                .iter()
+                .map(|name| name.trim().to_ascii_lowercase())
+                .collect(),
         })
     }
 
@@ -120,21 +147,35 @@ fn needs_token(method: &Method, path: &str) -> bool {
     api && !(method == Method::POST && path == "/api/session")
 }
 
-/// Middleware: the `Host` check, the `Origin` check, then the token.
+/// The API, MCP and the raw, html and part routes under `/api`: what a page on another site
+/// must not reach. The UI itself stays frameable, so IDE preview panes work.
+fn refuses_cross_site(path: &str) -> bool {
+    path == "/api" || path.starts_with("/api/") || path == "/mcp" || path.starts_with("/mcp/")
+}
+
+/// Middleware: the `Host` check, the `Origin` check, the `Sec-Fetch-Site` check, then the
+/// token.
 pub async fn guard(State(access): State<Access>, request: Request, next: Next) -> Response {
     let headers = request.headers();
     let Some(host) = headers.get(header::HOST).and_then(|v| v.to_str().ok()) else {
         return forbidden_host("The request has no Host header.");
     };
-    if !host_allowed(host, access.token_required()) {
+    if !host_allowed(host, access.token_required(), &access.allowed_hosts) {
         return forbidden_host(
             "This Host is not one Mailroom answers to. Open it at localhost or an IP address.",
         );
     }
     if let Some(origin) = headers.get(header::ORIGIN).and_then(|v| v.to_str().ok())
-        && !same_origin(origin, host)
+        && !same_origin(origin, host, &access.allowed_hosts)
     {
         return forbidden_host("Requests from another origin are refused.");
+    }
+    if refuses_cross_site(request.uri().path())
+        && headers
+            .get("sec-fetch-site")
+            .is_some_and(|v| v.as_bytes().eq_ignore_ascii_case(b"cross-site"))
+    {
+        return forbidden_host("Requests from another site are refused.");
     }
     if needs_token(request.method(), request.uri().path()) && !access.authorized(headers) {
         return Failure::unauthorized().into_response();
@@ -170,20 +211,25 @@ fn host_name(host: &str) -> &str {
 
 /// A rebinding page reaches the server under its own DNS name, so names other than
 /// `localhost` are refused. IP literals are safe. With a token the token blocks that page
-/// anyway, so any name is fine, such as a LAN name for a phone.
-fn host_allowed(host: &str, token_required: bool) -> bool {
+/// anyway, so any name is fine, such as a LAN name for a phone. Names from `--allow-host`
+/// pass with any port.
+fn host_allowed(host: &str, token_required: bool, allowed: &[String]) -> bool {
     let name = host_name(host).to_ascii_lowercase();
     token_required
+        || allowed.contains(&name)
         || name.parse::<IpAddr>().is_ok()
         || name == "localhost"
         || name.ends_with(".localhost")
 }
 
-/// `Origin` names the same scheme-less authority as `Host`. `null` never matches.
-fn same_origin(origin: &str, host: &str) -> bool {
-    origin
-        .split_once("://")
-        .is_some_and(|(_, authority)| authority.eq_ignore_ascii_case(host))
+/// `Origin` names the same scheme-less authority as `Host`, or a host name from
+/// `--allow-host` on any port, since a proxy on a port other than 80 or 443 forwards `Host`
+/// without it. `null` never matches.
+fn same_origin(origin: &str, host: &str, allowed: &[String]) -> bool {
+    origin.split_once("://").is_some_and(|(_, authority)| {
+        authority.eq_ignore_ascii_case(host)
+            || allowed.contains(&host_name(authority).to_ascii_lowercase())
+    })
 }
 
 #[cfg(test)]
@@ -217,7 +263,7 @@ mod tests {
 
         let tmp = tempfile::tempdir().unwrap();
         let file = tmp.path().join("token");
-        std::fs::write(&file, "s3cret\n").unwrap();
+        std::fs::write(&file, "s3cret-token-0123456789\n").unwrap();
         let path = file.to_str().unwrap();
         let access = Access::from_args(&args(&[
             "--http-bind",
@@ -226,8 +272,8 @@ mod tests {
             path,
         ]))
         .unwrap();
-        assert!(access.accepts("s3cret"));
-        assert!(!access.accepts("s3cre"));
+        assert!(access.accepts("s3cret-token-0123456789"));
+        assert!(!access.accepts("s3cret-token-012345678"));
         std::fs::write(&file, "  \n").unwrap();
         assert!(Access::from_args(&args(&["--token-file", path])).is_err());
     }
@@ -242,7 +288,7 @@ mod tests {
             "[::1]:8025",
             "192.168.1.5",
         ] {
-            assert!(host_allowed(host, false), "{host}");
+            assert!(host_allowed(host, false, &[]), "{host}");
         }
         for host in [
             "evil.test:8025",
@@ -253,12 +299,66 @@ mod tests {
             "[::1]evil.test:8025",
             "[::1",
         ] {
-            assert!(!host_allowed(host, false), "{host}");
-            assert!(host_allowed(host, true), "{host}");
+            assert!(!host_allowed(host, false, &[]), "{host}");
+            assert!(host_allowed(host, true, &[]), "{host}");
         }
-        assert!(same_origin("http://localhost:8025", "localhost:8025"));
-        assert!(!same_origin("http://evil.test", "localhost:8025"));
-        assert!(!same_origin("null", "localhost:8025"));
+        assert!(same_origin("http://localhost:8025", "localhost:8025", &[]));
+        assert!(!same_origin("http://evil.test", "localhost:8025", &[]));
+        assert!(!same_origin("null", "localhost:8025", &[]));
+    }
+
+    #[test]
+    fn a_short_token_is_refused_from_any_source() {
+        let tmp = tempfile::tempdir().unwrap();
+        let file = tmp.path().join("token");
+        std::fs::write(&file, "0123456789abcde\n").unwrap();
+        let error =
+            Access::from_args(&args(&["--token-file", file.to_str().unwrap()])).unwrap_err();
+        assert!(error.to_string().contains("shorter than 16"), "{error}");
+        std::fs::write(&file, "0123456789abcdef\n").unwrap();
+        assert!(Access::from_args(&args(&["--token-file", file.to_str().unwrap()])).is_ok());
+    }
+
+    #[test]
+    fn an_allowed_host_needs_a_token_and_passes_the_host_and_origin_checks() {
+        let error = Access::from_args(&args(&["--allow-host", "mail.example.test"])).unwrap_err();
+        assert!(error.to_string().contains("--allow-host"), "{error}");
+        assert!(error.to_string().contains("--token-file"), "{error}");
+
+        let tmp = tempfile::tempdir().unwrap();
+        let file = tmp.path().join("token");
+        std::fs::write(&file, "0123456789abcdef").unwrap();
+        let access = Access::from_args(&args(&[
+            "--allow-host",
+            "Mail.Example.test,other.test",
+            "--token-file",
+            file.to_str().unwrap(),
+        ]))
+        .unwrap();
+        let allowed = &access.allowed_hosts;
+        assert_eq!(allowed.as_ref(), ["mail.example.test", "other.test"]);
+        assert!(host_allowed("mail.example.test:8443", false, allowed));
+        assert!(!host_allowed("evil.test", false, allowed));
+        assert!(same_origin(
+            "https://mail.example.test:8443",
+            "mail.example.test",
+            allowed
+        ));
+        assert!(!same_origin(
+            "https://evil.test",
+            "mail.example.test",
+            allowed
+        ));
+    }
+
+    #[test]
+    fn cross_site_checks_cover_the_api_and_mcp_but_not_the_ui() {
+        for path in ["/api/messages", "/api/messages/x/html", "/mcp"] {
+            assert!(refuses_cross_site(path), "{path}");
+        }
+        for path in ["/", "/inboxes/shop", "/assets/app.js", "/healthz"] {
+            assert!(!refuses_cross_site(path), "{path}");
+        }
     }
 
     #[test]
