@@ -4,8 +4,14 @@ use mailroom_server::cli;
 use mailroom_server::config::{Cli, Command};
 use tracing_subscriber::EnvFilter;
 
+#[cfg(target_env = "musl")]
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 #[tokio::main]
 async fn main() -> ExitCode {
+    #[cfg(target_env = "musl")]
+    tune_allocator();
     tracing_subscriber::fmt()
         .with_env_filter(
             EnvFilter::try_from_env("MAILROOM_LOG")
@@ -36,6 +42,27 @@ async fn main() -> ExitCode {
             tracing::error!("{error:#}");
             ExitCode::FAILURE
         }
+    }
+}
+
+/// mimalloc 3 keeps freed memory for a second before it returns it, and commits its first arena
+/// up front. Together that put idle RSS at 23 MiB and 20 senders' RSS at 150 MiB or more, so
+/// purge freed memory at once and commit on demand. The options are not in the `mimalloc`
+/// crate's API, so this declares `mi_option_set` and uses the option numbers of
+/// `mi_option_e` in the pinned version.
+#[cfg(target_env = "musl")]
+fn tune_allocator() {
+    unsafe extern "C" {
+        fn mi_option_set(option: i32, value: std::ffi::c_long);
+    }
+    // Indexes into `mi_option_e` in libmimalloc-sys 0.1.49, c_src/mimalloc/v3/include/mimalloc.h.
+    // The crate exports no constant for them; recheck both when bumping the pinned mimalloc.
+    const ARENA_EAGER_COMMIT: i32 = 4;
+    const PURGE_DELAY: i32 = 15;
+    // SAFETY: `mi_option_set` only stores the value, and nothing else touches the options.
+    unsafe {
+        mi_option_set(ARENA_EAGER_COMMIT, 0);
+        mi_option_set(PURGE_DELAY, 0);
     }
 }
 

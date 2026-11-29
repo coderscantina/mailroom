@@ -10,7 +10,7 @@ Five of seven targets are met. Sustained ingest is not: it runs at 782 to 816 ms
 
 Every journey passes on macOS and on Linux with the static musl build. Windows was not run: there is no Windows machine or VM here.
 
-The Linux musl build ingests at 321 msgs/s, against 710 for a glibc build in the same VM and 852 on macOS. The musl allocator is the cost.
+The Linux musl build ingests at 321 msgs/s, against 710 for a glibc build in the same VM and 852 on macOS. The musl allocator is the cost. It is fixed with mimalloc, see [Linux musl with mimalloc](#linux-musl-with-mimalloc).
 
 ## Targets
 
@@ -74,6 +74,50 @@ Same commit and flags, built in `rust:1.100-alpine` (`aarch64-unknown-linux-musl
 
 musl is clearly slower: 55% below glibc in the same VM (2.2 times the time per message) and 62% below macOS, with four times the CPU per message. glibc in the VM runs at 1.92 ms of CPU per message, like macOS, so Linux itself is not the problem, and the gap to macOS there is the VM's disk and scheduling. musl's allocator returns memory eagerly, which shows as the lowest RSS of the three. Cold start in a container is 45 to 56 ms, still inside 100 ms. Switching the allocator is Mike's call.
 
+## Linux musl with mimalloc
+
+Run on 2026-11-29 on branch `task/w5-mimalloc`, from `0d84f7d`. Mike's decision: keep the static musl archives, use mimalloc as the global allocator on musl targets only, measure again. Same VM and method as [Linux, static musl](#linux-static-musl): Docker on OrbStack, arm64 native, 10 CPUs and 4 GiB, server and workload in one container, data dir on the container's disk, 60,000 messages of 50 KB from 20 senders. Another agent compiled in a sibling worktree during some runs, so the spread is real noise, and the runs alternated. Raw numbers are in [m11/ingest-linux-mimalloc.txt](m11/ingest-linux-mimalloc.txt).
+
+**The change.** `mimalloc` 0.1.52 (libmimalloc-sys 0.1.49, mimalloc 3) under `[target.'cfg(target_env = "musl")'.dependencies]` of the server, and `#[global_allocator]` under the same cfg in `apps/server/src/main.rs`. macOS, Windows and glibc builds do not compile it: `cargo tree -i mimalloc` on the macOS host finds nothing. It builds static with the existing recipe, `musl-tools` and `cargo build --locked --release --target <target>`, because the C compiler is already there for SQLite. The binary grows from 17,918,560 to 18,125,392 bytes (alpine build).
+
+With mimalloc's defaults the ingest doubled but memory did not fit: idle RSS 23 MiB and 147 to 171 MiB peak under 20 senders, with no clients. Two defaults cause it, both changed:
+
+- mimalloc 3 commits its first 1 GiB arena up front when the OS overcommits, which is idle RSS. `.cargo/config.toml` passes `-DMI_DEFAULT_ARENA_EAGER_COMMIT=0` through `CFLAGS_<musl target>`, so it only reaches the musl builds of mimalloc, SQLite and zstd.
+- mimalloc 3 holds freed memory for 1,000 ms before it returns it to the OS. `main` sets the purge delay to 0 at startup (`tune_allocator`). The option is not in the `mimalloc` crate, so the code declares `mi_option_set` and uses the option number from the pinned version's header; a version bump needs the number checked.
+
+The `v2` feature (purge delay 10 ms) was tried and is worse: idle RSS 41 MiB.
+
+| Linux arm64 musl, Docker | Before (main) | mimalloc, defaults | mimalloc, tuned (this branch) |
+| --- | --- | --- | --- |
+| Ingest bare, msgs/s | 319, 329, 326 | 637, 623, 602 | 607, 626, 613 |
+| Server CPU per message | 8.15 to 8.28 ms | 1.95 to 2.07 ms | 2.02 to 2.05 ms |
+| Peak RSS bare | 23.6 to 23.9 MiB | 146.8 to 171.0 MiB | 42.8 to 43.3 MiB |
+| Idle RSS | 9.0 to 9.1 MiB | 22.9 MiB | 11.9 MiB (11.8 to 12.1) |
+| Cold start p95 | 38 to 47 ms | 42 to 48 ms | 36 to 60 ms |
+
+With the companions of the gate (a headless Chromium with its event stream, two MCP sessions, ten held waits), run in a Playwright container, against the static binaries:
+
+| Linux arm64 musl, Docker, with companions | Before (main) | mimalloc, tuned |
+| --- | --- | --- |
+| Ingest, msgs/s | 255 (one run) | 542, 563, 508 (a first run, 525, had its companions' counters read after the server stopped, so only its ingest and RSS count) |
+| Server CPU per message | 14.4 ms | 2.88 to 3.10 ms |
+| Peak RSS | 37.4 MiB | 59.4, 58.0, 56.3 MiB (57.4 in the first) |
+| Companion errors | 0 | 0 waits, 0 MCP failures, 0 console errors |
+
+Against the targets in the [technical briefing](../technical-briefing.md), on Linux arm64 musl in this VM:
+
+| Target | Result |
+| --- | --- |
+| Idle RSS under 20 MiB | Met, 11.9 MiB (9.1 before) |
+| RSS under 20 senders under 60 MiB | Met, 56.3 to 59.4 MiB with companions, 43.3 MiB bare, but with 0.6 MiB of headroom at worst |
+| Ingest at least 750 msgs/s with everything connected | Not met in this VM: 508 to 563. macOS measured 782 to 816 with the same clients. Bare, musl with mimalloc does 607 to 626, glibc in this VM did 705 to 714, macOS 850 |
+
+mimalloc closed the allocator gap by 2.5 times, to about 87% of glibc bare, but the Linux VM does not reach 750 msgs/s with the clients connected, and glibc would not either: its bare run is 710. The VM's disk and scheduling cost more than the allocator now; server CPU per message (2.0 ms) matches glibc's 1.92 ms. Whether 750 should hold on Linux, or be measured on a bare-metal host, is Mike's call. The macOS numbers are unaffected: the macOS build does not link mimalloc and no code in it changed.
+
+**Journeys.** `scripts/gate/journeys.sh` against the new static binary in a Playwright noble container (PHP 8.3.6): 22 of 22 pass, same as with the old musl build.
+
+**Builds.** `aarch64-unknown-linux-musl` built in `rust:1.100-alpine` (static, "not a valid dynamic program" under `ldd`) and in `rust:1.100` with `musl-tools`, the release workflow's recipe. `rust:1.100` with `musl-tools` gives a static 17,797,720 byte binary whose idle RSS is 12.0 MiB, so the CFLAGS reach the build there too. `x86_64-unknown-linux-musl` built the same way under `linux/amd64` emulation: static-pie, 20,644,528 bytes, and it starts and answers `/healthz`. No x86_64 timing was taken, since emulation says nothing about speed. No workflow changed, so `actionlint` was not run.
+
 ## Journeys
 
 `scripts/gate/journeys.sh <binary>` runs every journey of work item 2 against one binary and prints a line per check: 22 checks in all. [m11/journeys.txt](m11/journeys.txt).
@@ -119,7 +163,7 @@ The security pass is [m11/security.md](m11/security.md): five findings fixed, si
 ## Not verified
 
 - Windows, any journey or target.
-- Linux x64. The Linux runs are arm64 in a VM, not bare metal; the musl figure compares to glibc in the same VM, not to a native Linux host.
+- Linux x64 performance. The Linux runs are arm64 in a VM, not bare metal; the musl figure compares to glibc in the same VM, not to a native Linux host.
 - Firefox on macOS, see above.
 - Laravel itself. Symfony Mailer is what Laravel's `smtp` mailer sends with, but no Laravel app, queue or notification class ran.
 - Real agent clients (Claude Code, Cursor) over MCP. The agent was a JSON-RPC session written for the journey.
@@ -135,7 +179,7 @@ The security pass is [m11/security.md](m11/security.md): five findings fixed, si
    - Cap the text indexed per message (milestone 02's second option). Changes what search finds in very long mail.
    - Slim the `message_extract` row: 4.3 KB of links JSON per message. Compressing it or storing less per link wins back part of the 0.2 ms milestones 05 to 09 added. Smaller gain than the index, no contract change.
 2. **What "MB" means in the targets.** Milestone 02 read it as MiB. Then RSS under load is met with 1.2 MiB to spare; in SI megabytes it is over in four of five companion runs. My recommendation: write MiB into the briefing, and treat 1.2 MiB of headroom as a known risk. The four read connections with their caches are most of what the companions add (41 MiB bare, 57 to 59 MiB with companions).
-3. **The musl allocator.** Linux musl ingests at 45% of glibc in the same VM. A faster allocator for the musl targets (for example mimalloc as the global allocator, `cfg`'d to musl) or glibc archives for Linux would close it. Measure before choosing. Not done here.
+3. **The musl allocator.** Done on 2026-11-29: Mike kept the static musl archives and chose mimalloc on musl targets. Ingest doubled; see [Linux musl with mimalloc](#linux-musl-with-mimalloc).
 4. **Keep the SQLite build flag.** `.cargo/config.toml` is new and applies to every build. I recommend keeping it; it is the pass's whole gain.
 
 ## Checks

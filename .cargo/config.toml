@@ -3,3 +3,10 @@
 # statistics are off. With the read pool busy (waits, MCP, the UI) the writer spent a third
 # of its time waiting on that mutex. Mailroom reads no SQLite memory statistics.
 LIBSQLITE3_FLAGS = "-DSQLITE_DEFAULT_MEMSTATUS=0"
+
+# mimalloc 3 commits its first 1 GiB arena up front when the OS overcommits (Linux), which put
+# idle RSS at 23 MiB. Commit on demand instead. The cc crate reads the target's CFLAGS for the
+# mimalloc build only; mimalloc has no other build switch for it. The purge delay is set at
+# startup in apps/server/src/main.rs.
+CFLAGS_x86_64_unknown_linux_musl = "-DMI_DEFAULT_ARENA_EAGER_COMMIT=0"
+CFLAGS_aarch64_unknown_linux_musl = "-DMI_DEFAULT_ARENA_EAGER_COMMIT=0"
