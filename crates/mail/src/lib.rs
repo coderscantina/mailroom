@@ -2,6 +2,7 @@
 //! the search language. The rules are in `docs/contracts/mail-model.md`, and the fixture
 //! corpus in `fixtures/mail` holds one expected result per rule.
 
+pub mod check;
 mod decode;
 mod extract;
 mod params;

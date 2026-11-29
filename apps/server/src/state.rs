@@ -3,6 +3,7 @@
 
 use std::sync::Arc;
 
+use mailroom_mail::check::LinkChecker;
 use mailroom_store::{Store, StoreOptions};
 use tokio::sync::watch;
 
@@ -22,6 +23,8 @@ pub struct State {
     pub counts: CountsThrottle,
     pub clock: Clock,
     pub shutdown: Shutdown,
+    /// Runs only on `POST /api/messages/{id}/link-check`.
+    pub links: LinkChecker,
 }
 
 impl State {
@@ -40,6 +43,7 @@ impl State {
             counts: CountsThrottle::default(),
             clock,
             shutdown: Shutdown::default(),
+            links: LinkChecker::default(),
         }))
     }
 }

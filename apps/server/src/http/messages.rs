@@ -503,7 +503,7 @@ pub async fn delete_inbox(
 }
 
 /// The id in a path: a message id, or `latest` with an optional inbox.
-async fn resolve(ctx: &Ctx, id: &str, inbox: Option<&str>) -> Result<Id, Failure> {
+pub(super) async fn resolve(ctx: &Ctx, id: &str, inbox: Option<&str>) -> Result<Id, Failure> {
     if !id.eq_ignore_ascii_case("latest") {
         return id.parse().map_err(|_| {
             Failure::invalid_request("The id is a message id or latest.", Some("id"))

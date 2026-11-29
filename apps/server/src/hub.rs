@@ -47,6 +47,10 @@ pub enum Event {
     InboxChanged {
         inbox: InboxName,
     },
+    /// `POST /api/messages/{id}/link-check` stored a new result.
+    MessageLinkChecked {
+        id: Id,
+    },
 }
 
 impl Event {
@@ -61,6 +65,7 @@ impl Event {
             Self::MessageUpdated { .. } => "message.updated",
             Self::MessageDeleted { .. } => "message.deleted",
             Self::InboxChanged { .. } => "inbox.changed",
+            Self::MessageLinkChecked { .. } => "message.link_checked",
         }
     }
 
@@ -75,6 +80,7 @@ impl Event {
             Self::MessageUpdated { inbox, .. }
             | Self::MessageDeleted { inbox, .. }
             | Self::InboxChanged { inbox } => Topic::Inbox(inbox.clone()),
+            Self::MessageLinkChecked { id } => Topic::Message(*id),
         }
     }
 
@@ -534,6 +540,7 @@ mod tests {
                 ids: vec![id()],
             },
             Event::InboxChanged { inbox: shop() },
+            Event::MessageLinkChecked { id: id() },
             updated.clone(),
         ] {
             for topic in event.topics() {

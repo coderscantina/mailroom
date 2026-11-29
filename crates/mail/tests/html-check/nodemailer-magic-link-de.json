@@ -1,0 +1,321 @@
+{
+  "dataset_revision": "cb8109c3f8658e003aa064b47a71b232ddc28d39",
+  "score": 95,
+  "pass": true,
+  "features": 4,
+  "issues": [
+    {
+      "feature": "css-background",
+      "title": "background",
+      "severity": "warning",
+      "clients": [
+        "Outlook Windows",
+        "Outlook Windows Mail",
+        "Yahoo! Mail Desktop Webmail",
+        "Yahoo! Mail iOS",
+        "Yahoo! Mail Android",
+        "AOL Desktop Webmail",
+        "AOL iOS",
+        "AOL Android",
+        "Orange Desktop Webmail",
+        "Orange iOS",
+        "Orange Android",
+        "GMX Desktop Webmail",
+        "WEB.DE Desktop Webmail"
+      ],
+      "line": 3
+    },
+    {
+      "feature": "css-padding",
+      "title": "padding",
+      "severity": "warning",
+      "clients": [
+        "Outlook Windows",
+        "Outlook Windows Mail"
+      ],
+      "line": 3
+    }
+  ],
+  "clients": [
+    {
+      "client": "Outlook Windows",
+      "score": 75,
+      "unsupported": [],
+      "partial": [
+        "css-background",
+        "css-padding"
+      ]
+    },
+    {
+      "client": "Outlook Windows Mail",
+      "score": 75,
+      "unsupported": [],
+      "partial": [
+        "css-background",
+        "css-padding"
+      ]
+    },
+    {
+      "client": "Yahoo! Mail Desktop Webmail",
+      "score": 88,
+      "unsupported": [],
+      "partial": [
+        "css-background"
+      ]
+    },
+    {
+      "client": "Yahoo! Mail iOS",
+      "score": 88,
+      "unsupported": [],
+      "partial": [
+        "css-background"
+      ]
+    },
+    {
+      "client": "Yahoo! Mail Android",
+      "score": 88,
+      "unsupported": [],
+      "partial": [
+        "css-background"
+      ]
+    },
+    {
+      "client": "AOL Desktop Webmail",
+      "score": 88,
+      "unsupported": [],
+      "partial": [
+        "css-background"
+      ]
+    },
+    {
+      "client": "AOL iOS",
+      "score": 88,
+      "unsupported": [],
+      "partial": [
+        "css-background"
+      ]
+    },
+    {
+      "client": "AOL Android",
+      "score": 88,
+      "unsupported": [],
+      "partial": [
+        "css-background"
+      ]
+    },
+    {
+      "client": "Orange Desktop Webmail",
+      "score": 88,
+      "unsupported": [],
+      "partial": [
+        "css-background"
+      ]
+    },
+    {
+      "client": "Orange iOS",
+      "score": 88,
+      "unsupported": [],
+      "partial": [
+        "css-background"
+      ]
+    },
+    {
+      "client": "Orange Android",
+      "score": 88,
+      "unsupported": [],
+      "partial": [
+        "css-background"
+      ]
+    },
+    {
+      "client": "GMX Desktop Webmail",
+      "score": 88,
+      "unsupported": [],
+      "partial": [
+        "css-background"
+      ]
+    },
+    {
+      "client": "WEB.DE Desktop Webmail",
+      "score": 88,
+      "unsupported": [],
+      "partial": [
+        "css-background"
+      ]
+    },
+    {
+      "client": "Gmail Desktop Webmail",
+      "score": 100,
+      "unsupported": [],
+      "partial": []
+    },
+    {
+      "client": "Gmail Mobile Webmail",
+      "score": 100,
+      "unsupported": [],
+      "partial": []
+    },
+    {
+      "client": "Gmail iOS",
+      "score": 100,
+      "unsupported": [],
+      "partial": []
+    },
+    {
+      "client": "Gmail Android",
+      "score": 100,
+      "unsupported": [],
+      "partial": []
+    },
+    {
+      "client": "Outlook iOS",
+      "score": 100,
+      "unsupported": [],
+      "partial": []
+    },
+    {
+      "client": "Outlook Android",
+      "score": 100,
+      "unsupported": [],
+      "partial": []
+    },
+    {
+      "client": "Outlook macOS",
+      "score": 100,
+      "unsupported": [],
+      "partial": []
+    },
+    {
+      "client": "Outlook.com",
+      "score": 100,
+      "unsupported": [],
+      "partial": []
+    },
+    {
+      "client": "Apple Mail iOS",
+      "score": 100,
+      "unsupported": [],
+      "partial": []
+    },
+    {
+      "client": "Apple Mail macOS",
+      "score": 100,
+      "unsupported": [],
+      "partial": []
+    },
+    {
+      "client": "Mozilla Thunderbird Windows",
+      "score": 100,
+      "unsupported": [],
+      "partial": []
+    },
+    {
+      "client": "Mozilla Thunderbird macOS",
+      "score": 100,
+      "unsupported": [],
+      "partial": []
+    },
+    {
+      "client": "Samsung Email Android",
+      "score": 100,
+      "unsupported": [],
+      "partial": []
+    },
+    {
+      "client": "SFR Desktop Webmail",
+      "score": 100,
+      "unsupported": [],
+      "partial": []
+    },
+    {
+      "client": "SFR iOS",
+      "score": 100,
+      "unsupported": [],
+      "partial": []
+    },
+    {
+      "client": "SFR Android",
+      "score": 100,
+      "unsupported": [],
+      "partial": []
+    },
+    {
+      "client": "ProtonMail Desktop Webmail",
+      "score": 100,
+      "unsupported": [],
+      "partial": []
+    },
+    {
+      "client": "ProtonMail iOS",
+      "score": 100,
+      "unsupported": [],
+      "partial": []
+    },
+    {
+      "client": "ProtonMail Android",
+      "score": 100,
+      "unsupported": [],
+      "partial": []
+    },
+    {
+      "client": "HEY Desktop Webmail",
+      "score": 100,
+      "unsupported": [],
+      "partial": []
+    },
+    {
+      "client": "Mail.ru Desktop Webmail",
+      "score": 100,
+      "unsupported": [],
+      "partial": []
+    },
+    {
+      "client": "Fastmail Desktop Webmail",
+      "score": 100,
+      "unsupported": [],
+      "partial": []
+    },
+    {
+      "client": "LaPoste.net Desktop Webmail",
+      "score": 100,
+      "unsupported": [],
+      "partial": []
+    },
+    {
+      "client": "GMX iOS",
+      "score": 100,
+      "unsupported": [],
+      "partial": []
+    },
+    {
+      "client": "GMX Android",
+      "score": 100,
+      "unsupported": [],
+      "partial": []
+    },
+    {
+      "client": "WEB.DE iOS",
+      "score": 100,
+      "unsupported": [],
+      "partial": []
+    },
+    {
+      "client": "WEB.DE Android",
+      "score": 100,
+      "unsupported": [],
+      "partial": []
+    },
+    {
+      "client": "1&1 Desktop Webmail",
+      "score": 100,
+      "unsupported": [],
+      "partial": []
+    },
+    {
+      "client": "1&1 Android",
+      "score": 100,
+      "unsupported": [],
+      "partial": []
+    }
+  ]
+}

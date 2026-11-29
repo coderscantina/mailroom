@@ -1,0 +1,364 @@
+# caniemail cb8109c3f8658e003aa064b47a71b232ddc28d39, compacted by compact-caniemail.
+# MIT License
+# 
+# Copyright (c) 2019 Rémi Parmentier
+# 
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+# 
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+# 
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+family	gmail	Gmail
+family	outlook	Outlook
+family	yahoo	Yahoo! Mail
+family	apple-mail	Apple Mail
+family	aol	AOL
+family	thunderbird	Mozilla Thunderbird
+family	microsoft	Microsoft
+family	samsung-email	Samsung Email
+family	sfr	SFR
+family	orange	Orange
+family	protonmail	ProtonMail
+family	hey	HEY
+family	mail-ru	Mail.ru
+family	fastmail	Fastmail
+family	laposte	LaPoste.net
+family	t-online-de	T-online.de
+family	free-fr	Free.fr
+family	gmx	GMX
+family	web-de	WEB.DE
+family	ionos-1and1	1&1
+family	rainloop	RainLoop
+family	wp-pl	WP.pl
+platform	desktop-app	Desktop
+platform	desktop-webmail	Desktop Webmail
+platform	mobile-webmail	Mobile Webmail
+platform	webmail	Webmail
+platform	ios	iOS
+platform	android	Android
+platform	windows	Windows
+platform	macos	macOS
+platform	windows-mail	Windows Mail
+platform	outlook-com	Outlook.com
+revision	cb8109c3f8658e003aa064b47a71b232ddc28d39
+clients	gmail/desktop-webmail	gmail/mobile-webmail	gmail/ios	gmail/android	outlook/ios	outlook/android	outlook/windows	outlook/macos	outlook/windows-mail	outlook/outlook-com	yahoo/desktop-webmail	yahoo/ios	yahoo/android	apple-mail/ios	apple-mail/macos	aol/desktop-webmail	aol/ios	aol/android	thunderbird/windows	thunderbird/macos	samsung-email/android	sfr/desktop-webmail	sfr/ios	sfr/android	orange/desktop-webmail	orange/ios	orange/android	protonmail/desktop-webmail	protonmail/ios	protonmail/android	hey/desktop-webmail	mail-ru/desktop-webmail	fastmail/desktop-webmail	laposte/desktop-webmail	laposte/ios	laposte/android	t-online-de/desktop-webmail	free-fr/desktop-webmail	gmx/desktop-webmail	gmx/ios	gmx/android	web-de/desktop-webmail	web-de/ios	web-de/android	ionos-1and1/desktop-webmail	ionos-1and1/android	rainloop/desktop-webmail	wp-pl/desktop-webmail
+amp	AMP for Email	ynyynnnnnnyyynnnnn-nnnnnnnnnnnnynn--nnnnnnnnnn--
+bimi	BIMI	ynyynnnnnnyyyyynnn-nnnnnnnnnnnnnyy--nnn---------
+css-accent-color	accent-color	nnnnnnnnnnnnnyynnn--yynnnnnnnnyyn---------------
+css-align-items	align-items	nnnnyynynynnnyynnn-yyyyynnnyyyyyyy----nyynyyyy--
+css-animation	animation	nnnnnnnnnnnnnyynnn-nyannnnnnnnynya----nyynyyay--
+css-aspect-ratio	aspect-ratio	nnnnnnnnnnnnnyynnn-nnyyynnnyyyyyny----nyynyyyy--
+css-at-font-face	@font-face	nnnnnnannnnnnyynnn-yynnnnnnnnyynnn----nynnynyn--
+css-at-import	@import	nnnnnnynynnnnyynnn-nnnnnnnnnnyynnn----nynnynyn-n
+css-at-keyframes	@keyframes	nnnnnnnnnnynnyyynn-yynnnnnnnnnynyn----nyynyyay--
+css-at-media	@media	anaaaananaaaayyaaa-nannnyyyaayyayn----yyyyyyyy--
+css-at-media-device-pixel-ratio	@media (-webkit-device-pixel-ratio)	nnnnyynynynnnyynnn-nynnnyyynnyynyn----nyynyyyy--
+css-at-media-hover	@media (hover), @media (any-hover)	nnnnyynynynnnyynnn-uynnnuuuyyyunun--------------
+css-at-media-orientation	@media (orientation)	ynnyyynynynnnaynnn-nynnnyyynnnyyyn----yyyyyyyy--
+css-at-media-prefers-color-scheme	@media (prefers-color-scheme)	nnnnyynynynnnyynnn-nynnnyyynnnnnyn--nynyynyyyy--
+css-at-media-prefers-reduced-motion	@media (prefers-reduced-motion)	nnnnyynynynnnyynnn-nyynnyyyaaaynnn----nyynyyyy--
+css-at-supports	@supports	nnnnnnnnnnyyyyyyyy-nynnnyyynnyynnn----nyynyyyy--
+css-backdrop-filter	backdrop-filter	nnnnnnnynnnnnyynnn-uyyyyunuyyyuyuu----nuunuuuu--
+css-background	background	yyyyyyayayaaayyaaa-yyyyyaaayyyyyyy----ayyayyyy--
+css-background-blend-mode	background-blend-mode	ynaayynynynnnyynnn-yyyyynnnyyyyyyy----nyynyyyy--
+css-background-clip	background-clip	ynaayynynynnnyynnn-yyyyynnnyyyyyyy----nyynyyyy--
+css-background-color	background-color	yyyyyyyyyyyyyyyyyy-yyyyyaaayyyyyyy----ayyayyyy--
+css-background-image	background-image	yyyyyynynyaaayyaaa-yyyyyyyyyyyyyyy--nnayyayyyy--
+css-background-origin	background-origin	ynaayynynynnnyynnn-yyyyynnnyyyyyyy----nyynyyyy--
+css-background-position	background-position	yyyyyynynyyyyyyyyy-yyyyyyyyyyyyyyy----ayyayyyy--
+css-background-repeat	background-repeat	yyyyyynynyyyyyyyyy-yyyyyyyyyyyyyyy----ayyayyyy--
+css-background-size	background-size	ynaayynynyyyyyyyyy-yyyyynnnyyyyyyy----nyynyyyy--
+css-block-inline-size	block-size & inline-size	nnnnnnnnnnnnnyynnn-yyyyunnuyyyyyyy----nyynyyyy--
+css-border	border	yyyyyyayayyyyyyyyy-yyyyyyyyyyyyyyy----yyyyyyyy--
+css-border-collapse	border-collapse	yyyyyyyyyyyyyyyyyy-yyyyyuuuyyyuyuu----yuuyuuuu--
+css-border-image	border-image	nnnnnnnnnnnnnyynnn-yyyyynnnyyyyyyy----nyynyyyy--
+css-border-inline-block	border-inline & border-block	nnnnnnnnnnnnnyynnn-unyyyuuuyyyuyuu----nyynyyyy--
+css-border-inline-block-individual	border-inline & border-block individual logical properties	nnnnnnnnnnnnnyynnn-uayyyuuuyyyuyuu----nyynyyyy--
+css-border-inline-block-longhand	border-inline & border-block longhand properties	nnnnnnnnnnnnnyynnn-uyyyyuuuyyyuyuu----nyynyyyy--
+css-border-radius	border-radius	yyyyyynynyaaayyaaa-yyyyynnnyyyyyyy----nyynyyyy--
+css-border-radius-logical	border-radius logical properties	nnnnnnnnnnnnnyynnn-unyyyuuuyyyuyuu--------------
+css-border-spacing	border-spacing	yyyyyynnnyyyyyyyyy-yyyyyuuuyyyuyuu----yuuyuuuu--
+css-box-shadow	box-shadow	nnaayynynynnnyynnn-yyyyynnnyyyyyyy----nyynyyyy--
+css-box-sizing	box-sizing	ynyyyynynynnnyynnn-yyyyynnnyyyyyyy----yyyyyyyy--
+css-caption-side	caption-side	yyyyyynynyyyyyyyyy-yyyyyyyyyyyyyyy----yyyyyyyy--
+css-clear	clear	yuyayanunyaaayyaaa-uyuuuuuuyyyuyuu----auuauuuu--
+css-clip-path	clip-path	nnnnnnnnnnnnnyynnn-yyyyynnnyyyyayy----nyynyyyy--
+css-color-scheme	color-scheme CSS property	nnnnnnnnunnnnyynnn-yyanyuuuynnnnnu--nunuunuuuu--
+css-column-count	column-count	ynyyyynynynnnyynnn-yyyyyyyyyyyyyyy----nyynyyyy--
+css-column-layout-properties	css column properties	yyyyyynynynnnyynnn-yyyyyuuuyyyyyyu--------------
+css-comments	CSS comments	yayayyyyyyyaayyyaa-yyaaannnyyyuaua----nuunuuuu--
+css-conic-gradient	conic-gradient()	nnnnnnnnnnnnnyynnn-yayyynnnyyyyyyy--yn----------
+css-cursor	cursor	nnnnnnununananauuu-yuuuuuuuauuuuuu--uuanyuuuuu--
+css-direction	direction	yayyyyyyyyyyyyyyyy-yyyyyyyyyyyyyyy----yyyyyyyy--
+css-display	display	yyaayyayayaaayyaaa-yyyyyaaayyyyyay----ayyayyyy--
+css-display-flex	display:flex	yyaayynynyyyyyyyyy-yyyyynnnyyyyyyy----nyynyyyy--
+css-display-grid	display:grid	yyaayynynyyyyyyyyy-yyyyynnnyyyyyyy----nyynyyyy--
+css-display-none	display:none	ynyyyyayayyyyyyyyy-yyyyyyyyyyyyyyy----yyyyyyyy--
+css-empty-cells	empty-cells	yuyyyynynyynnyyynn--yuuuuuuyyyunu---------------
+css-filter	filter	nnnnnnnnnnnnnyynnn-yyyyynnnyyyyany----nyynyyyy--
+css-flex-direction	flex-direction:column	nnnnynnynynnnyynnn-yyyyynnnyyyyyyy----nyynyyyy--
+css-flex-wrap	flex-wrap: wrap	nnnnyynynynnnyynnn-yyyyynnnyyyyyyy----nyynyyyy--
+css-float	float	yyaayynynyaaayyaaa-yyyyyyyyyyyyyyy----ayyayyyy--
+css-font	font shorthand	yyyyyyyyyyyyyyyyyy-yyyyyyyyyyyyyyy----yyyyyyyy--
+css-font-kerning	font-kerning	yyyyyyny-ynnnyyn---yyyuu---yyy-n----nyn---------
+css-font-size	font-size	yyyyyyayayaaayyaaa-yauuuuuuyyyuyuu----auuauuuu--
+css-font-size-adjust	font-size-adjust	yyaayynynyaaayyuuu-yuuuuuuuyyyuyuu----ayyauuuu--
+css-font-stretch	font-stretch	yyynynny-ynnnyynn--ynyyn---yyu-y----uuu---------
+css-font-weight	font-weight	yyyyyyayayaaayyaaa-yyyyyayyyyyyyyy----yyyyyyyy--
+css-function-clamp	clamp()	yyaannnnnnnnnyynnn-yayyynnnyyyyyny----nyynyyyy--
+css-function-light-dark	light-dark()	nnnnnunnnnnnuyynnu-yaaaunnuayuaaua--ann---------
+css-function-max	max()	yyaannnnnnnnnyynnn-yayyynnnyyyyyny----nyynyyyy--
+css-function-min	min()	yyaannnnnnnnnyynnn-yayyynnnyyyyyny----nyynyyyy--
+css-gap	gap, column-gap, row-gap	anaaaananannnyynnn-yyyyynnnyyyyyay--yyn---------
+css-grid-template	grid-template-* properties	nnnnnnnnnnnnnyynnn-yyyyynnnyyyyyny--yynuuuuuuu--
+css-height	height property	yyyyyyayyynnnyynnn-yyyyyyyyyyyyyyy----yyyyyyyy--
+css-hyphenate-character	hyphenate-character	nnnnnnnnnnnnnyynnn--yuuuuuuyyyuauu----nuunuuuu--
+css-hyphenate-limit-chars	hyphenate-limit-chars	nnnnnnnnnnnnnnnnnn-nnuuuuuuyyyuyuu----nuunuuuu--
+css-hyphens	hyphens	nunnnnnnnnnnnyynuu--yyyyuuuyyyuyu---------------
+css-important	!important keyword	aaaayyayayaaayyaaa-yyyaannnaaayyyy----nyynyyyy-n
+css-inert-attribute	inert	nnnnnnnnnnnnnyynnn-uyuuuuuuannuuuu----uuuuuuuu--
+css-inline-size	inline-size 	nnnnnnnnnnnnnnnnnn-yyyyynyyyyyyyny----nyynyyyy--
+css-inset	inset	nnnnnnnnnnnnnyynnn-ynuuuuuunnyunuu----nuunuuuu--
+css-intrinsic-size	fit-content, min-content, max-content	yyayaanynynnnyynnn-ynyyynnnyyyyyyy--------------
+css-justify-content	justify-content	nnnnyynynynnnyynnn-yyyyynnnyyyyyyy----nyynyyyy--
+css-left-right-top-bottom	left, right, top, bottom	nnnnyynynynnnyynnn-yayyyyyyyyyyayy----yyyyyyyy--
+css-letter-spacing	letter-spacing	yyyyyyayayyyyyyyyy-yyyyyyyyyyyyyyy----yyyyyyyy--
+css-line-height	line-height	yyyyyyayayyyyyyyyy-yyyyyyaayyyyyyy----yyyyyyyy--
+css-linear-gradient	linear-gradient()	yyyannnnnnnnnyynnn-yayyynnnyyyyyyy--yynyynyyyy--
+css-list-style	list-style	aaaayyaaayaaayyaaa-yyyyyyyyaynyyyy----yyyyyyyy--
+css-list-style-image	list-style-image	nnnnnnnnnnnnnyynnn-yyyyynyynynyyyy----yyyyyyyy--
+css-list-style-position	list-style-position	yyyyyynynyyyyyyyyy-yyyyyyyyyyyyyyy----yyyyyyyy--
+css-list-style-type	list-style-type	yyyyyyyyyyyyyyyyyy-yyyyyyyyyyyyyyy----yyyyyyyy--
+css-margin	margin	aaaaaaaaaaaaayyaaa-yyyyyyyyyyyyayy----yyyyyyyy--
+css-margin-block-start-end	margin-block-start & margin-block-end	nnnnnnnnnnnnnyynnn-uyuuuuuuyyyuyuu----nyynyyyy--
+css-margin-inline-block	margin-inline & margin-block	nnnnnnnnnnnnnyynnn-ynyyyyyyyyyyyyy----nyynyyyy--
+css-margin-inline-start-end	margin-inline-start & margin-inline-end	nnnnnnnnnnnnnyynnn-uyuuuuuuyyyuyuu----nyynyyyy--
+css-mask-image	mask-image	nnnnnnnynnnnnyynnn--yuuuuuuaaauyuu----nuunuuuu--
+css-max-block-size	max-block-size	nunnynnnnnnnnyynuu--y---uuuyyyuyu---------------
+css-max-height	max-height property	yyyyyynynyyyyyyyyy-yyyyyyyyyyyyyyy----yyyyyyyy--
+css-max-inline-size	max-inline-size	nnnnnnnnnnnnnyynnn--yuuuuuuyyyuyuu----nuunuuuu--
+css-max-width	max-width	yyyyyyayayyyyyyyyy-yyyyyyyyyyyyyyy----yyyyyyyy--
+css-min-block-size	min-block-size	nnnnnnnnnnnnnyynnn--yuuuuuuyyyuyuu----nuunuuuu--
+css-min-height	min-height property	yyyyyynynyyyyyyyyy-yyynyyyyynyyyyy----yyyyyyyy--
+css-min-inline-size	min-inline-size	nnnnynnnnnnnnyynuu--yuuuuuuyyyuyu---------------
+css-min-width	min-width property	yyyyyynynyyyyyyyyy-yyyyyyyyyyyyyyy----yyyyyyyy--
+css-mix-blend-mode	mix-blend-mode	ynaayynynynnnyynnn-yyyyynnnyyyyyny----nyynyyyy--
+css-modern-color	lch(), oklch(), lab(), oklab()	nnnnnnnnunnnnyynnn-nnuuuuuuyynyyyu--------------
+css-nesting	CSS Nesting	nnnnnnnnnnnnnyanuu-yaanuaauyaaunuu--uuuuuuuuuu--
+css-object-fit	object-fit	ynaayynynynnnyynnn-yyyyynnnyyyyyyy----nyynyyyy--
+css-object-position	object-position	ynaayynynynnnyynnn-yyyyynnnyyyyyyy----nyynyyyy--
+css-opacity	opacity	ynyyyynynyyyyyynnn-yyyyynnnyyyynyy----nyynyyyy--
+css-orphans	orphans	nnnnyynynynnnyynnn--yuuuuuuyyyuyuu----nuunuuuu--
+css-outline	outline	yyyyyynynyyyyyyyyy-yyyyynnnyyyyyyy--yyyyyyyyyy--
+css-outline-offset	outline-offset	nnnnnnnnnnnnnyynnn-yyyyynnnyyyyyyy--yyn---------
+css-overflow	overflow	aaaaaananaaaaaaaaa-yayyyayyaaayayy----aaaaaayy--
+css-overflow-wrap	overflow-wrap	nunnnnnnnnnnnaanuu--yuuuuuuyyyuyu---------------
+css-padding	padding	yyyyyyayayyyyyyyyy-yyyyyyyyyyyyyyy----yyyyyyyy--
+css-padding-block-start-end	padding-block-start & padding-block-end	nnnnnnnnnnnnnyynnn-uyuuuuuuyyyuyuu----nyynyyyy--
+css-padding-inline-block	padding-inline & padding-block	nnnnnnnnnnnnnyynnn-unuuuuuuyyyuyuu----nyynyyyy--
+css-padding-inline-start-end	padding-inline-start & padding-inline-end	nnnnnnnnnnnnnyynnn-uyuuuuuuyyyuyuu----nyynyyyy--
+css-position	position	nnnnnananaaaaaaaaa-yaaaaaaayyyanaa----yyyyyyyy--
+css-pseudo-class-active	:active	nnnnnynanayyynayny-ynnnnynyyyyynyn----yyyyyyyy--
+css-pseudo-class-checked	:checked	nnnnaananayyyyyyyy-yynnnnnnnnnnnyn----nynnynnn--
+css-pseudo-class-default	:default	nnnnyynynayyyyyyyy-yuuuuuuunnnuyuu--nunynnuuuu--
+css-pseudo-class-first-child	:first-child	nnnnyynanayyyyyyyy-yynnnyyynnyynyn----yyyyyyyy--
+css-pseudo-class-first-of-type	:first-of-type	nnnnyynanayyyyyyyy-yynnnyyynnyynyn----nyynyyyy--
+css-pseudo-class-focus	:focus	nnnnnynanayyynyyny-yynnnynyyyyynyn----yynyynyn--
+css-pseudo-class-focus-visible	:focus-visible	nnnnuanauayuyuyyuy-uyuuuuuuyyyuuuu----uuuuuuuu--
+css-pseudo-class-focus-within	:focus-within	nnnnuanaunyuyuyyuy-uyuuuuuuyyyuuuu----uuuuuuuu--
+css-pseudo-class-has	:has()	nnnnnnnnnnnnnyynnn-nynnnynnyynynyn----nyynyyyy--
+css-pseudo-class-hover	:hover	ynnanynanayyyyyyny-yynnnyyyyyyynyn----nyynyyyy--
+css-pseudo-class-lang	lang()	nnnnyynnnnnnnyynnn-uynuuuuuyyyunun--------------
+css-pseudo-class-last-child	:last-child	nnnnyynanayyyyyyyy-yynnnyyynnyynyn----yyyyyyyy--
+css-pseudo-class-last-of-type	:last-of-type	nnnnyynanayyyyyyyy-yynnnyyynnyynyn----nyynyyyy--
+css-pseudo-class-link	:link	nnnnyyyayayyyyyyyy-yynnnyyynnyynyn----yyyyyyyy--
+css-pseudo-class-not	:not	nnnnnnnnnnnnnyynnn-yynnnyyynnyynyn----nyynyyyy--
+css-pseudo-class-nth-child	:nth-child	nnnnnnnnnnnnnyynnn-yynnnyyynnyynyn----nyynyyyy--
+css-pseudo-class-nth-last-child	:nth-last-child	nnnnnnnnnnnnnyynnn-yynnnyyynnyynyn----nyynyyyy--
+css-pseudo-class-nth-last-of-type	:nth-last-of-type	nnnnnnnnnnnnnyynnn-yynnnyyynnnynyn----nyynyyyy--
+css-pseudo-class-nth-of-type	:nth-of-type	nnnnnnnnnnnnnyynnn-yynnnyyynnnynyn----nyynyyyy--
+css-pseudo-class-only-child	:only-child	nnnnyynanayyyyyyyy-yynnnyyynnyynyn----yyyyyyyy--
+css-pseudo-class-only-of-type	:only-of-type	nnnnyynanayyyyyyyy-yynnnyyynnyynyn----yyyyyyyy--
+css-pseudo-class-target	:target	nnnnyynanayyynnyny-yynnnnnynnynnnn----yynyynnn--
+css-pseudo-class-visited	:visited	nnnnyynanayyynnyny-ynnnnynnnnnynyn----ynnynnyn--
+css-pseudo-element-after	::after	nnnnannanannnyynnn-yynnnnnnnnyynyn----nyynyyyy--
+css-pseudo-element-before	::before	nnnnannanannnyynnn-yynnnnnnnnyynyn----nyynyyyy--
+css-pseudo-element-first-letter	::first-letter	nnnnannanayyyyyyyy-yynnnyynnnyynyn----yyyyyyyy--
+css-pseudo-element-first-line	::first-line	nnnnannanayyyyyyyy-yynnnyynnnyynyn----yyyyyyyy--
+css-pseudo-element-marker	::marker	nnnnnnnnnnyyyyyyyy-yynnnyynyynynyn--------------
+css-pseudo-element-placeholder	::placeholder	nnnnannanayyyyyyyy-yynnnnnnnnnnnyn----nynnynnn--
+css-radial-gradient	radial-gradient()	yyyannnnnnnnnyynnn-yyyyyyyyyyyyyyy--yynyynyyyy--
+css-resize	resize	nunnnnnnnnnnnnannn-uyunuunuanauyuu----nnunnuuu--
+css-rgb	rgb()	aaaayyayayaaayyaaa-yyyyyaaayyyyyyy----ayyayyyy--
+css-rgba	rgba()	aaaayynynyaaayyaaa-yyyyynnnyyyyyyy----nyynyyyy--
+css-scroll-snap	scroll-snap	nnnnnnnnnnnnnyynnn-yyyyynnnyyyyyny--------------
+css-selector-adjacent-sibling	Adjacent sibling combinator	ynaayynynyyyyyyyyy-yyynnyyynnyyyyy----ayyayyyy--
+css-selector-attribute	Attribute selector	anaaaananaaaayyaaa-yyynnyyynnnyayy----nyynyyny--
+css-selector-chaining	Chaining selectors	ynaayynynnyyyyyyyy-yyynnyyynnyyyyy----ayyayyyy--
+css-selector-child	Child combinator	ynaayynynyyyyyyyyy-yyynnnyynnyyyyy----nyynyyyy--
+css-selector-class	Class selector	ynaayyyyyyyyyyyyyy-yyynnyyynnyyyyy----yyyyyyyy--
+css-selector-descendant	Descendant combinator	ynaayyyyyyyyyyyyyy-yyynnyyynnyyyyy----ayyayyyy--
+css-selector-general-sibling	General sibling combinator	ynaayynynyyyyyyyyy-yyynnyyynnyyyyy----nyynyyyy--
+css-selector-grouping	Grouping selectors	ynaayyyyyyyyyyyyyy-yyynnyyynnyyyyy----ayyayyyy--
+css-selector-id	ID selector	ynaayyyyyyyyyyyyyy-yyynnyyynnyyyyy----yyyyyyny--
+css-selector-type	Type selector	ynaayyyyyyyyyyyyyy-yyynnyyynnyyyyy----nyynyyyy--
+css-selector-universal	Universal selector *	ynaayynynyyyyyyyyy-yyynnyyynnyynyy----yyyyyyyy--
+css-shape-margin	shape-margin	nnnnnnnynnnnnyynnn-yyuuuuuuyyyuyuu--------------
+css-shape-outside	shape-outside	nnnnnnnynnnnnyynnn-yyuuuuuuyyyuyuu--------------
+css-sytem-ui	system-ui, ui-serif, ui-sans-serif, ui-rounded, ui-monospace	yyyayanynyyyayyyya-aayyayyayyayyyy--y-y---------
+css-tab-size	tab-size	nunnynnynynnnyynuu--yuuuuuuyyyunu-----nynnynyn--
+css-table-layout	table-layout	yuyyyynnnyyyyyyyuu--yuuuuuuyyyuyu---------------
+css-text-align	text-align	yayayaayayaaayyaaa-yayyyaaayyyyyyy----ayyayyyy--
+css-text-align-last	text-align-last	yyyynnnn-nnnnyyn----y------yyy-y----yy----------
+css-text-decoration	text-decoration	yyaayyayayyyyyyyyy-yyynyynyynyyyyy----aayaayyy--
+css-text-decoration-color	text-decoration-color	ynaayynynyyyyyyyyy-yyyyynyyyyyyyyy----nyynyyyy--
+css-text-decoration-line	text-decoration-line	yyyyyynynyyyyyyyyn-yyuuuuuuyyyuyuu----nuunuuuu--
+css-text-decoration-skip-ink	text-decoration-skip-ink	nnnnnnnnnnnnnyynnn-yyyuunnuyyyyyyy----nuunuuuu--
+css-text-decoration-style	text-decoration-style	yyyyyynynyyyyyyyyn-yyuuuuuuyyyuyuu----nuunuuuu--
+css-text-decoration-thickness	text-decoration-thickness	nnnnnnnnnnnnnyynnn-yyyynnynyyyyyyy----nyynyyyy--
+css-text-emphasis	text-emphasis	ynynynnynynnnyynnn-unuuuuuuyyyuyuu----nyynyyyy--
+css-text-emphasis-position	text-emphasis-position	nnnnnnnynnnnnyynnn-unuuuuuuyyyuyuu----nyynyyyy--
+css-text-indent	text-indent	aaaayyyyyyaaayyaaa-yyyyyyyyayyyayy----yyyyyyyy--
+css-text-justify	text-justify	aannnnannaannnnnnn-unuuuuuuanyuauu----auunuuuu--
+css-text-orientation	text-orientation	yyyyyynynynnnyynnn-yyuuuuuuyyyuyuu----nuunuuuu--
+css-text-overflow	text-overflow	yyaayynynynnnyynnn-ynyyynyyyyyyyyy----nyynyyyy--
+css-text-shadow	text-shadow	nnnnnnnnnnyyyyyyyy-yyyyyyyyyyyyyyy----yyyyyyyy--
+css-text-transform	text-transform	yyyyyyayayyyyyyyyy-yyyyyyyyyyyyyyy----yyyyyyyy--
+css-text-underline-offset	text-underline-offset	nnnnnnnnnnnnnyynnn-yyyynnynyyyyyyy----nyynyyyy--
+css-text-underline-position	text-underline-position	yyayaynnnynnnaannn-yyuuuuuuyyyuyuu----nuunuuuu--
+css-text-wrap	text-wrap	nnnnnnnnnnnnnyynnn-uyuuuuuuyyyuyuu----nuunuuuu--
+css-transform	transform	nnnnnnnnnnnnnyynnn-yyyyynnnyyyynyy----nyynyyyy--
+css-transition	transition	nnnnnnnnnnaaayyaaa-yaynnnnnynuayyy--uyuuuuuuuu--
+css-unit-calc	CSS calc() function	yyaannnnnnnnnyynnnyyyyyynnnyyyyyyy----nyynyyyy--
+css-unit-ch	ch unit	yyyyyynynynnnyynnnyyyyyynnnyyyyyyy----nyynyyyy--
+css-unit-cm	cm unit	yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy----yyyyyyyy--
+css-unit-em	em unit	yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy----yyyyyyyy--
+css-unit-ex	ex unit	yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy----yyyyyyyy--
+css-unit-in	in unit	yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy----yyyyyyyy--
+css-unit-initial	initial unit	ayaayynynynnnyynnnyyyyyynnnyyyyyyy----nyynyyyy--
+css-unit-mm	mm unit	yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy----yyyyyyyy--
+css-unit-pc	pc unit	yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy----yyyyyyyy--
+css-unit-percent	% unit	yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy----yyyyyyyy--
+css-unit-pt	pt unit	yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy----yyyyyyyy--
+css-unit-px	px unit	yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy----yyyyyyyy--
+css-unit-rem	rem unit	yyyyyynynynnnyynnnyyyyyynnnyyyyyyy----nyynyyyy--
+css-unit-vh	vh unit	yyyyyynynyyyyayyyyyyyyynnnnyyyyyny----nyanyayy--
+css-unit-vmax	vmax unit	yyyyyynynynnnyynnnyyyyyynnnyyyyyyy----nyanyayy--
+css-unit-vmin	vmin unit	yyyyyynynynnnyynnnyyyyynnnnyyyyyyy----nyanyayy--
+css-unit-vw	vw unit	yyyyyynynyyyyyyyyyyyyyyynnnyyyyyny----nyynyyyy--
+css-user-select	user-select	nunnnnnnnnnnnaynnn-uyuuuuuuaaauyuu----nuunnuuu--
+css-variables	CSS Variables (Custom Properties)	nnnnnnnnnnnnnyynnnyyyyyynnnyyyynny----nyynyyyy--
+css-vertical-align	vertical-align	yyyyyyyyyyyyyyyyyy-yyyyyyyyyyyyyyy----yyyyyyyy--
+css-visibility	visibility	nnnnyynynyyyyyynyy-yyyyynnnyyyyyyy----yyyyyyyy--
+css-white-space	white-space	yyaayynynyyaayyyyy-ynyyayyyyyyyyyy----yyayyaya--
+css-white-space-collapse	white-space-collapse	nnnnnnnnnnnnnyynnn--yuuuuuuyyyuyu---------------
+css-widows	widows	nnnnyynynynnnyynnn--yuuuuuuyyyuyuu----nuunuuuu--
+css-width	width property	yyyyyyayyyyyyyyyyy-yyyyyyyyyyyyyya----yyyyyyyy--
+css-word-break	word-break	yaaaaayanannnaannn-yayyyannyaaayyy----nynnynyn--
+css-word-spacing	word-spacing	yyyyyynynyaaayyaan-yyuuuuuuyyyuyuu----auuauuuu--
+css-word-wrap	word-wrap	a--aynn-nyy--yy------------yaa------------------
+css-writing-mode	writing-mode	yyaayynynynnnyynnn-yyyyynnnyyyyyny----nyynyyyy--
+css-z-index	z-index	nnnnyynynyyyyyyyyy-yyyyyyyyyyyynyy----yyyyyyyy--
+html-abbr	<abbr> element	yyyyyynynynnnyynnn-yyyyunnuyyunnyy--yyy--y------
+html-acronym	<acronym> element	yyyyyynynynnnyynnn-yyyyyuuuyyyunuu--yuy--y------
+html-address	address	yyyyyyyyyyyyyyyyyy-yyyyynnnyyyyyyy----yynyynnn--
+html-align	align attribute	yyyyyyyayyyyyyyyyy-yyyyyyyyayyayyy----yyyyyyyy--
+html-anchor-links	Local anchors	yynyyyyyyyannyyayn-ynnnnnnyynnnyyn----yynyynyy--
+html-aria-describedby	aria-describedby attribute	nnnnyynynynnnyynnn-nyyyynnnyyynnny----nynnynyn--
+html-aria-hidden	aria-hidden attribute	yyyyyyyynynnnyynnn-nyyyynnnyyynyyy----nynnynyn--
+html-aria-label	aria-label attribute	yyyyyyyynynnnyynnn-nyyyynnnyyynyyy----nynnynyn--
+html-aria-labelledby	aria-labelledby attribute	nnnnyynynnnnnyynnn-nyyyynnnyyynyny----nynnynyn--
+html-aria-live	aria-live attribute	yyyynnannnnnnyynnn-nyyyynnnyyynyyy----nynnynyn--
+html-audio	<audio> element	nnnnnnnnnnnnnyynnnyyyyyynnnnnnnnnn----nnnnnnny--
+html-background	background attribute	yyaayyaynyyyyyyyyy-yyyyyyyyyyynyyy--yyyyyyyyyy--
+html-base	<base>	aaaaanyanaaaayyaaa-yynnnnnnannanan----nynnynyn--
+html-bdi	<bdi> element	nnnnnnnnnnnnnyynnn-yyyyynnnyyynnyy----nynnynnn--
+html-blockquote	<blockquote> element	yyyyyyyyyyyyyyyyyy-yyyyyyyyyyyayyy----yyyyyyyy--
+html-body	<body> element	aaaaaaynyaannyyann-yynnnaaannnannn----yyyyyyyy--
+html-button-reset	<button type="reset"> element	yyaynynynynnnyynnn-ayayyyyyyynnayy----nynnynan--
+html-button-submit	<button type="submit"> element	yyaynynnnnynyyyyyy-yyayyyyyyynnayy----nynnynan--
+html-cellpadding	cellpadding attribute	yyyyyyyyyyyyyyyyyy-yyuuuuuuyyyuyuu----yuuyuuuu--
+html-cellspacing	cellspacing attribute	yyyyyyyyyyyyyyyyyy-yyuuuuuuyyyuyuu----yuuyuuuu--
+html-code	<code> element	yyyyyyyyyyyyyyyyyy-yyyyynnnyyyyyyy--yyy--u------
+html-command-attribute	command and commandfor attributes	nnnnunnnnnnnnyynnn-yauuuuuuannuuuu----nunnunn---
+html-comments	HTML comments	yyyyyyyyyyyyyyyyyy-yyuuuuuuyyyuyuu----yuuyuuuu--
+html-del	<del> element	yyyyyyyyyyyyyyyyyy-yyyyyyyyyyyyyyy----yyyyyyyy--
+html-dfn	<dfn> element	yyyyyyayayyyyyyyyy-yyyyyuuuyyyunuu--nuy--y------
+html-dialog	<dialog> element	nnnynnnnnnnnnyynnn-yyyyynnnnnynnny----nynnynnn--
+html-dir	dir attribute	yayyyyayayyyyyyyyy-yyyyyaaayyyyyyy----nyynyyyy--
+html-div	<div> element	yyyyyyyyyyyyyyyyyy-yyyyyyyyyyyyyyy----yyyyyyyy--
+html-doctype	HTML5 doctype	yyyyyynyyyyynyyyyn-nnynyynyynnnyyy----yyyyyyny--
+html-form	<form> element	yyayyynanaynyyyyyy-yynyynnnnnnnnnn----nynnynnn--
+html-h1-h6	<h1> to <h6> elements	yyyyyyyyyyyyyyyyyy-yyyyyyyyyyyyyyy----yyyyyyyy--
+html-height	height attribute	yyyyyyayyyyyyyyyyy-yyyyyyyyyyynyyy----yyyyyyyy--
+html-hidden	hidden attribute	nnnnnnnnnnnnnyynuu-yyyyyuuuyyyuauu----nuunuuuu--
+html-hr	<hr> element	yyyyyyyyyyyyyyyyyy-yyyyyuuuyyyuyuu--uuu--u------
+html-image-maps	Image maps	yyyyyyyynyyynyyynn-yyyyyyyyyynnyyy----yyyyyyyy--
+html-img	<img> element	yyyyyyyyyyyyyyyyyy-uyyyuyyuyyuyyyy--uyu--u------
+html-input-checkbox	<input type="checkbox"> element	yyyyyynynyyyyyyyyy-aynnnnnnnnnnyyn----nynnynnn--
+html-input-hidden	<input type="hidden"> element	yyyyyynynyyyyyyyyy-aynnnnnnnnnnyyn----nynnynnn--
+html-input-radio	<input type="radio"> element	yyyyyynynyyyyyyyyy-aynnnnnnnnnnyyn----nynnynnn--
+html-input-reset	<input type="reset"> element	yyayyynynyyyyyyyyy-aynnnnnnnnnnyyn----nynnynnn--
+html-input-submit	<input type="submit"> element	yyayyynnnnynyyyyyy-yynnnnnnnnnnyyn----nynnynnn--
+html-input-text	<input type="text"> element	yyyyynnynyyynyyyyy-annnnnnnnnnnyyn----nynnynnn--
+html-lang	lang attribute	yyyyyyyyyyaaayyayy-yyyyynyyyyynyyy----nynnynnn--
+html-link	<link> element	nnnnnnynynnnnyynnn-nnnnnnnnnnnnnnn----nynnynnn-n
+html-lists	<ul>, <ol> and <dl>	aaaaaaaaaaaaayyaaa-yyyyyyyyyyyyayy----yyyyyyyy--
+html-loading-attribute	loading attribute	nnnnnnnnnnnnnyynnn-yyynnnnnynnayny----nynnynnn--
+html-mailto-links	mailto: links	yyyyyyyyyyyyayyyya-yyyyyanayyayyyy----yyyyyyay--
+html-marquee	<marquee> element	nnnnyynanaayyyyayyyyyyyynyyayynnna----nynnynnn--
+html-meta-color-scheme	color-scheme meta tag	nnaannnnnnnnnnynnn-ynnnnuuunnnnnnu----nuunuuuu--
+html-meter	<meter> element	nnnayynynynnnyynnn-yyyyynnnyyynnyy----nynnynnn--
+html-object	<object> element	nnnnnnnnnnnnnyannn-aannnnnnnnnnnnn----nannannn--
+html-p	<p> element	yyyyyyyyyyyyyyyyyy-yyyyyyyyyyyyyyy----yyyyyyyy--
+html-picture	<picture> element	nnnnnnnnnnnnnyannn-yyyyynnnnnnnnny----nynnynnn--
+html-popover	popover attribute	nnnnnnnnnnnnnyynnn-aaynyuuuyyynanu----nyunyunu--
+html-pre	<pre> element	yyyyyyyyyyyyyyyyyy-yyyyyyyyyyyyyyy--yyy--uuuuu--
+html-progress	<progress> element	nnnannnnnnnnnyynnn-yyyyynnnyyynnyy----nynnynnn--
+html-required	required attribute	nnnayynnnnnnnyynnn-yyanynnnannnnya----nynnynnn--
+html-role	role attribute	yyyyyyyynyaaayyaaa-yyyyynnnyyynyyy----nynnynnn--
+html-rp	<rp> element	nnnayynynyyyyyyyyy-yyyyynnnyyynnyy----nynnynnn--
+html-rt	<rt> element	nnnayynynyyyyyyyyy-yyyyynnnyyynnyy----nynnynnn--
+html-ruby	<ruby> element	nnnayynynyyyyyyyyy-yyyyynnnyyynnyy----nynnynnn--
+html-select	<select> element	yyayyynynyynyayyyy-aynnnyyyyyynyyn----nynnynyn--
+html-semantics	HTML5 semantics	aaaaaananannnyynnn-yyyyyaaayyyanyy----nynnynan--
+html-small	<small> element	yyyyyyyyyyyyyyyyyy-yyyyynnnyyyyyyy--yyyyyyyyny--
+html-span	<span> element	yyyyyyyyyyyyyyyyyy-yyyyyyyyyyyyyyy----yyyyyyyy--
+html-srcset	srcset and sizes attributes	nnnnnnnnnnnnnyynnn-yyyyynnnnnnnnny----nynnynnn--
+html-strike	<strike> element	yyaayyyyyyyyyyyyyy-yyyyyyyyyyynyyy----yyyyyyyy--
+html-strong	<strong> element	yyyyyyyyyyyyyyyyyy-yyyyyyyyyyyyyyy----yyyyyyyy--
+html-style	<style> element	anaayyayayyyyyyyyyyyynnnyyyyaayyynnn--nyynyyyyny
+html-svg	Embedded <svg> image	nnnnnnnnnnnnnyannnyyyyyyyyyyyynnny----nynnynnn--
+html-table	<table> element	yyyyyyyyyyyyyyyyyy-yyyyyyyyyyyyyyy----yyyyyyyy--
+html-target	target attribute	nnnnaaaaannnnaannn-aaynnnnnnnnnnny----nannannn--
+html-textarea	<textarea> element	yyyyynnynyyynyyyyy-annnnyyyyyanyyn----nynnynyn--
+html-valign	valign attribute	yyyyyyyyyyyyyyyyyy-yyyyyyyyyyyyyyy----yyyyyyyy--
+html-video	<video> element	nnnnnnnynnnnnaynnn-yayyynnnnnnnnnn----nynnynnn--
+html-wbr	<wbr> element	yynayynynyyyyyyyyy-yyyyynynyyynnyy----nnnnnnyn--
+html-width	width attribute	yyyyyyayyyyyyyyyyy-yyyyyyyyyyynyyy----yyyyyyyy--
+image-apng	Animated PNG image format	nnynynnynyyyyyyyyyyyyyyyyyyyyyyyyy----yyyyyyyy--
+image-avif	AVIF image format	aaaayynynyyyyyyyyy-yyynyynyyyyynny----nnnnnnnn--
+image-base64	Base 64 image format	nnnnyyaynyyyyyyyyyyyynyyyyyyyynyyn----ayyayyyy--
+image-bmp	BMP image format	aayayyyyyyyyyyyyyyyyyyyyyyyyyyyyyy----ynyynyyy--
+image-gif	GIF image format	yyyyyyayyyyyyyyyyyyyyyyyyyyyyyyyyy----yyyyyyyy--
+image-hdr	HDR image format	nnnnnnnnnnnnnnnnnnnnnyynyynnnnnnnn----nnnnnnnn--
+image-heif	HEIF image format	aaaaynnynnaynyyaynnnnnnnnnnaynnnnn----nnnnnnnn--
+image-ico	ICO image format	yyyyyynyyyyyyyyyyyyyyyynyyyyyyyyyy----yyyyyyyy--
+image-jpg	JPG image format	yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy----yyyyyyyy--
+image-mp4	Video as Image Assets	nnnnynnnnyyynyyyyn-nnyynyynyynnnny----nynnynnn--
+image-png	PNG image format	yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy----yyyyyyyy--
+image-svg	SVG image format	aaaayyyyyyyyyyyyyyyyyyyyyyyyyyynyy----yyyyyyyy--
+image-tiff	TIFF image format	aayaynnyynnynyynynnnnyynnynyynynny----nynnynnn--
+image-webp	webP image format	aaaayynyyyyyyyyyyyyyyyyyyyyyyyyyyy----yyyyyyyy--
