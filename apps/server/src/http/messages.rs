@@ -9,10 +9,10 @@ use axum::http::{HeaderMap, HeaderName, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use jiff::tz::{Offset, TimeZone};
 use mailroom_api::{
-    Address, ApiError, Deleted, ErrorBody, ErrorCode, Id, InboxName, MessageDetail, MessageSummary,
+    ApiError, Deleted, ErrorBody, ErrorCode, Id, InboxName, MessageDetail, MessageSummary,
     MessagesPatch, Page, Updated,
 };
-use mailroom_store::{Envelope, InboxChange, IngestedMessage, Search, Select};
+use mailroom_store::{InboxChange, IngestedMessage, Search, Select};
 use serde::Deserialize;
 use serde_json::json;
 use utoipa::IntoParams;
@@ -209,23 +209,7 @@ pub async fn ingest(
         .filter(|(name, _)| name == "to")
         .map(|(_, to)| to.clone())
         .collect();
-    let headers = mailroom_mail::Mail::parse(&raw).ingest(&[]);
-    let address = |address: &Address| address.address.clone();
-    let envelope = Envelope {
-        mail_from: value("from")
-            .cloned()
-            .or_else(|| headers.from.as_ref().map(address))
-            .unwrap_or_default(),
-        rcpt_to: if to.is_empty() {
-            [&headers.to, &headers.cc, &headers.bcc]
-                .into_iter()
-                .flatten()
-                .map(address)
-                .collect()
-        } else {
-            to
-        },
-    };
+    let envelope = crate::ingest::envelope(&raw, value("from").cloned(), to);
     let message = IngestedMessage {
         inbox,
         received_at: ctx.state.clock.now(),
