@@ -14,7 +14,9 @@ A local mail-testing server for developers and coding agents. One binary with th
 
 [Install](#install) · [Quick start](#quick-start) · [Guide](docs/guide/README.md) · [Testing guide](docs/guide/testing.md) · [Changelog](CHANGELOG.md)
 
-<!-- Screenshots: milestone 11 adds the inbox screenshot and the walkthrough GIF here. -->
+<img src="docs/assets/demo.gif" alt="An app sends a sign-in mail, mailroom wait prints the code, and an agent reads it over MCP while the mail shows up in the UI" width="860">
+
+<img src="docs/assets/screenshot-inbox.png" alt="The Mailroom inbox with a sign-in code mail open, its code and sign-in link shown above the message" width="860">
 
 </div>
 
@@ -33,6 +35,14 @@ Point your app's SMTP settings at Mailroom. Every message it sends lands in Mail
 - **Local by default.** It listens on `127.0.0.1`, and any other address needs an access token. Mail leaves only when you release a message to a real relay.
 
 Mailroom does Mailpit's job in its own way. It is not API-compatible with Mailpit.
+
+## Screenshots
+
+<img src="docs/assets/screenshot-links-codes.png" alt="The Links and codes tab of a message, listing its one-time code and sign-in link" width="860">
+
+<img src="docs/assets/screenshot-checks.png" alt="The Checks tab of a newsletter, listing HTML features that email clients do not support" width="860">
+
+<img src="docs/assets/screenshot-empty-inbox.png" alt="An empty inbox with the SMTP host, port and username to use and a Laravel config snippet" width="860">
 
 ## Install
 
