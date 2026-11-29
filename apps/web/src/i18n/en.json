@@ -166,7 +166,7 @@
     "again": "Check again",
     "running": "Checking links",
     "privacy": "Sends a HEAD request to each link from this machine, a GET when HEAD fails. One-time links are skipped.",
-    "skippedOneTime": "Skipped: one-time link",
+    "skippedOneTime": "Skipped",
     "skippedNote": "{count} one-time link was not requested, because a request can use it up. | {count} one-time links were not requested, because a request can use them up.",
     "includeOneTime": "Check one-time links too",
     "noLinks": "This message has no links.",

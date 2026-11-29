@@ -166,7 +166,7 @@
     "again": "Erneut prüfen",
     "running": "Links werden geprüft",
     "privacy": "Schickt von diesem Rechner eine HEAD-Anfrage an jeden Link, ein GET, wenn HEAD scheitert. Einmal-Links werden übersprungen.",
-    "skippedOneTime": "Übersprungen: Einmal-Link",
+    "skippedOneTime": "Übersprungen",
     "skippedNote": "{count} Einmal-Link wurde nicht angefragt, weil eine Anfrage ihn verbrauchen kann. | {count} Einmal-Links wurden nicht angefragt, weil eine Anfrage sie verbrauchen kann.",
     "includeOneTime": "Einmal-Links auch prüfen",
     "noLinks": "Diese Nachricht hat keine Links.",
