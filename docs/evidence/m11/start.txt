@@ -1,0 +1,32 @@
+Cold start, idle RSS and binary size, macOS, 2026-11-29.
+
+  mailroom-workload start --bin <mailroom> --runs 20 [--data-dir <100k store>]
+
+From spawn until both the SMTP and HTTP port take a TCP connection, polling every 0.2 ms.
+RSS is read with ps one second later, then SIGINT.
+
+Before the pass (6afe002 as merged)
+20 starts of target/release/mailroom on an empty data dir: p50 10.31 ms, p95 13.22 ms, p99 30.27 ms, max 30.27 ms
+idle RSS one second after start: median 15.1 MiB, min 14.9 MiB, max 15.2 MiB
+20 starts of target/release/mailroom on an empty data dir: p50 10.39 ms, p95 23.25 ms, p99 46.18 ms, max 46.18 ms
+idle RSS one second after start: median 15.0 MiB, min 15.0 MiB, max 15.2 MiB
+
+Pass build
+load { { 4.80 4.22 4.99 } }
+20 starts of target/mailroom-pass on an empty data dir: p50 13.26 ms, p95 15.37 ms, p99 15.77 ms, max 15.77 ms
+idle RSS one second after start: median 14.9 MiB, min 14.8 MiB, max 15.0 MiB
+20 starts of target/mailroom-pass on an empty data dir: p50 13.83 ms, p95 15.75 ms, p99 15.83 ms, max 15.83 ms
+idle RSS one second after start: median 14.9 MiB, min 14.9 MiB, max 15.0 MiB
+20 starts of target/mailroom-pass on the given data dir: p50 10.70 ms, p95 13.07 ms, p99 13.13 ms, max 13.13 ms
+idle RSS one second after start: median 14.8 MiB, min 14.7 MiB, max 14.8 MiB
+load { { 2.90 3.80 4.78 } }
+binary 17291920 bytes
+
+Idle memory in detail (vmmap --summary, one server, empty data dir): 5.7 MiB dirty,
+of which malloc 3.5 MiB. The rest of the 15 MiB ps reports is resident pages of shared
+system libraries: the binary links Security and CoreFoundation, whose __OBJC_RO and
+__AUTH_CONST pages count as resident.
+
+Linux, in Docker on OrbStack (process spawn in a container is slower):
+  musl: 20 starts p50 37.59 ms, p95 45.00 ms, max 46.14 ms; idle RSS median 8.5 MiB
+  glibc: 20 starts p50 38.14 ms, p95 56.14 ms, max 96.28 ms; idle RSS median 12.7 MiB

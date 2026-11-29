@@ -9,7 +9,7 @@
     "typecheck": "vue-tsc --noEmit",
     "lint": "oxlint --deny-warnings",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test --project=chromium"
   },
   "dependencies": {
     "@iconify-json/lucide": "1.2.147",

@@ -1,0 +1,10 @@
+{
+    "require": {
+        "symfony/mailer": "^7.4"
+    },
+    "config": {
+        "platform": {
+            "php": "8.2.0"
+        }
+    }
+}

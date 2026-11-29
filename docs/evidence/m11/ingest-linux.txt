@@ -1,0 +1,66 @@
+Ingest on Linux, 2026-11-29: Docker 29.8.2 on OrbStack on the reference machine, arm64
+native, a VM with 10 CPUs and 4 GiB. Same commit and flags as the macOS pass build.
+Server and workload run in one container; the data dir is on the container's own disk.
+
+  musl: rust:1.100-alpine, cargo build --locked --release -p mailroom-server --bin mailroom
+        (aarch64-unknown-linux-musl, static, 17,918,560 bytes), run in alpine:3.23
+  gnu:  rust:1.100-slim, the same command (aarch64-unknown-linux-gnu, dynamic), run in
+        debian:trixie-slim, for comparison only: the release ships musl
+
+  mailroom serve --data-dir /tmp/data --smtp-bind 127.0.0.1:12525 --http-bind 127.0.0.1:18525
+  mailroom-workload send --smtp 127.0.0.1:12525 --senders 20 --count 60000 --size 50k \
+      --inboxes 4 --watch-pid <pid>
+
+No companions here: the comparison is the allocator, so all three columns are bare runs.
+`ps -M` does not exist on Linux, so there is no writer thread line.
+
+musl (static, the release build)
+================================
+Linux aarch64
+10
+mailroom 0.0.0 (6afe002)
+=== linux run 1, load before 1.22 1.43 0.75
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 186.61 s, 0 failed
+rate 322 msgs/s, 15.8 MiB/s
+per second: min 178, median 328, max 415 msgs
+acknowledgement latency: p50 52.92 ms, p95 105.43 ms, p99 254.03 ms, max 332.77 ms
+server CPU 501.00 s, 8.35 ms per message, 268% of one core
+server RSS over 920 samples: peak 24.2 MiB, last 20.9 MiB
+=== linux run 2, load before 5.43 3.25 1.58
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 186.86 s, 0 failed
+rate 321 msgs/s, 15.8 MiB/s
+per second: min 175, median 325, max 414 msgs
+acknowledgement latency: p50 52.54 ms, p95 104.40 ms, p99 270.54 ms, max 412.17 ms
+server CPU 488.00 s, 8.13 ms per message, 261% of one core
+server RSS over 921 samples: peak 24.0 MiB, last 15.8 MiB
+=== linux run 3, load before 4.42 4.16 2.28
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 186.83 s, 0 failed
+rate 321 msgs/s, 15.8 MiB/s
+per second: min 181, median 324, max 446 msgs
+acknowledgement latency: p50 52.49 ms, p95 102.82 ms, p99 271.97 ms, max 383.82 ms
+server CPU 489.00 s, 8.15 ms per message, 262% of one core
+server RSS over 921 samples: peak 22.8 MiB, last 16.8 MiB
+20 starts of /bin/mailroom on an empty data dir: p50 37.59 ms, p95 45.00 ms, p99 46.14 ms, max 46.14 ms
+idle RSS one second after start: median 8.5 MiB, min 8.5 MiB, max 8.6 MiB
+
+glibc
+=====
+Linux aarch64
+10
+mailroom 0.0.0 (6afe002)
+=== linux run 1, load before 1.70 3.38 2.76
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 84.00 s, 0 failed
+rate 714 msgs/s, 35.1 MiB/s
+per second: min 367, median 720, max 1036 msgs
+acknowledgement latency: p50 17.91 ms, p95 57.82 ms, p99 208.01 ms, max 284.18 ms
+server CPU 115.00 s, 1.92 ms per message, 137% of one core
+server RSS over 413 samples: peak 45.6 MiB, last 44.8 MiB
+=== linux run 2, load before 1.84 3.10 2.72
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 85.11 s, 0 failed
+rate 705 msgs/s, 34.6 MiB/s
+per second: min 365, median 692, max 977 msgs
+acknowledgement latency: p50 18.35 ms, p95 58.56 ms, p99 210.18 ms, max 296.14 ms
+server CPU 117.00 s, 1.95 ms per message, 137% of one core
+server RSS over 419 samples: peak 43.7 MiB, last 42.9 MiB
+20 starts of /bin/mailroom on an empty data dir: p50 38.14 ms, p95 56.14 ms, p99 96.28 ms, max 96.28 ms
+idle RSS one second after start: median 12.7 MiB, min 12.7 MiB, max 12.8 MiB

@@ -1,0 +1,33 @@
+The writer thread (the first sqlx-sqlite-worker) during sustained ingest, before the pass.
+macOS `sample <pid> 10` on a release build of 6afe002 with symbols (strip off, line tables),
+20 senders, 30,000 messages. Percentages are of the thread's samples; "self" is time in the
+function itself, "inclusive" with what it calls. Samples where the thread was idle count too.
+
+With companions (UI on SSE, two MCP sessions, ten waits): 2,489 samples
+  inclusive  28.2%  __psynch_mutexwait   (self 28.2%, plus 6.1% __psynch_mutexdrop)
+             26.5%  sqlite3Malloc         nearly all of it waiting on SQLite's memory mutex
+             27.3%  fts5IndexMerge        merging search index segments
+             21.9%  fts5UpdateMethod      tokenizing and inserting into the search index
+              7.5%  sqlite3PagerCommitPhaseOne   writing the log
+              5.3%  sqlite3WalCheckpoint
+  Callers of the mutex waits on this thread: sqlite3Malloc 340, sqlite3Fts5HashClear (free)
+  72, balance 22, pcache1TruncateUnsafe 20. On the read connections the same wait comes from
+  sqlite3Malloc under fts5DataRead and the statement parser.
+
+Bare (only the senders): 3,982 samples
+  inclusive  34.6%  fts5IndexMerge
+             13.1%  sqlite3PagerCommitPhaseOne
+              9.9%  fts5UpdateMethod
+              9.7%  sqlite3WalCheckpoint
+              3.5%  sqlite3Malloc
+              0.1%  __psynch_mutexwait
+
+SQLite takes one process-wide mutex in every sqlite3Malloc and sqlite3_free while memory
+statistics are on (SQLITE_DEFAULT_MEMSTATUS=1, the bundled build's default). With the read
+connections busy serving the waits and MCP calls, the writer queued behind them. The pass
+builds SQLite with SQLITE_DEFAULT_MEMSTATUS=0; Mailroom reads no memory statistics.
+
+What the writer stores per message today against milestone 02, from a 4,000 message store
+of the mixed workload (sqlite3 dbstat): raw 64.0 MiB, search_data 35.1 MiB,
+message_extract 19.9 MiB (links JSON 4,348 bytes and codes 2 bytes per message on average),
+message_text 2.3 MiB. message_extract did not exist at milestone 02.

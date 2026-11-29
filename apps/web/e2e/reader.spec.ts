@@ -34,10 +34,12 @@ async function find(request: APIRequestContext, q: string): Promise<MessageSumma
 /**
  * Console errors of the app itself. The sandboxed mail frame logs what its policy blocks,
  * including the journeys' own init scripts, which Playwright injects into every frame.
+ * WebKit gives those messages no frame URL, but only mail is served with a policy.
  */
 function appErrors(page: Page): string[] {
   const errors: string[] = []
-  const fromMail = (text: string, url: string) => url.includes('/html') || /\/html'/.test(text)
+  const fromMail = (text: string, url: string) =>
+    url.includes('/html') || /\/html'/.test(text) || /^Refused to .* Content Security Policy/.test(text)
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (message) => {
     if (message.type() === 'error' && !fromMail(message.text(), message.location().url)) errors.push(message.text())
@@ -358,7 +360,9 @@ test('every action works from the keyboard', async ({ page }) => {
   }
   await page.keyboard.press('Escape')
 
-  await page.keyboard.press('Control+k')
+  // The app binds Cmd under a Mac user agent, as the WebKit project sends, and Ctrl elsewhere.
+  const mod = (await page.evaluate(() => /mac/i.test(navigator.userAgent))) ? 'Meta' : 'Control'
+  await page.keyboard.press(`${mod}+k`)
   await page.keyboard.type('Delete inbox')
   await page.keyboard.press('Enter')
   const confirm = page.getByRole('dialog', { name: `Delete the inbox ${inbox}?` })
@@ -370,8 +374,13 @@ test('every action works from the keyboard', async ({ page }) => {
   await expect(page.locator(`[data-inbox="${inbox}"]`)).toHaveCount(0)
 })
 
-test('links and codes show in their tab, and c and l copy the primary ones', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+test('links and codes show in their tab, and c and l copy the primary ones', async ({ page, context, browserName }) => {
+  // Playwright grants clipboard access in Chromium only, so other engines skip the read back.
+  const readable = browserName === 'chromium'
+  if (readable) await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  const copied = async (text: string) => {
+    if (readable) await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(text)
+  }
   const inbox = `extract-${run}`
   const mail =
     `X-Inbox: ${inbox}\nFrom: app@e2e.test\nTo: bob@e2e.test\nSubject: Reset your password\n\n` +
@@ -384,9 +393,9 @@ test('links and codes show in their tab, and c and l copy the primary ones', asy
   await expect(page.locator('[data-demo="copy-code"]')).toContainText('482913')
   await expect(page.locator('[data-demo="copy-link"]')).toContainText('Reset link')
   await page.keyboard.press('c')
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('482913')
+  await copied('482913')
   await page.keyboard.press('l')
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('https://shop.test/password/reset/7f3a9c2e1b5d4f60')
+  await copied('https://shop.test/password/reset/7f3a9c2e1b5d4f60')
 
   await page.keyboard.press('6')
   const tab = page.locator('[data-demo="links-and-codes"]')
@@ -398,7 +407,7 @@ test('links and codes show in their tab, and c and l copy the primary ones', asy
   await expect(links.nth(1)).toContainText('Other')
   await expect(links.nth(1).locator('[data-demo="primary-marker"]')).toHaveCount(0)
   await links.nth(1).getByRole('button', { name: 'Copy link https://shop.test/' }).click()
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('https://shop.test/')
+  await copied('https://shop.test/')
 })
 
 test('mark all read and delete all clear an inbox from its menu', async ({ page }) => {
