@@ -6,15 +6,16 @@ Updated 2026-11-29. Read by agents at the start of a thread; rewrite it before h
 
 - `main`: milestones 01 to 10, the shell polish, the wave 4 decisions and the wave 4 follow-ups (merged on Mike's go, 2026-11-29).
 - `integration/w5` in worktree `.claude/worktrees/w5-int`: milestone 11 so far. The user guide (`docs/guide/`, with a test that fails when a flag or `MAILROOM_*` variable is undocumented) and the security pass (`docs/evidence/m11/security.md`, five fixes: HTTP-to-SMTP injection, a cap of ten wrong SMTP logins, an exact 4,096 byte line limit, a 30 s release timeout, a strict Host parse).
-- `task/w5-security-decisions` in `.claude/worktrees/m11-sec2`: a Sonnet agent applies Mike's six security decisions (below).
+- The six security decisions are merged into `integration/w5` (197 Rust tests, 54 e2e journeys).
+- `task/w5-gate` in `.claude/worktrees/m11-gate`: an Opus agent (high effort) measures the targets and runs the journeys on macOS and Linux, alone on the machine. Don't build anything else while it runs.
 
 ## Uncommitted work
 
-Only in the security decisions worktree, owned by its agent.
+Only in the gate worktree, owned by its agent.
 
 ## Running
 
-- The security decisions agent.
+- The gate agent. It needs the machine to itself.
 
 ## Waiting on Mike
 
@@ -41,7 +42,7 @@ Only in the security decisions worktree, owned by its agent.
 
 ## Next
 
-1. Merge the security decisions into `integration/w5`, then run the gate measurements and journeys alone (Opus): the targets on this M1 Pro with a release build and the workload, UI on SSE, two MCP sessions and ten waits; the journeys on macOS and Linux (Docker), WebKit for list and reader, a Firefox smoke run, a Linux ingest run for musl. Ingest under 1,000 msg/s gets one optimization pass, then the numbers go to Mike.
+1. The gate measurements and journeys, running now: the targets on this M1 Pro with a release build and the workload, UI on SSE, two MCP sessions and ten waits; the journeys on macOS and Linux (Docker), WebKit for list and reader, a Firefox smoke run, a Linux ingest run for musl. Ingest under 1,000 msg/s gets one optimization pass, then the numbers go to Mike.
 2. README dark screenshots and the demo GIF, then the gate report `docs/evidence/m11-release-gate.md`.
 3. Mike decides on the first public release, the GitHub remote and the tap.
 4. Security follow-ups: `cargo deny` in CI with a `deny.toml`, accept a lowercase `bearer` scheme, answer two Host headers with 400.
