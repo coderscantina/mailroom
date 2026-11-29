@@ -59,7 +59,6 @@
     "copyCode": "Copy code {code}",
     "copyLink": "Copy link",
     "openLink": "Open link in a new tab",
-    "linkKind": "{kind} link",
     "checksPass": "Checks pass",
     "checkFailed": "HTML {score}",
     "checkFailedBroken": "HTML {score}, {broken} broken",
@@ -102,6 +101,31 @@
     "code": "Code",
     "link": "Link",
     "checkFailed": "Check failed"
+  },
+  "extract": {
+    "code": "Code",
+    "primary": "Primary",
+    "confidence": {
+      "high": "High confidence",
+      "low": "Low confidence"
+    },
+    "kinds": {
+      "verify": "Verify",
+      "reset": "Reset",
+      "magic": "Sign-in",
+      "unsubscribe": "Unsubscribe",
+      "other": "Other"
+    },
+    "copyCode": "Copy code {code}",
+    "copyLink": "Copy link {url}",
+    "openLink": "Open link in a new tab",
+    "linkKinds": {
+      "verify": "Verify link",
+      "reset": "Reset link",
+      "magic": "Sign-in link",
+      "unsubscribe": "Unsubscribe link",
+      "other": "Link"
+    }
   },
   "auth": {
     "title": "Enter the access token",
@@ -166,6 +190,8 @@
     "clearSelection": "Clear the picked messages",
     "delete": "Delete the message, or the picked ones",
     "toggleRead": "Mark read or unread",
-    "tab": "Show the {tab} tab"
+    "tab": "Show the {tab} tab",
+    "copyCode": "Copy the primary code",
+    "copyLink": "Copy the primary link"
   }
 }

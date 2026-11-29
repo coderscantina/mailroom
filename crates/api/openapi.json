@@ -1784,7 +1784,9 @@
               "headers",
               "parts",
               "attachments",
-              "envelope"
+              "envelope",
+              "links",
+              "codes"
             ],
             "properties": {
               "attachments": {
@@ -1800,6 +1802,13 @@
                   "null"
                 ],
                 "description": "The SMTP client's address. Null for mail ingested without SMTP."
+              },
+              "codes": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Code"
+                },
+                "description": "Extracted codes, primary first."
               },
               "envelope": {
                 "$ref": "#/components/schemas/Envelope"
@@ -1823,6 +1832,13 @@
                   "null"
                 ],
                 "description": "The HTML body as sent, decoded. The reader shows `/html`, never this."
+              },
+              "links": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Link"
+                },
+                "description": "Extracted links in document order."
               },
               "parse_error": {
                 "type": [

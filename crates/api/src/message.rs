@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 use utoipa::ToSchema;
 
+use crate::extract::{Code, Link};
 use crate::{Id, InboxName, MessageSummary};
 
 /// `GET /api/messages/{id}`: the summary plus the bodies, the headers, the parts tree and
@@ -27,6 +28,10 @@ pub struct MessageDetail {
     /// The SMTP client's address. Null for mail ingested without SMTP.
     pub client_addr: Option<String>,
     pub helo: Option<String>,
+    /// Extracted links in document order.
+    pub links: Vec<Link>,
+    /// Extracted codes, primary first.
+    pub codes: Vec<Code>,
     /// The code of the first MIME defect, such as `invalid_base64`.
     pub parse_error: Option<String>,
 }
@@ -153,6 +158,8 @@ mod tests {
             "smtp_username": null,
             "client_addr": null,
             "helo": null,
+            "links": [],
+            "codes": [],
             "parse_error": null
         });
         let detail: MessageDetail = serde_json::from_value(example.clone()).unwrap();

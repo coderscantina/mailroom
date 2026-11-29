@@ -1,22 +1,41 @@
 <script setup lang="ts">
 // Ported from prototypes/inbox/src/mail/FactsChips.vue, the settled reader header rule in
 // docs/design.md: one row of filled copy controls under From and To. Each copies what it
-// shows; the checks close the row as quiet text.
+// shows; the checks close the row as quiet text. `c` and `l` copy the code and the link.
 import Icon from '~/components/Icon.vue'
 import { linkLabel, type ReaderFacts } from '~/components/mail/facts'
 import { useCopy } from '~/components/mail/useCopy'
+import { useShortcut } from '~/composables/useShortcuts'
 import { useI18n } from '~/plugins/i18n'
 
-defineProps<{ facts: ReaderFacts }>()
+const props = defineProps<{ facts: ReaderFacts }>()
 
 const { t } = useI18n()
 const { copied, copy } = useCopy()
+
+useShortcut({
+  keys: 'c',
+  description: () => t('shortcuts.copyCode'),
+  enabled: () => props.facts.code !== null,
+  handler: () => {
+    if (props.facts.code) void copy('code', props.facts.code)
+  },
+})
+useShortcut({
+  keys: 'l',
+  description: () => t('shortcuts.copyLink'),
+  enabled: () => props.facts.link !== null,
+  handler: () => {
+    if (props.facts.link) void copy('link', props.facts.link.url)
+  },
+})
 </script>
 
 <template>
   <div class="flex flex-wrap items-center gap-2">
     <button
       v-if="facts.code"
+      data-demo="copy-code"
       type="button"
       class="flex h-8 cursor-pointer items-center gap-2 rounded-control bg-fill px-2.5 transition-colors duration-100 hover:bg-fill-strong"
       :aria-label="t('reader.copyCode', { code: facts.code })"
@@ -34,16 +53,17 @@ const { copied, copy } = useCopy()
 
     <div
       v-if="facts.link"
+      data-demo="copy-link"
       class="flex h-8 max-w-full min-w-0 items-center rounded-control bg-fill max-sm:order-last max-sm:basis-full"
     >
       <button
         type="button"
         class="flex h-full min-w-0 cursor-pointer items-center gap-2 rounded-l-control pr-2 pl-2.5 transition-colors duration-100 hover:bg-fill-strong max-sm:flex-1"
-        :aria-label="t('reader.copyLink')"
         :title="facts.link.url"
         @click="copy('link', facts.link.url)"
       >
-        <span class="shrink-0 text-muted first-letter:uppercase">{{ t('reader.linkKind', { kind: facts.link.kind }) }}</span>
+        <span class="sr-only">{{ t('reader.copyLink') }}</span>
+        <span class="shrink-0 text-muted">{{ t(`extract.linkKinds.${facts.link.kind}`) }}</span>
         <span class="min-w-0 truncate text-left text-foreground max-sm:flex-1">{{ linkLabel(facts.link.url) }}</span>
         <Icon
           :name="copied === 'link' ? 'lucide:check' : 'lucide:copy'"

@@ -5,6 +5,7 @@ use mailroom_api::{Attachment, Disposition, Envelope, Header, Id, InboxName, Mes
 use mailroom_mail::Mail;
 use sqlx::{AssertSqlSafe, Row as _};
 
+use crate::extract::from_json;
 use crate::query::{SUMMARY_COLUMNS, id, summary};
 use crate::{Result, Store, StoreError};
 
@@ -44,8 +45,9 @@ impl Store {
     pub async fn detail(&self, message: Id) -> Result<Option<MessageDetail>> {
         let sql = format!(
             "SELECT {SUMMARY_COLUMNS}, t.mail_from, t.rcpt_to, t.smtp_username, t.client_addr, \
-             t.helo, t.parse_error FROM messages m JOIN message_text t ON t.message = m.rowid \
-             WHERE m.id = ?"
+             t.helo, t.parse_error, e.links, e.codes FROM messages m \
+             JOIN message_text t ON t.message = m.rowid \
+             LEFT JOIN message_extract e ON e.message = m.rowid WHERE m.id = ?"
         );
         let row = sqlx::query(AssertSqlSafe(sql))
             .bind(&message.as_ulid().to_bytes()[..])
@@ -66,6 +68,10 @@ impl Store {
             row.try_get("helo")?,
             row.try_get("parse_error")?,
         );
+        let links: Option<&str> = row.try_get("links")?;
+        let codes: Option<&str> = row.try_get("codes")?;
+        let links = links.map(from_json).transpose()?.unwrap_or_default();
+        let codes = codes.map(from_json).transpose()?.unwrap_or_default();
         let Some(raw) = self.raw(message).await? else {
             return Ok(None);
         };
@@ -100,6 +106,8 @@ impl Store {
             smtp_username,
             client_addr,
             helo,
+            links,
+            codes,
             parse_error,
         }))
     }

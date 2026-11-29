@@ -1,12 +1,14 @@
+import type { LinkKind } from '~/generated'
+
 /**
- * What a message's reader header shows under From and To. Each part is null until its
- * milestone fills it from the message detail: the code and link with 05, the check with 09.
+ * What a message's reader header shows under From and To, from the message detail. The
+ * check stays null until milestone 09 fills it.
  */
 export interface ReaderFacts {
   /** The primary code, null without one. */
   code: string | null
   /** The primary link, null without one. */
-  link: { url: string; kind: string } | null
+  link: { url: string; kind: LinkKind } | null
   /** The checks, null before they ran. `failed` false shows "Checks pass". */
   check: { failed: boolean; score: number; broken: number } | null
 }

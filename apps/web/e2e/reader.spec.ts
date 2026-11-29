@@ -277,6 +277,37 @@ test('every action works from the keyboard', async ({ page }) => {
   await expect(page.locator(`[data-inbox="${inbox}"]`)).toHaveCount(0)
 })
 
+test('links and codes show in their tab, and c and l copy the primary ones', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  const inbox = `extract-${run}`
+  const mail =
+    `X-Inbox: ${inbox}\nFrom: app@e2e.test\nTo: bob@e2e.test\nSubject: Reset your password\n\n` +
+    'Your code is 482913.\n\nReset it here: https://shop.test/password/reset/7f3a9c2e1b5d4f60\n\nHome: https://shop.test/'
+  expect(await sendMail(mail)).toMatch(/^250/)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(`/inboxes/${inbox}`)
+  await rows(page).first().click()
+
+  await expect(page.locator('[data-demo="copy-code"]')).toContainText('482913')
+  await expect(page.locator('[data-demo="copy-link"]')).toContainText('Reset link')
+  await page.keyboard.press('c')
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('482913')
+  await page.keyboard.press('l')
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('https://shop.test/password/reset/7f3a9c2e1b5d4f60')
+
+  await page.keyboard.press('6')
+  const tab = page.locator('[data-demo="links-and-codes"]')
+  await expect(tab.locator('[data-demo="extracted-code"]')).toHaveCount(1)
+  const links = tab.locator('[data-demo="extracted-link"]')
+  await expect(links).toHaveCount(2)
+  await expect(links.first()).toContainText('Reset')
+  await expect(links.first().locator('[data-demo="primary-marker"]')).toBeVisible()
+  await expect(links.nth(1)).toContainText('Other')
+  await expect(links.nth(1).locator('[data-demo="primary-marker"]')).toHaveCount(0)
+  await links.nth(1).getByRole('button', { name: 'Copy link https://shop.test/' }).click()
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('https://shop.test/')
+})
+
 test('mark all read and delete all clear an inbox from its menu', async ({ page }) => {
   const inbox = `menu-${run}`
   for (const subject of ['A', 'B']) expect(await sendMail(plainMail(inbox, subject))).toMatch(/^250/)

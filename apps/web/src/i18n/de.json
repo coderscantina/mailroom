@@ -59,7 +59,6 @@
     "copyCode": "Code {code} kopieren",
     "copyLink": "Link kopieren",
     "openLink": "Link in neuem Tab öffnen",
-    "linkKind": "{kind}-Link",
     "checksPass": "Prüfungen bestanden",
     "checkFailed": "HTML {score}",
     "checkFailedBroken": "HTML {score}, {broken} defekt",
@@ -102,6 +101,31 @@
     "code": "Code",
     "link": "Link",
     "checkFailed": "Prüfung fehlgeschlagen"
+  },
+  "extract": {
+    "code": "Code",
+    "primary": "Primär",
+    "confidence": {
+      "high": "Sicher erkannt",
+      "low": "Unsicher erkannt"
+    },
+    "kinds": {
+      "verify": "Bestätigen",
+      "reset": "Zurücksetzen",
+      "magic": "Anmelden",
+      "unsubscribe": "Abmelden",
+      "other": "Sonstige"
+    },
+    "copyCode": "Code {code} kopieren",
+    "copyLink": "Link {url} kopieren",
+    "openLink": "Link in neuem Tab öffnen",
+    "linkKinds": {
+      "verify": "Bestätigungslink",
+      "reset": "Link zum Zurücksetzen",
+      "magic": "Anmeldelink",
+      "unsubscribe": "Abmeldelink",
+      "other": "Link"
+    }
   },
   "auth": {
     "title": "Zugangstoken eingeben",
@@ -166,6 +190,8 @@
     "clearSelection": "Auswahl aufheben",
     "delete": "Nachricht oder Auswahl löschen",
     "toggleRead": "Als gelesen oder ungelesen markieren",
-    "tab": "Reiter {tab} zeigen"
+    "tab": "Reiter {tab} zeigen",
+    "copyCode": "Hauptcode kopieren",
+    "copyLink": "Hauptlink kopieren"
   }
 }

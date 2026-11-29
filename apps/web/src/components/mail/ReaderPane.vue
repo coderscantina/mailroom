@@ -5,6 +5,7 @@ import { messageUrl } from '~/api/client'
 import Icon from '~/components/Icon.vue'
 import ReaderHeader from '~/components/mail/ReaderHeader.vue'
 import ReaderTabs from '~/components/mail/ReaderTabs.vue'
+import { primaryFacts } from '~/components/mail/extracted'
 import type { ReaderFacts } from '~/components/mail/facts'
 import { Button } from '~/components/ui/button'
 import { EmptyState } from '~/components/ui/empty-state'
@@ -21,8 +22,11 @@ const { t } = useI18n()
 const now = useNow()
 const detail = useMessage(() => props.message)
 
-/** Filled by milestone 05 (code, link) and 09 (check) from the message detail. */
-const facts: ReaderFacts = { code: null, link: null, check: null }
+/** The check is filled by milestone 09. */
+const facts = computed<ReaderFacts>(() => {
+  const message = detail.data.value
+  return { ...primaryFacts(message?.links ?? [], message?.codes ?? []), check: null }
+})
 
 // Reading never changes the flag on the server; the reader marks a message read when it
 // opens. Only once per opening, so `u` can mark the open message unread again.

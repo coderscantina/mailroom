@@ -224,6 +224,6 @@ impl WindowBind {
     }
 }
 
-fn from_json<T: serde::de::DeserializeOwned>(json: &str) -> Result<T> {
+pub(crate) fn from_json<T: serde::de::DeserializeOwned>(json: &str) -> Result<T> {
     serde_json::from_str(json).map_err(StoreError::database)
 }
