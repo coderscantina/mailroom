@@ -26,6 +26,18 @@ pub fn normalize_tag(raw: &str) -> Option<String> {
     (!name.is_empty()).then_some(name)
 }
 
+/// Tag names as a user or a rule gives them, normalized, without empty names and duplicates,
+/// in their first order.
+pub fn normalize_tags<S: AsRef<str>>(raw: &[S]) -> Vec<String> {
+    let mut tags: Vec<String> = Vec::new();
+    for tag in raw.iter().filter_map(|tag| normalize_tag(tag.as_ref())) {
+        if !tags.contains(&tag) {
+            tags.push(tag);
+        }
+    }
+    tags
+}
+
 /// The tags in a recipient's plus-address: each `+` segment of the local part after the first
 /// `+`, so `qa+smoke+eu@x` gives `smoke` and `eu`.
 pub(crate) fn plus_tags(address: &str) -> impl Iterator<Item = String> {
@@ -61,6 +73,7 @@ mod tests {
         assert_eq!(normalize_tag("._-v1.2_rc").as_deref(), Some("v1.2_rc"));
         assert_eq!(normalize_tag(&"x".repeat(70)).map(|t| t.len()), Some(64));
         assert_eq!(normalize_tag(" - "), None);
+        assert_eq!(normalize_tags(&["A b", "a-b", "", "c"]), ["a-b", "c"]);
     }
 
     #[test]

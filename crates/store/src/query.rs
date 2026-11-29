@@ -8,7 +8,10 @@
 use std::collections::HashMap;
 
 use jiff::tz::TimeZone;
-use mailroom_api::{Address, Id, InboxName, InboxSummary, MessageSummary, Page, Timestamp};
+use mailroom_api::{
+    Address, ChaosSettings, Id, Inbox, InboxName, InboxSettings, InboxSummary, MessageSummary,
+    Page, Timestamp,
+};
 use mailroom_mail::search::{Expr, Has, Query, Term, TextField};
 use serde::{Deserialize, Serialize};
 use sqlx::sqlite::{SqliteArguments, SqliteConnection, SqlitePool, SqliteRow};
@@ -468,25 +471,60 @@ fn selected(row: &SqliteRow) -> Result<Selected> {
 }
 
 pub(crate) async fn inboxes(pool: &SqlitePool) -> Result<Vec<InboxSummary>> {
-    let rows =
-        sqlx::query("SELECT name, total, unread, latest_at, created_at FROM inboxes ORDER BY name")
-            .fetch_all(pool)
-            .await?;
-    rows.iter()
-        .map(|row| {
-            Ok(InboxSummary {
-                name: inbox_name(row.try_get("name")?)?,
-                total: row.try_get("total")?,
-                unread: row.try_get("unread")?,
-                latest_at: row
-                    .try_get::<Option<i64>, _>("latest_at")?
-                    .map(Timestamp::from_millis),
-                // Chaos settings come with milestone 07.
-                chaos: false,
-                created_at: Timestamp::from_millis(row.try_get("created_at")?),
-            })
-        })
-        .collect()
+    let rows = sqlx::query(AssertSqlSafe(format!(
+        "SELECT {INBOX_COLUMNS} FROM inboxes ORDER BY name"
+    )))
+    .fetch_all(pool)
+    .await?;
+    rows.iter().map(|row| Ok(inbox(row)?.summary)).collect()
+}
+
+/// The columns [`inbox`] reads.
+const INBOX_COLUMNS: &str = "name, total, unread, latest_at, created_at, max_messages, \
+    max_age_hours, plus_address_tags, chaos";
+
+/// One inbox with its settings, or `None` when it does not exist.
+pub(crate) async fn inbox_by_name(
+    conn: impl sqlx::SqliteExecutor<'_>,
+    name: &InboxName,
+) -> Result<Option<Inbox>> {
+    let row = sqlx::query(AssertSqlSafe(format!(
+        "SELECT {INBOX_COLUMNS} FROM inboxes WHERE name = ?"
+    )))
+    .bind(name.as_str())
+    .fetch_optional(conn)
+    .await?;
+    row.as_ref().map(inbox).transpose()
+}
+
+fn inbox(row: &SqliteRow) -> Result<Inbox> {
+    let chaos = chaos(row.try_get("chaos")?)?;
+    Ok(Inbox {
+        summary: InboxSummary {
+            name: inbox_name(row.try_get("name")?)?,
+            total: row.try_get("total")?,
+            unread: row.try_get("unread")?,
+            latest_at: row
+                .try_get::<Option<i64>, _>("latest_at")?
+                .map(Timestamp::from_millis),
+            chaos: chaos.is_on(),
+            created_at: Timestamp::from_millis(row.try_get("created_at")?),
+        },
+        settings: InboxSettings {
+            max_messages: row.try_get("max_messages")?,
+            max_age_hours: row.try_get("max_age_hours")?,
+            plus_address_tags: row.try_get("plus_address_tags")?,
+            chaos,
+        },
+    })
+}
+
+/// The `chaos` column of an inbox: JSON, or NULL for every trigger off.
+pub(crate) fn chaos(column: Option<&str>) -> Result<ChaosSettings> {
+    match column {
+        Some(json) => serde_json::from_str(json).map_err(StoreError::database),
+        None => Ok(ChaosSettings::default()),
+    }
 }
 
 /// The raw bytes of a message, or `None` when it does not exist.
@@ -545,6 +583,6 @@ pub(crate) fn id(bytes: &[u8]) -> Result<Id> {
     Ok(Id::from_ulid(ulid::Ulid::from_bytes(bytes)))
 }
 
-fn inbox_name(name: &str) -> Result<InboxName> {
+pub(crate) fn inbox_name(name: &str) -> Result<InboxName> {
     InboxName::normalize(name).ok_or_else(|| StoreError::database("an inbox has no name"))
 }

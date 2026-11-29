@@ -7,7 +7,10 @@ use std::path::PathBuf;
 
 use anyhow::Context as _;
 use clap::parser::ValueSource;
-use clap::{ArgMatches, Args, CommandFactory as _, FromArgMatches as _, Parser, Subcommand};
+use clap::{
+    ArgMatches, Args, CommandFactory as _, FromArgMatches as _, Parser, Subcommand, ValueEnum,
+};
+use mailroom_api::TlsMode;
 use serde::Deserialize;
 
 #[derive(Debug, Parser)]
@@ -21,10 +24,26 @@ pub struct Cli {
     pub command: Command,
 }
 
+// Parsed once per process, so the size of `Serve` costs nothing worth a box.
+#[allow(clippy::large_enum_variant)]
 #[derive(Debug, Subcommand)]
 pub enum Command {
     /// Runs the SMTP listener, the HTTP server and the UI.
     Serve(ServeArgs),
+    /// Relays MCP between stdio and a running server, for agents that start a process.
+    Mcp(crate::cli::McpArgs),
+    /// Reads a message from stdin and submits it, like sendmail. Also runs when the binary is
+    /// called `sendmail`. Takes `-t`, `-i`, `-f <sender>`, `--inbox <name>` and recipients.
+    #[command(disable_help_flag = true)]
+    Sendmail(crate::cli::SendmailArgs),
+    /// Waits for mail in an inbox and prints it, or just its code or link.
+    Wait(crate::cli::WaitArgs),
+    /// Lists messages, newest first.
+    List(crate::cli::ListArgs),
+    /// Stores .eml files, folders of them and mbox files, through the server or offline.
+    Ingest(crate::cli::IngestArgs),
+    /// Writes an inbox as mbox or as a folder of .eml files, through the server or offline.
+    Export(crate::cli::ExportArgs),
 }
 
 impl Cli {
@@ -36,8 +55,9 @@ impl Cli {
 
     fn from_matches(matches: &ArgMatches) -> anyhow::Result<Self> {
         let mut cli = Self::from_arg_matches(matches)?;
-        let Command::Serve(args) = &mut cli.command;
-        if let Some(("serve", matches)) = matches.subcommand() {
+        if let (Command::Serve(args), Some(("serve", matches))) =
+            (&mut cli.command, matches.subcommand())
+        {
             args.apply_config_file(matches)?;
         }
         Ok(cli)
@@ -82,6 +102,92 @@ pub struct ServeArgs {
     /// File with the access token. Required to bind to a non-loopback address.
     #[arg(long, env = "MAILROOM_TOKEN_FILE")]
     pub token_file: Option<PathBuf>,
+
+    /// File with the SMTP logins, one `username:hash` or `username:hash:inbox` per line. The
+    /// hash comes from `htpasswd -nB`, or is `{PLAIN}password` for CRAM-MD5. With it, mail
+    /// needs a login.
+    #[arg(long, env = "MAILROOM_SMTP_AUTH_FILE")]
+    pub smtp_auth_file: Option<PathBuf>,
+
+    /// Lets AUTH PLAIN and LOGIN send auth file passwords over a connection without TLS.
+    #[arg(long, env = "MAILROOM_SMTP_AUTH_ALLOW_INSECURE")]
+    pub smtp_auth_allow_insecure: bool,
+
+    /// TLS on the SMTP listener: `starttls` offers the upgrade, `implicit` starts every
+    /// connection with the handshake.
+    #[arg(long, env = "MAILROOM_SMTP_TLS", value_enum, default_value_t)]
+    pub smtp_tls: SmtpTls,
+
+    /// PEM certificate chain for SMTP TLS, with `--smtp-tls-key`. Without the two, a
+    /// self-signed certificate is made in the data dir on first use.
+    #[arg(long, env = "MAILROOM_SMTP_TLS_CERT")]
+    pub smtp_tls_cert: Option<PathBuf>,
+
+    /// PEM private key for `--smtp-tls-cert`.
+    #[arg(long, env = "MAILROOM_SMTP_TLS_KEY")]
+    pub smtp_tls_key: Option<PathBuf>,
+    /// The release relay, from the `[relay]` table of `config.toml` only.
+    #[arg(skip)]
+    pub relay: Option<RelayConfig>,
+}
+
+/// `[relay]` in `config.toml`: where a release sends mail. The password is never part of it:
+/// it comes from `password_file` or `MAILROOM_RELAY_PASSWORD`.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RelayConfig {
+    pub host: String,
+    /// Defaults to 25 without TLS, 587 for STARTTLS and 465 for implicit TLS.
+    pub port: Option<u16>,
+    /// `none`, `starttls` (the default) or `implicit`.
+    #[serde(default = "starttls")]
+    pub tls: TlsMode,
+    /// `plain` (the default) or `login`. Only used with a username.
+    #[serde(default)]
+    pub auth: RelayAuth,
+    pub username: Option<String>,
+    /// File holding the password. Without it, `MAILROOM_RELAY_PASSWORD` is used.
+    pub password_file: Option<PathBuf>,
+    /// Recipient patterns a release has to pass, `*` for any run of characters, such as
+    /// `*@example.test`. Empty blocks every release; `["*"]` lets every recipient through.
+    #[serde(default)]
+    pub allowed_recipients: Vec<String>,
+    /// The `From` a release sends when the request names none.
+    pub from: Option<String>,
+    /// The subject prefix a release adds when the request names none.
+    pub subject_prefix: Option<String>,
+}
+
+impl RelayConfig {
+    pub fn port(&self) -> u16 {
+        self.port.unwrap_or(match self.tls {
+            TlsMode::None => 25,
+            TlsMode::Starttls => 587,
+            TlsMode::Implicit => 465,
+        })
+    }
+}
+
+fn starttls() -> TlsMode {
+    TlsMode::Starttls
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RelayAuth {
+    #[default]
+    Plain,
+    Login,
+}
+
+/// `--smtp-tls`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, ValueEnum, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SmtpTls {
+    #[default]
+    None,
+    Starttls,
+    Implicit,
 }
 
 impl ServeArgs {
@@ -136,10 +242,32 @@ impl ServeArgs {
             file.token_file.map(Some),
             unset("token_file"),
         );
+        self.relay = file.relay;
         fill(
             &mut self.max_recipients,
             file.max_recipients,
             unset("max_recipients"),
+        );
+        fill(
+            &mut self.smtp_auth_file,
+            file.smtp_auth_file.map(Some),
+            unset("smtp_auth_file"),
+        );
+        fill(
+            &mut self.smtp_auth_allow_insecure,
+            file.smtp_auth_allow_insecure,
+            unset("smtp_auth_allow_insecure"),
+        );
+        fill(&mut self.smtp_tls, file.smtp_tls, unset("smtp_tls"));
+        fill(
+            &mut self.smtp_tls_cert,
+            file.smtp_tls_cert.map(Some),
+            unset("smtp_tls_cert"),
+        );
+        fill(
+            &mut self.smtp_tls_key,
+            file.smtp_tls_key.map(Some),
+            unset("smtp_tls_key"),
         );
         let size = |size: Option<FileSize>| size.map(FileSize::bytes).transpose();
         fill(
@@ -168,6 +296,12 @@ struct FileConfig {
     max_recipients: Option<usize>,
     disk_reserve: Option<FileSize>,
     token_file: Option<PathBuf>,
+    relay: Option<RelayConfig>,
+    smtp_auth_file: Option<PathBuf>,
+    smtp_auth_allow_insecure: Option<bool>,
+    smtp_tls: Option<SmtpTls>,
+    smtp_tls_cert: Option<PathBuf>,
+    smtp_tls_key: Option<PathBuf>,
 }
 
 impl FileConfig {
@@ -254,7 +388,9 @@ mod tests {
     #[test]
     fn serve_defaults_match_the_briefing() {
         let cli = Cli::try_parse_from(["mailroom", "serve"]).unwrap();
-        let Command::Serve(args) = cli.command;
+        let Command::Serve(args) = cli.command else {
+            unreachable!("parsed serve")
+        };
         assert_eq!(args.smtp_bind.to_string(), "127.0.0.1:1025");
         assert_eq!(args.http_bind.to_string(), "127.0.0.1:8025");
         assert_eq!(args.max_message_size, 25 * 1024 * 1024);
@@ -264,8 +400,10 @@ mod tests {
 
     fn load(args: &[&str]) -> anyhow::Result<ServeArgs> {
         let matches = Cli::command().try_get_matches_from(args)?;
-        let Command::Serve(args) = Cli::from_matches(&matches)?.command;
-        Ok(args)
+        match Cli::from_matches(&matches)?.command {
+            Command::Serve(args) => Ok(args),
+            other => anyhow::bail!("not serve: {other:?}"),
+        }
     }
 
     fn config_file(text: &str) -> (tempfile::TempDir, String) {
@@ -300,6 +438,38 @@ mod tests {
     }
 
     #[test]
+    fn smtp_auth_and_tls_come_from_flags_or_the_config_file_as_paths() {
+        let (_dir, path) = config_file(
+            "smtp_auth_file = \"/etc/mailroom/smtp-users\"\nsmtp_tls = \"starttls\"\n\
+             smtp_tls_cert = \"/etc/mailroom/cert.pem\"\nsmtp_tls_key = \"/etc/mailroom/key.pem\"\n\
+             smtp_auth_allow_insecure = true\n",
+        );
+        let args = load(&[
+            "mailroom",
+            "serve",
+            "--config",
+            &path,
+            "--smtp-tls",
+            "implicit",
+        ])
+        .unwrap();
+        assert_eq!(
+            args.smtp_auth_file,
+            Some(PathBuf::from("/etc/mailroom/smtp-users"))
+        );
+        assert_eq!(args.smtp_tls, SmtpTls::Implicit);
+        assert_eq!(
+            args.smtp_tls_key,
+            Some(PathBuf::from("/etc/mailroom/key.pem"))
+        );
+        assert!(args.smtp_auth_allow_insecure);
+        // Off unless asked for.
+        let args = load(&["mailroom", "serve", "--config", "/dev/null"]).unwrap();
+        assert_eq!(args.smtp_tls, SmtpTls::None);
+        assert!(args.smtp_auth_file.is_none() && !args.smtp_auth_allow_insecure);
+    }
+
+    #[test]
     fn the_config_file_is_checked() {
         let fails = |text: &str| {
             let (_dir, path) = config_file(text);
@@ -320,6 +490,19 @@ mod tests {
         assert_eq!(
             args.token_file,
             Some(PathBuf::from("/run/secrets/mailroom"))
+        );
+        let (_dir, path) = config_file(
+            "[relay]\nhost = \"smtp.example.test\"\nusername = \"qa\"\n\
+             password_file = \"/run/secrets/relay\"\nallowed_recipients = [\"*@example.test\"]\n",
+        );
+        let relay = load(&["mailroom", "serve", "--config", &path])
+            .unwrap()
+            .relay
+            .unwrap();
+        assert_eq!((relay.port(), relay.tls), (587, TlsMode::Starttls));
+        assert_eq!(
+            relay.password_file,
+            Some(PathBuf::from("/run/secrets/relay"))
         );
         // A named file has to exist. The default one may be missing.
         assert!(load(&["mailroom", "serve", "--config", "/nonexistent/config.toml"]).is_err());

@@ -13,6 +13,14 @@ const props = defineProps<{ facts: ReaderFacts }>()
 const { t } = useI18n()
 const { copied, copy } = useCopy()
 
+const checkLabel = computed(() => {
+  const check = props.facts.check
+  if (!check || (!check.failed && !check.low)) return t('reader.checksPass')
+  const values = { score: check.score, broken: check.broken }
+  if (!check.failed) return t('reader.checkFailed', values)
+  return check.low ? t('reader.checkFailedBroken', values) : t('reader.checkBroken', values)
+})
+
 useShortcut({
   keys: 'c',
   description: () => t('shortcuts.copyCode'),
@@ -88,18 +96,17 @@ useShortcut({
 
     <span
       v-if="facts.check"
+      data-demo="check-status"
       class="ml-auto flex items-center gap-1.5 whitespace-nowrap"
       :class="facts.check.failed ? 'font-medium text-warning-background dark:text-warning-foreground' : 'text-muted'"
     >
       <Icon
+        v-if="facts.check.failed || !facts.check.low"
         :name="facts.check.failed ? 'lucide:triangle-alert' : 'lucide:check'"
         size="16"
         aria-hidden="true"
       />
-      <template v-if="facts.check.failed">
-        {{ facts.check.broken ? t('reader.checkFailedBroken', { score: facts.check.score, broken: facts.check.broken }) : t('reader.checkFailed', { score: facts.check.score }) }}
-      </template>
-      <template v-else>{{ t('reader.checksPass') }}</template>
+      {{ checkLabel }}
     </span>
   </div>
 </template>

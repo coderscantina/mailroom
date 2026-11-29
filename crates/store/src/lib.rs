@@ -29,7 +29,7 @@ use tokio::sync::{Semaphore, mpsc, oneshot};
 
 pub use crate::detail::PartContent;
 pub use crate::extract::{Match, Order, Since, Window};
-use crate::writer::{CommitJob, Job, Prepared, Writer, reindex_search};
+use crate::writer::{ChaosMap, CommitJob, Job, Prepared, Writer, reindex_search};
 pub use crate::writer::{InboxChange, Select};
 
 /// The database file in the data dir.
@@ -212,6 +212,9 @@ pub enum StoreError {
     InsufficientStorage,
     #[error("the ingest queue is full")]
     Busy,
+    /// A tag change would leave a message with more than 32 tags.
+    #[error("a message would have more than {} tags", mailroom_mail::MAX_TAGS)]
+    TooManyTags,
     #[error("storage I/O failed: {0}")]
     Io(#[from] std::io::Error),
     #[error("the database failed: {0}")]
@@ -265,6 +268,7 @@ struct Inner {
     jobs: mpsc::Sender<Job>,
     /// The byte budget of the ingest queue, in KiB.
     queue: Arc<Semaphore>,
+    chaos: ChaosMap,
 }
 
 impl Store {
@@ -321,7 +325,9 @@ impl Store {
 
         let (jobs, queue) = mpsc::channel(QUEUE_JOBS);
         let budget = Semaphore::new(tuning.queue_bytes.div_ceil(1024).max(1));
-        tokio::spawn(Writer::new(writer, tuning.clone()).await?.run(queue));
+        let writer = Writer::new(writer, tuning.clone()).await?;
+        let chaos = writer.chaos();
+        tokio::spawn(writer.run(queue));
         Ok(Self {
             inner: Arc::new(Inner {
                 data_dir,
@@ -329,6 +335,7 @@ impl Store {
                 read,
                 jobs,
                 queue: Arc::new(budget),
+                chaos,
             }),
         })
     }

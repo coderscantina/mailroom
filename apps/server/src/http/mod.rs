@@ -1,12 +1,15 @@
-//! The HTTP server: the `/api` resources, SSE, `/healthz` and the web app, behind the access
-//! guard. Routes and their OpenAPI entries are declared together with utoipa-axum.
+//! The HTTP server: the `/api` resources, SSE, MCP at `/mcp`, `/healthz` and the web app,
+//! behind the access guard. Routes and their OpenAPI entries are declared together with utoipa-axum.
 
 mod access;
 mod api;
+mod checks;
 mod error;
 mod events;
 mod extract;
+mod inboxes;
 mod messages;
+mod tagging;
 mod web;
 
 use std::net::SocketAddr;
@@ -74,13 +77,22 @@ fn api_routes() -> OpenApiRouter<Ctx> {
         .routes(routes!(messages::raw))
         .routes(routes!(messages::html))
         .routes(routes!(messages::part))
-        .routes(routes!(messages::delete_inbox))
+        .routes(routes!(
+            inboxes::get,
+            inboxes::patch,
+            messages::delete_inbox
+        ))
+        .routes(routes!(tagging::tags))
+        .routes(routes!(tagging::rules, tagging::put_rules))
+        .routes(routes!(tagging::release))
         .routes(routes!(api::sign_in, api::sign_out))
         .routes(routes!(events::events))
         .routes(routes!(extract::links))
         .routes(routes!(extract::codes))
         .routes(routes!(extract::wait))
         .routes(routes!(extract::assert))
+        .routes(routes!(checks::html_check))
+        .routes(routes!(checks::link_check, checks::run_link_check))
         .routes(routes!(api::openapi))
         .routes(routes!(api::healthz))
 }
@@ -90,6 +102,7 @@ fn api_routes() -> OpenApiRouter<Ctx> {
 pub fn router(ctx: Ctx) -> Router {
     let (routes, _) = api_routes().split_for_parts();
     routes
+        .route_service("/mcp", crate::mcp::service(Arc::clone(&ctx.state)))
         .route("/api", any(api::not_found))
         .route("/api/{*rest}", any(api::not_found))
         .method_not_allowed_fallback(api::method_not_allowed)

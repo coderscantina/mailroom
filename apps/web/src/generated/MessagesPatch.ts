@@ -3,8 +3,8 @@ import type { Id } from "./Id";
 import type { InboxName } from "./InboxName";
 
 /**
- * `PATCH /api/messages`: change the read flag of the messages named by `ids` or matched by
- * `q`, never both. `q` may be empty, which selects every message, or every one in `inbox`.
+ * `PATCH /api/messages`: change the read flag and the tags of the messages named by `ids` or
+ * matched by `q`, never both. `q` may be empty, which selects every message, or every one in `inbox`.
  */
 export type MessagesPatch = { ids?: Array<Id>, q?: string, 
 /**
@@ -14,4 +14,12 @@ inbox?: InboxName,
 /**
  * The zone for dates in `q`, default `UTC`.
  */
-tz?: string, read?: boolean, };
+tz?: string, read?: boolean, 
+/**
+ * Tags to add, at most 32. A message that would end up with more than 32 is refused.
+ */
+add_tags?: Array<string>, 
+/**
+ * Tags to remove, at most 32.
+ */
+remove_tags?: Array<string>, };

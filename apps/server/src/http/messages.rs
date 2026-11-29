@@ -9,10 +9,10 @@ use axum::http::{HeaderMap, HeaderName, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use jiff::tz::{Offset, TimeZone};
 use mailroom_api::{
-    Address, ApiError, Deleted, ErrorBody, ErrorCode, Id, InboxName, MessageDetail, MessageSummary,
+    ApiError, Deleted, ErrorBody, ErrorCode, Id, InboxName, MessageDetail, MessageSummary,
     MessagesPatch, Page, Updated,
 };
-use mailroom_store::{Envelope, InboxChange, IngestedMessage, Search, Select};
+use mailroom_store::{InboxChange, IngestedMessage, Search, Select};
 use serde::Deserialize;
 use serde_json::json;
 use utoipa::IntoParams;
@@ -64,7 +64,7 @@ pub struct DeleteArgs {
 #[into_params(parameter_in = Query)]
 pub struct MessageArgs {
     /// With the id `latest`: the newest message of this inbox.
-    inbox: Option<String>,
+    pub(super) inbox: Option<String>,
 }
 
 #[derive(Debug, Deserialize, IntoParams)]
@@ -209,23 +209,7 @@ pub async fn ingest(
         .filter(|(name, _)| name == "to")
         .map(|(_, to)| to.clone())
         .collect();
-    let headers = mailroom_mail::Mail::parse(&raw).ingest(&[]);
-    let address = |address: &Address| address.address.clone();
-    let envelope = Envelope {
-        mail_from: value("from")
-            .cloned()
-            .or_else(|| headers.from.as_ref().map(address))
-            .unwrap_or_default(),
-        rcpt_to: if to.is_empty() {
-            [&headers.to, &headers.cc, &headers.bcc]
-                .into_iter()
-                .flatten()
-                .map(address)
-                .collect()
-        } else {
-            to
-        },
-    };
+    let envelope = crate::ingest::envelope(&raw, value("from").cloned(), to);
     let message = IngestedMessage {
         inbox,
         received_at: ctx.state.clock.now(),
@@ -239,7 +223,8 @@ pub async fn ingest(
     Ok((StatusCode::CREATED, Json(committed.summary)))
 }
 
-/// Sets the read flag of the messages named by `ids` or matched by `q`.
+/// Sets the read flag and adds or removes tags of the messages named by `ids` or matched by
+/// `q`. A tag change that would leave a message with more than 32 tags changes nothing.
 #[utoipa::path(
     patch,
     path = "/api/messages",
@@ -261,25 +246,50 @@ pub async fn patch(
         patch.inbox,
         patch.tz.as_deref(),
     )?;
-    let Some(read) = patch.read else {
-        return Ok(Json(Updated { updated: 0 }));
-    };
-    let changes = ctx.state.store.set_read(select, read).await?;
-    for change in &changes {
-        let inbox = change.inbox.clone();
-        let event = match change.ids.len() {
-            0..=MAX_EVENT_IDS => Event::MessageUpdated {
-                inbox,
-                ids: change.ids.clone(),
-            },
-            _ => Event::InboxChanged { inbox },
-        };
-        ctx.state.hub.publish(event);
-        counts(&ctx, change);
+    let add = super::tagging::tag_names(patch.add_tags, "add_tags")?;
+    let remove = super::tagging::tag_names(patch.remove_tags, "remove_tags")?;
+    let mut changes = Vec::new();
+    // Tags go first: a refused tag change leaves the read flag alone too.
+    if !add.is_empty() || !remove.is_empty() {
+        let tagged = ctx
+            .state
+            .store
+            .set_tags(select.clone(), add, remove)
+            .await?;
+        for change in &tagged {
+            publish_updated(&ctx, change);
+        }
+        changes.extend(tagged);
     }
+    if let Some(read) = patch.read {
+        let flagged = ctx.state.store.set_read(select, read).await?;
+        for change in &flagged {
+            publish_updated(&ctx, change);
+            counts(&ctx, change);
+        }
+        changes.extend(flagged);
+    }
+    let ids: std::collections::HashSet<Id> = changes
+        .iter()
+        .flat_map(|change| change.ids.iter().copied())
+        .collect();
     Ok(Json(Updated {
-        updated: changed(&changes),
+        updated: u32::try_from(ids.len()).unwrap_or(u32::MAX),
     }))
+}
+
+/// `message.updated` with the ids, or `inbox.changed` for more than [`MAX_EVENT_IDS`].
+fn publish_updated(ctx: &Ctx, change: &InboxChange) {
+    let inbox = change.inbox.clone();
+    let event = match change.ids.len() {
+        0 => return,
+        1..=MAX_EVENT_IDS => Event::MessageUpdated {
+            inbox,
+            ids: change.ids.clone(),
+        },
+        _ => Event::InboxChanged { inbox },
+    };
+    ctx.state.hub.publish(event);
 }
 
 /// Deletes the messages named by `ids` or matched by `q`, permanently.
@@ -503,7 +513,7 @@ pub async fn delete_inbox(
 }
 
 /// The id in a path: a message id, or `latest` with an optional inbox.
-async fn resolve(ctx: &Ctx, id: &str, inbox: Option<&str>) -> Result<Id, Failure> {
+pub(super) async fn resolve(ctx: &Ctx, id: &str, inbox: Option<&str>) -> Result<Id, Failure> {
     if !id.eq_ignore_ascii_case("latest") {
         return id.parse().map_err(|_| {
             Failure::invalid_request("The id is a message id or latest.", Some("id"))
@@ -592,7 +602,7 @@ fn zone(tz: Option<&str>) -> Result<TimeZone, Failure> {
     Ok(TimeZone::fixed(offset))
 }
 
-fn inbox_name(name: &str, field: &str) -> Result<InboxName, Failure> {
+pub(super) fn inbox_name(name: &str, field: &str) -> Result<InboxName, Failure> {
     InboxName::normalize(name).ok_or_else(|| {
         Failure::invalid_request("The inbox name is empty after normalizing.", Some(field))
     })

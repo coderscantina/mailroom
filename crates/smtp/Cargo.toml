@@ -8,8 +8,15 @@ publish.workspace = true
 
 [dependencies]
 base64.workspace = true
+bcrypt.workspace = true
+fastrand.workspace = true
+hmac.workspace = true
+md-5.workspace = true
 memchr.workspace = true
-tokio = { workspace = true, features = ["io-util", "time"] }
+rcgen.workspace = true
+rustls.workspace = true
+tokio = { workspace = true, features = ["io-util", "rt", "time"] }
+tokio-rustls.workspace = true
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["macros", "rt", "test-util"] }

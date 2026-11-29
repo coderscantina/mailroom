@@ -31,15 +31,23 @@ clap.workspace = true
 directories.workspace = true
 futures-util.workspace = true
 jiff.workspace = true
+lettre.workspace = true
 mailroom-api.workspace = true
 mailroom-mail.workspace = true
 mailroom-smtp.workspace = true
 mailroom-store.workspace = true
 mime_guess.workspace = true
+html-escape.workspace = true
+# The client commands talk to the server over plain HTTP with hyper, which axum already uses.
+http-body-util = "0.1"
+hyper = { version = "1", features = ["client", "http1"] }
+hyper-util = { version = "0.1", features = ["client-legacy", "http1", "tokio"] }
+rmcp.workspace = true
 rust-embed.workspace = true
+schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-tokio.workspace = true
+tokio = { workspace = true, features = ["io-std"] }
 toml.workspace = true
 tower-http.workspace = true
 tracing.workspace = true
@@ -49,10 +57,17 @@ utoipa.workspace = true
 utoipa-axum.workspace = true
 
 [dev-dependencies]
+# A real MCP client for the tests, over HTTP and over the stdio bridge.
+rmcp = { workspace = true, features = ["client", "transport-streamable-http-client-reqwest", "transport-child-process"] }
+rustls.workspace = true
 http-body-util = "0.1"
-lettre.workspace = true
+base64.workspace = true
+bcrypt.workspace = true
+hmac.workspace = true
+md-5.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
+tokio-rustls.workspace = true
 tokio = { workspace = true, features = ["test-util"] }
 tower = { version = "0.5", features = ["util"] }
 

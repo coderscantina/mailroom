@@ -2,13 +2,21 @@ import type {
   Deleted,
   ErrorBody,
   ErrorCode,
+  HtmlCheck,
   Info,
+  Inbox,
   InboxList,
+  LinkCheckList,
+  InboxPatch,
   MessageDetail,
   MessagesPatch,
   MessageSummary,
   Page,
+  Release,
+  ReleaseRequest,
+  RuleList,
   SessionRequest,
+  TagList,
   Updated,
 } from '~/generated'
 import { errorCodes } from '~/generated'
@@ -181,6 +189,25 @@ export class ApiClient {
     return response.text()
   }
 
+  /** The HTML check, computed on the server from the message alone. */
+  htmlCheck(id: string, signal?: AbortSignal): Promise<HtmlCheck> {
+    return this.json(`/api/messages/${encodeURIComponent(id)}/html-check`, { signal })
+  }
+
+  /** The last link check. Reading it sends no request to the links. */
+  linkCheck(id: string, signal?: AbortSignal): Promise<LinkCheckList> {
+    return this.json(`/api/messages/${encodeURIComponent(id)}/link-check`, { signal })
+  }
+
+  /**
+   * Runs the link check now: the server requests the links of the message. Verify, reset and
+   * magic links are skipped unless `includeOneTime`, because a request can use them up.
+   */
+  runLinkCheck(id: string, includeOneTime = false): Promise<LinkCheckList> {
+    const query = includeOneTime ? '?include_one_time=true' : ''
+    return this.json(`/api/messages/${encodeURIComponent(id)}/link-check${query}`, { method: 'POST' })
+  }
+
   patchMessages(body: MessagesPatch): Promise<Updated> {
     return this.json('/api/messages', {
       method: 'PATCH',
@@ -198,6 +225,47 @@ export class ApiClient {
       if (selection.inbox) params.set('inbox', selection.inbox)
     }
     return this.json(`/api/messages?${params}`, { method: 'DELETE' })
+  }
+
+  /** Tags with message counts: one inbox's, or every inbox's when `inbox` is null. */
+  tags(inbox: string | null, signal?: AbortSignal): Promise<TagList> {
+    const query = inbox ? `?${new URLSearchParams({ inbox })}` : ''
+    return this.json(`/api/tags${query}`, { signal })
+  }
+
+  rules(inbox: string, signal?: AbortSignal): Promise<RuleList> {
+    return this.json(`/api/inboxes/${encodeURIComponent(inbox)}/rules`, { signal })
+  }
+
+  /** Replaces the inbox's rules as a whole. The answer has the tags normalized. */
+  putRules(inbox: string, body: RuleList): Promise<RuleList> {
+    return this.json(`/api/inboxes/${encodeURIComponent(inbox)}/rules`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  }
+
+  release(id: string, body: ReleaseRequest): Promise<Release> {
+    return this.json(`/api/messages/${encodeURIComponent(id)}/release`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  }
+
+  /** One inbox with its settings. */
+  inbox(inbox: string, signal?: AbortSignal): Promise<Inbox> {
+    return this.json(`/api/inboxes/${encodeURIComponent(inbox)}`, { signal })
+  }
+
+  /** Replaces the settings the patch holds and returns the inbox. */
+  patchInbox(inbox: string, body: InboxPatch): Promise<Inbox> {
+    return this.json(`/api/inboxes/${encodeURIComponent(inbox)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
   }
 
   async deleteInbox(inbox: string): Promise<void> {

@@ -1,9 +1,11 @@
 <script setup lang="ts">
 // Ported from prototypes/inbox/src/shell/MailSidebar.vue, after Holocron's AppSidebar and
 // AppSidebarNav: brand, jump field, the inbox rows with live unread counts, a quiet footer.
+import logo from '~/assets/logo.svg'
 import Icon from '~/components/Icon.vue'
 import AppearanceMenu from '~/components/shell/AppearanceMenu.vue'
 import SidebarRow from '~/components/shell/SidebarRow.vue'
+import SidebarTags from '~/components/shell/SidebarTags.vue'
 import { Button } from '~/components/ui/button'
 import { useCommandPalette } from '~/composables/useCommandPalette'
 import { useInboxes, useInfo } from '~/composables/useInboxes'
@@ -38,13 +40,11 @@ const openPalette = (event: MouseEvent) => {
         class="flex h-8 min-w-0 items-center gap-2 rounded-md px-2.5 text-sm font-semibold text-sidebar-accent-foreground transition-colors duration-200 ease-butter hover:bg-sidebar-accent"
         @click="emit('navigate')"
       >
-        <span class="grid size-5 shrink-0 place-items-center rounded-[5px] bg-primary text-primary-foreground">
-          <Icon
-            name="lucide:inbox"
-            size="13"
-            aria-hidden="true"
-          />
-        </span>
+        <img
+          :src="logo"
+          alt=""
+          class="size-5 shrink-0"
+        >
         Mailroom
       </RouterLink>
     </div>
@@ -53,7 +53,7 @@ const openPalette = (event: MouseEvent) => {
       <button
         type="button"
         data-demo="jump"
-        class="flex h-shell-nav w-full cursor-pointer items-center gap-3 rounded-control bg-fill pr-2 pl-3 text-sm text-muted transition-colors duration-150 ease-butter hover:bg-fill-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        class="flex h-shell-control w-full cursor-pointer items-center gap-3 rounded-control bg-fill pr-2 pl-3 text-sm text-muted transition-colors duration-150 ease-butter hover:bg-fill-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         :aria-keyshortcuts="IS_MAC ? 'Meta+K' : 'Control+K'"
         @click="openPalette"
       >
@@ -109,6 +109,10 @@ const openPalette = (event: MouseEvent) => {
           </Button>
         </div>
       </div>
+      <SidebarTags
+        :inbox="activeInbox"
+        @navigate="emit('navigate')"
+      />
     </nav>
 
     <div class="flex shrink-0 items-center gap-2 pr-3 pb-3 pl-4">

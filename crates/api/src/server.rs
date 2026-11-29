@@ -47,12 +47,20 @@ pub enum TlsMode {
     Implicit,
 }
 
+/// The release relay from `config.toml`. The password is never part of it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS, ToSchema)]
 pub struct RelayInfo {
     pub host: String,
     pub port: u16,
     pub tls: TlsMode,
     pub username: Option<String>,
+    /// Recipient patterns a release has to pass, `*` for any run of characters. Empty blocks
+    /// every release.
+    pub allowed_recipients: Vec<String>,
+    /// The `From` a release sends when the request names none. Null keeps the message's own.
+    pub from: Option<String>,
+    /// The subject prefix a release adds when the request names none.
+    pub subject_prefix: Option<String>,
 }
 
 /// `POST /api/session`: the token the UI prompt asks for.
@@ -94,7 +102,10 @@ mod tests {
             "inbox_count": 3,
             "message_count": 120,
             "db_bytes": 4096,
-            "relay": { "host": "smtp.example.test", "port": 587, "tls": "starttls", "username": null },
+            "relay": {
+                "host": "smtp.example.test", "port": 587, "tls": "starttls", "username": null,
+                "allowed_recipients": ["*@example.test"], "from": null, "subject_prefix": null
+            },
             "token_required": false
         });
         let info: Info = serde_json::from_value(example.clone()).unwrap();

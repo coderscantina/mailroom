@@ -130,6 +130,46 @@
       }
     },
     "/api/inboxes/{inbox}": {
+      "get": {
+        "tags": [
+          "inboxes"
+        ],
+        "summary": "One inbox with its settings.",
+        "operationId": "get",
+        "parameters": [
+          {
+            "name": "inbox",
+            "in": "path",
+            "description": "The inbox name, normalized",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The inbox",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Inbox"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
       "delete": {
         "tags": [
           "inboxes"
@@ -150,6 +190,56 @@
         "responses": {
           "204": {
             "description": "Deleted"
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "inboxes"
+        ],
+        "summary": "Changes settings: each key in the body replaces its setting, the rest stay. An unknown\nname is created first, as a first mail would. Chaos applies from the next SMTP command\nand the caps at once.",
+        "operationId": "patch",
+        "parameters": [
+          {
+            "name": "inbox",
+            "in": "path",
+            "description": "The inbox name, normalized",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InboxPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The inbox after the change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Inbox"
+                }
+              }
+            }
           },
           "default": {
             "description": "An error",
@@ -227,6 +317,98 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Page_MessageSummary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/inboxes/{inbox}/rules": {
+      "get": {
+        "tags": [
+          "inboxes"
+        ],
+        "summary": "The inbox's tag rules in the order they run.",
+        "operationId": "rules",
+        "parameters": [
+          {
+            "name": "inbox",
+            "in": "path",
+            "description": "The inbox name, normalized",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The rules",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, `not_found` for an unknown inbox",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "inboxes"
+        ],
+        "summary": "Replaces the inbox's tag rules, creating the inbox as a first mail would. Rules apply to\nthe next message and never retag stored mail. A rule with a bad query fails with\n`invalid_query` and `details.rule`, its index.",
+        "operationId": "put_rules",
+        "parameters": [
+          {
+            "name": "inbox",
+            "in": "path",
+            "description": "The inbox name, normalized",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleList"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The rules as stored, tags normalized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleList"
                 }
               }
             }
@@ -487,7 +669,7 @@
         "tags": [
           "messages"
         ],
-        "summary": "Sets the read flag of the messages named by `ids` or matched by `q`.",
+        "summary": "Sets the read flag and adds or removes tags of the messages named by `ids` or matched by\n`q`. A tag change that would leave a message with more than 32 tags changes nothing.",
         "operationId": "patch",
         "requestBody": {
           "content": {
@@ -725,6 +907,166 @@
         }
       }
     },
+    "/api/messages/{id}/html-check": {
+      "get": {
+        "tags": [
+          "checks"
+        ],
+        "summary": "The HTML body against caniemail: a score, the features some clients lack, and a score per\nclient. Computed on the first request and cached. 404 without an HTML body.",
+        "operationId": "html_check",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "A message id, or `latest`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "inbox",
+            "in": "query",
+            "description": "With the id `latest`: the newest message of this inbox.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The HTML check",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HtmlCheck"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/messages/{id}/link-check": {
+      "get": {
+        "tags": [
+          "checks"
+        ],
+        "summary": "The last link check. Sends no request: `items` is empty and `checked_at` null until the\ncheck runs.",
+        "operationId": "link_check",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "A message id, or `latest`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "inbox",
+            "in": "query",
+            "description": "With the id `latest`: the newest message of this inbox.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The last link check",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkCheckList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "checks"
+        ],
+        "summary": "Runs the link check now: a HEAD request to each distinct http and https link, GET when\nHEAD fails, redirects followed. 200 links, 8 at a time, 5 s per link, 5 redirects and 30 s\nin total. Verify, reset and magic links are one-time and some frameworks answer HEAD with\ntheir GET handler, so they are returned as skipped unless `include_one_time` is true.\nStores the result and sends `message.link_checked`.",
+        "operationId": "run_link_check",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "A message id, or `latest`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "inbox",
+            "in": "query",
+            "description": "With the id `latest`: the newest message of this inbox.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "include_one_time",
+            "in": "query",
+            "description": "Also request verify, reset and magic links. Default false.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The link check",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkCheckList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/messages/{id}/links": {
       "get": {
         "tags": [
@@ -907,6 +1249,67 @@
         }
       }
     },
+    "/api/messages/{id}/release": {
+      "post": {
+        "tags": [
+          "messages"
+        ],
+        "summary": "Sends the message to the relay from `config.toml`, unchanged apart from an optional\n`From` and subject prefix. Recipients default to the envelope recipients, and each has to\npass the allowlist before anything connects. The release is recorded on the message\nwhatever the relay answers; a refusal is `relay_failed` with the relay's reply.",
+        "operationId": "release",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "A message id, or `latest`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "inbox",
+            "in": "query",
+            "description": "With the id `latest`: the newest message of this inbox.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The relay took the message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Release"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/openapi.json": {
       "get": {
         "tags": [
@@ -979,6 +1382,48 @@
         "responses": {
           "204": {
             "description": "Signed out"
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tags": {
+      "get": {
+        "tags": [
+          "messages"
+        ],
+        "summary": "Tags with how many messages carry them, sorted by name.",
+        "operationId": "tags",
+        "parameters": [
+          {
+            "name": "inbox",
+            "in": "query",
+            "description": "Only tags of this inbox's mail.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The tags",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagList"
+                }
+              }
+            }
           },
           "default": {
             "description": "An error",
@@ -1300,6 +1745,101 @@
           }
         }
       },
+      "ChaosSettings": {
+        "type": "object",
+        "description": "The chaos triggers of an inbox. A null trigger is off.",
+        "properties": {
+          "auth": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ChaosTrigger"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mail_from": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ChaosTrigger"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rcpt_to": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ChaosTrigger"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "ChaosTrigger": {
+        "type": "object",
+        "description": "One chaos trigger: the SMTP command fails with `code` in `probability` percent of the\ncases.",
+        "required": [
+          "code",
+          "probability"
+        ],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32",
+            "description": "An SMTP error code, 400 to 599.",
+            "maximum": 599,
+            "minimum": 400
+          },
+          "probability": {
+            "type": "integer",
+            "format": "int32",
+            "description": "0 to 100.",
+            "maximum": 100,
+            "minimum": 0
+          }
+        }
+      },
+      "ClientScore": {
+        "type": "object",
+        "description": "How well one client supports the features the message uses.",
+        "required": [
+          "client",
+          "score",
+          "unsupported",
+          "partial"
+        ],
+        "properties": {
+          "client": {
+            "type": "string",
+            "example": "Outlook Windows"
+          },
+          "partial": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Features this client supports in part."
+          },
+          "score": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "unsupported": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Features this client does not support."
+          }
+        }
+      },
       "Code": {
         "type": "object",
         "description": "One extracted one-time code.",
@@ -1528,6 +2068,94 @@
           "unavailable"
         ]
       },
+      "HtmlCheck": {
+        "type": "object",
+        "description": "`GET /api/messages/{id}/html-check`: the HTML body against caniemail.",
+        "required": [
+          "dataset_revision",
+          "score",
+          "pass",
+          "features",
+          "issues",
+          "clients"
+        ],
+        "properties": {
+          "clients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClientScore"
+            },
+            "description": "Every tested client, the one with the most unsupported features first."
+          },
+          "dataset_revision": {
+            "type": "string",
+            "description": "The caniemail commit the support data comes from."
+          },
+          "features": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Features caniemail knows that the message uses.",
+            "minimum": 0
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HtmlIssue"
+            },
+            "description": "Errors first, then the issues that reach the most clients."
+          },
+          "pass": {
+            "type": "boolean",
+            "description": "The score is at least 75, the line the reader shows as \"Checks pass\"."
+          },
+          "score": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The share of supported features over every client caniemail tested, 0 to 100. A\nfeature with partial support counts half, an untested one not at all.",
+            "minimum": 0
+          }
+        }
+      },
+      "HtmlIssue": {
+        "type": "object",
+        "description": "One feature of the message that some clients lack. A feature that some clients do not\nsupport and others support in part gives two issues, an error and a warning.",
+        "required": [
+          "feature",
+          "title",
+          "severity",
+          "clients"
+        ],
+        "properties": {
+          "clients": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The clients this issue is about, such as `Outlook Windows`, in caniemail's order."
+          },
+          "feature": {
+            "type": "string",
+            "description": "The caniemail slug, such as `css-display-flex`. Its page is\n`https://www.caniemail.com/features/<feature>/`.",
+            "example": "css-display-flex"
+          },
+          "line": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The first line of the HTML body that uses the feature, counting from 1.",
+            "minimum": 0
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "title": {
+            "type": "string",
+            "example": "display:flex"
+          }
+        }
+      },
       "HttpInfo": {
         "type": "object",
         "required": [
@@ -1543,6 +2171,25 @@
         "type": "string",
         "description": "A message id: a ULID, sortable by arrival. Written in uppercase, accepted in any case.",
         "example": "01JDXK3M8Q2V7T5R9W4Y6Z0ABC"
+      },
+      "Inbox": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/InboxSummary"
+          },
+          {
+            "type": "object",
+            "required": [
+              "settings"
+            ],
+            "properties": {
+              "settings": {
+                "$ref": "#/components/schemas/InboxSettings"
+              }
+            }
+          }
+        ],
+        "description": "An inbox as the settings view shows it: the summary plus the settings."
       },
       "InboxCounts": {
         "type": "object",
@@ -1588,6 +2235,51 @@
         "description": "A normalized inbox name: lowercase `[a-z0-9][a-z0-9-_.]{0,62}`, per the mail model's inbox\nrouting. Deserializing normalizes, so `\"Shop Frontend\"` reads as `shop-frontend`, and a\nname that normalizes to nothing is an error.",
         "example": "shop"
       },
+      "InboxPatch": {
+        "type": "object",
+        "description": "`PATCH /api/inboxes/{inbox}`: any subset of the settings. A key that is present replaces\nits setting, `chaos` as a whole. A key that is missing keeps it.",
+        "properties": {
+          "chaos": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ChaosSettings"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "max_age_hours": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Null turns the cap off.",
+            "default": null,
+            "minimum": 1
+          },
+          "max_messages": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Null turns the cap off.",
+            "default": null,
+            "minimum": 1
+          },
+          "plus_address_tags": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "default": null
+          }
+        },
+        "additionalProperties": false
+      },
       "InboxRef": {
         "type": "object",
         "description": "`inbox.created`, `inbox.updated`, `inbox.deleted` and `inbox.changed`.",
@@ -1597,6 +2289,41 @@
         "properties": {
           "inbox": {
             "$ref": "#/components/schemas/InboxName"
+          }
+        }
+      },
+      "InboxSettings": {
+        "type": "object",
+        "description": "What can be set per inbox. A new inbox keeps 1,000 messages for 7 days, tags by\nplus-address and has chaos off.",
+        "required": [
+          "plus_address_tags",
+          "chaos"
+        ],
+        "properties": {
+          "chaos": {
+            "$ref": "#/components/schemas/ChaosSettings"
+          },
+          "max_age_hours": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Hours a message is kept. Null turns the cap off.",
+            "minimum": 0
+          },
+          "max_messages": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Most messages kept. Null turns the cap off.",
+            "minimum": 0
+          },
+          "plus_address_tags": {
+            "type": "boolean",
+            "description": "`qa+smoke@x` tags the message `smoke`."
           }
         }
       },
@@ -1738,6 +2465,106 @@
           }
         }
       },
+      "LinkCheck": {
+        "type": "object",
+        "description": "The result for one link.",
+        "required": [
+          "url",
+          "ok",
+          "redirects",
+          "ms"
+        ],
+        "properties": {
+          "error": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LinkError"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "final_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The URL that gave the final answer, when it differs from `url`."
+          },
+          "ms": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Time from the first request to the final answer.",
+            "minimum": 0
+          },
+          "ok": {
+            "type": "boolean",
+            "description": "The final answer is a 2xx."
+          },
+          "redirects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Redirect"
+            },
+            "description": "The redirects followed, in order."
+          },
+          "skipped": {
+            "type": "boolean",
+            "description": "A one-time link (`verify`, `reset` or `magic`) that was not requested, because\nrequesting it can use it up. `ok` is false and nothing else is set. Ask with\n`include_one_time` to check it."
+          },
+          "status": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The status of the final answer.",
+            "minimum": 0
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "LinkCheckList": {
+        "type": "object",
+        "description": "`GET` and `POST /api/messages/{id}/link-check`: one result per distinct link, in document\norder. `checked_at` is null and `items` empty until the user runs the check.",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "checked_at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkCheck"
+            }
+          }
+        }
+      },
+      "LinkError": {
+        "type": "string",
+        "description": "Why a link could not be checked.",
+        "enum": [
+          "timeout",
+          "dns",
+          "connect",
+          "tls",
+          "too_many_redirects",
+          "invalid_url",
+          "protocol"
+        ]
+      },
       "LinkKind": {
         "type": "string",
         "description": "What a link is for. `verify`, `reset` and `magic` need a token in the URL.",
@@ -1786,7 +2613,8 @@
               "attachments",
               "envelope",
               "links",
-              "codes"
+              "codes",
+              "releases"
             ],
             "properties": {
               "attachments": {
@@ -1853,6 +2681,13 @@
                   "$ref": "#/components/schemas/Part"
                 },
                 "description": "The parts tree: one root, `0` for a multipart message and `1` for a single part."
+              },
+              "releases": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Release"
+                },
+                "description": "Every release of this message, oldest first."
               },
               "smtp_username": {
                 "type": [
@@ -2052,8 +2887,19 @@
       },
       "MessagesPatch": {
         "type": "object",
-        "description": "`PATCH /api/messages`: change the read flag of the messages named by `ids` or matched by\n`q`, never both. `q` may be empty, which selects every message, or every one in `inbox`.",
+        "description": "`PATCH /api/messages`: change the read flag and the tags of the messages named by `ids` or\nmatched by `q`, never both. `q` may be empty, which selects every message, or every one in `inbox`.",
         "properties": {
+          "add_tags": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Tags to add, at most 32. A message that would end up with more than 32 is refused.",
+            "default": null
+          },
           "ids": {
             "type": [
               "array",
@@ -2088,6 +2934,17 @@
               "boolean",
               "null"
             ],
+            "default": null
+          },
+          "remove_tags": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Tags to remove, at most 32.",
             "default": null
           },
           "tz": {
@@ -2325,14 +3182,50 @@
           }
         }
       },
+      "Redirect": {
+        "type": "object",
+        "description": "One redirect on the way to a link's final answer.",
+        "required": [
+          "status",
+          "url"
+        ],
+        "properties": {
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 301,
+            "minimum": 0
+          },
+          "url": {
+            "type": "string",
+            "description": "Where the redirect points, resolved against the URL that answered."
+          }
+        }
+      },
       "RelayInfo": {
         "type": "object",
+        "description": "The release relay from `config.toml`. The password is never part of it.",
         "required": [
           "host",
           "port",
-          "tls"
+          "tls",
+          "allowed_recipients"
         ],
         "properties": {
+          "allowed_recipients": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Recipient patterns a release has to pass, `*` for any run of characters. Empty blocks\nevery release."
+          },
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The `From` a release sends when the request names none. Null keeps the message's own."
+          },
           "host": {
             "type": "string"
           },
@@ -2340,6 +3233,13 @@
             "type": "integer",
             "format": "int32",
             "minimum": 0
+          },
+          "subject_prefix": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The subject prefix a release adds when the request names none."
           },
           "tls": {
             "$ref": "#/components/schemas/TlsMode"
@@ -2351,6 +3251,86 @@
             ]
           }
         }
+      },
+      "Release": {
+        "type": "object",
+        "description": "One release of a message, kept on it and shown in the reader.",
+        "required": [
+          "id",
+          "at",
+          "to",
+          "ok",
+          "reply"
+        ],
+        "properties": {
+          "at": {
+            "$ref": "#/components/schemas/Timestamp"
+          },
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The `From` the release sent, null when the message kept its own."
+          },
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "ok": {
+            "type": "boolean",
+            "description": "The relay accepted the message."
+          },
+          "reply": {
+            "type": "string",
+            "description": "The relay's last SMTP reply, or why it could not be reached."
+          },
+          "subject_prefix": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "to": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ReleaseRequest": {
+        "type": "object",
+        "description": "`POST /api/messages/{id}/release`. Each field left out takes the relay's default.",
+        "properties": {
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Replaces the `From` header and the envelope sender, such as `QA <qa@example.test>`.",
+            "default": null
+          },
+          "subject_prefix": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Put in front of the subject.",
+            "default": null
+          },
+          "to": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "At most 50. Default: the envelope recipients.",
+            "default": null
+          }
+        },
+        "additionalProperties": false
       },
       "Resync": {
         "type": "object",
@@ -2364,6 +3344,44 @@
           }
         }
       },
+      "Rule": {
+        "type": "object",
+        "description": "A tag rule: mail arriving in the inbox that matches `q` gets `tags`. Rules run at ingest\nin order, after plus-address and `X-Tags` tags.",
+        "required": [
+          "q",
+          "tags"
+        ],
+        "properties": {
+          "q": {
+            "type": "string",
+            "description": "A query in the search language. Empty matches every message."
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Normalized like every tag name. At least one."
+          }
+        },
+        "additionalProperties": false
+      },
+      "RuleList": {
+        "type": "object",
+        "description": "`GET` and `PUT /api/inboxes/{inbox}/rules`: the inbox's rules in the order they run. A\n`PUT` replaces them as a whole.",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Rule"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "SessionRequest": {
         "type": "object",
         "description": "`POST /api/session`: the token the UI prompt asks for.",
@@ -2375,6 +3393,14 @@
             "type": "string"
           }
         }
+      },
+      "Severity": {
+        "type": "string",
+        "description": "How bad an HTML check issue is.",
+        "enum": [
+          "error",
+          "warning"
+        ]
       },
       "SmtpInfo": {
         "type": "object",
@@ -2394,6 +3420,39 @@
           },
           "tls": {
             "$ref": "#/components/schemas/TlsMode"
+          }
+        }
+      },
+      "TagCount": {
+        "type": "object",
+        "description": "One tag and how many messages carry it.",
+        "required": [
+          "name",
+          "count"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "TagList": {
+        "type": "object",
+        "description": "`GET /api/tags`: tags with message counts, sorted by name.",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TagCount"
+            }
           }
         }
       },

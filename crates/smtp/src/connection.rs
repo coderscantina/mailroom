@@ -1,12 +1,16 @@
-//! Buffered line and DATA reading on one connection. Replies are collected and written
-//! before the next read that has to wait, so pipelined commands get their answers in one
-//! segment.
+//! Buffered line and DATA reading on one connection, in plain text or inside TLS. Replies
+//! are collected and written before the next read that has to wait, so pipelined commands
+//! get their answers in one segment.
 
 use std::io;
+use std::pin::Pin;
+use std::task::{Context, Poll};
 use std::time::Duration;
 
 use memchr::{memchr, memmem};
-use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, ReadBuf};
+use tokio_rustls::TlsAcceptor;
+use tokio_rustls::server::TlsStream;
 
 /// Longest command line, in bytes. RFC 5321 asks for 512. AUTH responses and SMTPUTF8
 /// addresses need more room.
@@ -15,8 +19,63 @@ const MAX_LINE: usize = 4096;
 /// The end of DATA: a line with only a dot.
 const END_OF_DATA: &[u8] = b"\r\n.\r\n";
 
+/// How long the goodbye of a closing connection may take.
+const CLOSE_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// The client's byte stream, before or after the TLS handshake.
+enum Stream<S> {
+    Plain(S),
+    Tls(Box<TlsStream<S>>),
+    /// A handshake is running or has failed.
+    Gone,
+}
+
+impl<S: AsyncRead + AsyncWrite + Unpin> AsyncRead for Stream<S> {
+    fn poll_read(
+        self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+        buf: &mut ReadBuf<'_>,
+    ) -> Poll<io::Result<()>> {
+        match self.get_mut() {
+            Self::Plain(stream) => Pin::new(stream).poll_read(cx, buf),
+            Self::Tls(stream) => Pin::new(stream).poll_read(cx, buf),
+            Self::Gone => Poll::Ready(Err(io::ErrorKind::NotConnected.into())),
+        }
+    }
+}
+
+impl<S: AsyncRead + AsyncWrite + Unpin> AsyncWrite for Stream<S> {
+    fn poll_write(
+        self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+        buf: &[u8],
+    ) -> Poll<io::Result<usize>> {
+        match self.get_mut() {
+            Self::Plain(stream) => Pin::new(stream).poll_write(cx, buf),
+            Self::Tls(stream) => Pin::new(stream).poll_write(cx, buf),
+            Self::Gone => Poll::Ready(Err(io::ErrorKind::NotConnected.into())),
+        }
+    }
+
+    fn poll_flush(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
+        match self.get_mut() {
+            Self::Plain(stream) => Pin::new(stream).poll_flush(cx),
+            Self::Tls(stream) => Pin::new(stream).poll_flush(cx),
+            Self::Gone => Poll::Ready(Ok(())),
+        }
+    }
+
+    fn poll_shutdown(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
+        match self.get_mut() {
+            Self::Plain(stream) => Pin::new(stream).poll_shutdown(cx),
+            Self::Tls(stream) => Pin::new(stream).poll_shutdown(cx),
+            Self::Gone => Poll::Ready(Ok(())),
+        }
+    }
+}
+
 pub(crate) struct Connection<S> {
-    stream: S,
+    stream: Stream<S>,
     /// Bytes read from the client and not consumed yet.
     input: Vec<u8>,
     /// Replies not written yet.
@@ -46,7 +105,7 @@ pub(crate) enum Data {
 impl<S: AsyncRead + AsyncWrite + Unpin> Connection<S> {
     pub fn new(stream: S, idle_timeout: Duration) -> Self {
         Self {
-            stream,
+            stream: Stream::Plain(stream),
             input: Vec::new(),
             output: Vec::new(),
             idle_timeout,
@@ -63,6 +122,28 @@ impl<S: AsyncRead + AsyncWrite + Unpin> Connection<S> {
     /// fails the session.
     pub async fn flush(&mut self) -> io::Result<()> {
         Self::write(&mut self.stream, &mut self.output, self.idle_timeout).await
+    }
+
+    /// Writes the queued replies, then runs the TLS handshake. Everything read so far is
+    /// dropped: what a client sends ahead of the handshake is not part of the encrypted
+    /// session and must not run inside it (RFC 3207, section 4.2).
+    pub async fn start_tls(&mut self, acceptor: &TlsAcceptor) -> io::Result<()> {
+        self.flush().await?;
+        self.input.clear();
+        let Stream::Plain(plain) = std::mem::replace(&mut self.stream, Stream::Gone) else {
+            return Err(io::Error::other("TLS is already active"));
+        };
+        let handshake = tokio::time::timeout(self.idle_timeout, acceptor.accept(plain)).await;
+        let stream = handshake.unwrap_or_else(|_| Err(io::ErrorKind::TimedOut.into()))?;
+        self.stream = Stream::Tls(Box::new(stream));
+        Ok(())
+    }
+
+    /// Writes the queued replies and says goodbye: TLS sends its close notice.
+    pub async fn close(&mut self) -> io::Result<()> {
+        let flushed = self.flush().await;
+        let _ = tokio::time::timeout(CLOSE_TIMEOUT, self.stream.shutdown()).await;
+        flushed
     }
 
     /// The next command line. Ends at LF, with or without a CR before it.
@@ -145,7 +226,7 @@ impl<S: AsyncRead + AsyncWrite + Unpin> Connection<S> {
 
     /// Writes the pending replies, then waits for more input and appends it to `into`.
     async fn fill(
-        stream: &mut S,
+        stream: &mut Stream<S>,
         output: &mut Vec<u8>,
         into: &mut Vec<u8>,
         idle_timeout: Duration,
@@ -155,6 +236,8 @@ impl<S: AsyncRead + AsyncWrite + Unpin> Connection<S> {
         match tokio::time::timeout(idle_timeout, stream.read_buf(into)).await {
             Ok(Ok(0)) => Ok(Fill::Closed),
             Ok(Ok(_)) => Ok(Fill::Read),
+            // A TLS client that hangs up without its close notice has closed all the same.
+            Ok(Err(error)) if error.kind() == io::ErrorKind::UnexpectedEof => Ok(Fill::Closed),
             Ok(Err(error)) => Err(error),
             Err(_) => Ok(Fill::Idle),
         }
@@ -162,7 +245,11 @@ impl<S: AsyncRead + AsyncWrite + Unpin> Connection<S> {
 }
 
 impl<S: AsyncRead + AsyncWrite + Unpin> Connection<S> {
-    async fn write(stream: &mut S, output: &mut Vec<u8>, idle_timeout: Duration) -> io::Result<()> {
+    async fn write(
+        stream: &mut Stream<S>,
+        output: &mut Vec<u8>,
+        idle_timeout: Duration,
+    ) -> io::Result<()> {
         if output.is_empty() {
             return Ok(());
         }

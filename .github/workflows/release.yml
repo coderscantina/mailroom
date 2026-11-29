@@ -1,0 +1,358 @@
+name: Release
+
+# Runs on the release tags `scripts/release.sh` creates: vYY.M.D-<short commit>, e.g.
+# v26.11.29-abc1234. Waits for CI on the release commit, builds the web app once, then builds,
+# smoke-tests and packages the binary on a native runner per target. The macOS binaries are
+# signed and notarized when the Apple secrets are set (the Coder's Cantina org secrets Kessel
+# uses). One GitHub release carries the archives and their .sha256 files, with the version's
+# CHANGELOG.md section as its notes. Without the Apple secrets the release stays a draft, and
+# the Homebrew formula is only updated for a published release.
+#
+# Secrets:
+#   MACOS_CERTIFICATE            the Developer ID Application certificate and key, .p12 in base64
+#   MACOS_CERTIFICATE_PASSWORD   the .p12 password
+#   MACOS_SIGN_IDENTITY          the identity's name, optional (found by team id otherwise)
+#   APPLE_ID                     the Apple ID notarytool signs in with
+#   APPLE_TEAM_ID                the team id in the certificate's name
+#   APPLE_APP_PASSWORD           an app-specific password for that Apple ID
+#   HOMEBREW_TAP_TOKEN           a token that can push to coderscantina/homebrew-tap, optional
+#                                (without it the run summary shows the formula to commit by hand)
+on:
+  push:
+    tags:
+      - 'v*'
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  BUN_VERSION: '1.4.5'
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      release: ${{ steps.version.outputs.release }}
+      version: ${{ steps.version.outputs.version }}
+      sha: ${{ steps.version.outputs.sha }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check tag and extract release notes
+        id: version
+        run: |
+          release="${GITHUB_REF_NAME#v}"
+          version="${release%-*}"
+          sha="${release##*-}"
+          crate=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n1)
+          if [ "$release" = "$version" ] || [ "$version" != "$crate" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match v$crate-<short commit>"
+            exit 1
+          fi
+          if [ "$(git rev-parse --short="${#sha}" HEAD)" != "$sha" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not name its commit $(git rev-parse --short HEAD)"
+            exit 1
+          fi
+          awk -v heading="## $version" '$0 == heading { found = 1; next } found && /^## / { exit } found' \
+            CHANGELOG.md > release-notes.md
+          if ! grep -q '[^[:space:]]' release-notes.md; then
+            echo "::error::CHANGELOG.md has no section $version"
+            exit 1
+          fi
+          {
+            echo "release=$release"
+            echo "version=$version"
+            echo "sha=$sha"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Upload release notes
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-notes
+          path: release-notes.md
+          retention-days: 1
+
+      # release.sh pushes main and the tag together, so CI is already running on this
+      # commit. The release waits for it instead of running the same checks again.
+      - name: Wait for CI on the release commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for _ in $(seq 30); do
+            run=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" \
+              --event push --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+            [ -n "$run" ] && break
+            sleep 10
+          done
+          if [ -z "$run" ]; then
+            echo "::error::no CI run on $GITHUB_SHA. Push main before the tag."
+            exit 1
+          fi
+          gh run watch "$run" -R "$GITHUB_REPOSITORY" --exit-status --interval 30 > /dev/null
+
+  # Every target embeds the same web build.
+  web:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - name: Build the web app
+        working-directory: apps/web
+        run: bun install --frozen-lockfile && bun run build
+
+      - name: Upload the web build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-dist
+          path: apps/web/dist
+          if-no-files-found: error
+          retention-days: 1
+
+  build:
+    needs: [check, web]
+    name: build (${{ matrix.target }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            runner: macos-latest
+          # Built on Apple Silicon and smoke-tested under Rosetta.
+          - target: x86_64-apple-darwin
+            runner: macos-latest
+            smoke: arch -x86_64
+          - target: x86_64-unknown-linux-musl
+            runner: ubuntu-latest
+          - target: aarch64-unknown-linux-musl
+            runner: ubuntu-24.04-arm
+          - target: x86_64-pc-windows-msvc
+            runner: windows-latest
+            exe: .exe
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+      BIN: target/${{ matrix.target }}/release/mailroom${{ matrix.exe }}
+      MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+      MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+      MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download the web build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-dist
+          path: apps/web/dist
+
+      # rust-toolchain.toml pins the version.
+      - name: Install Rust toolchain
+        run: |
+          rustup toolchain install
+          rustup target add "$TARGET"
+
+      - name: Install musl tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends musl-tools
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: release-${{ matrix.target }}
+
+      - name: Build
+        env:
+          MAILROOM_GIT_SHA: ${{ needs.check.outputs.sha }}
+        run: cargo build --locked --release --target "$TARGET" -p mailroom-server --bin mailroom
+
+      - name: Import the Developer ID certificate
+        if: runner.os == 'macOS' && env.MACOS_CERTIFICATE != '' && env.APPLE_TEAM_ID != ''
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password=$(openssl rand -hex 16)
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          printf '%s' "$MACOS_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/developer-id.p12"
+          security import "$RUNNER_TEMP/developer-id.p12" -k "$keychain" \
+            -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/developer-id.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" > /dev/null
+          # shellcheck disable=SC2046
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          identity=$MACOS_SIGN_IDENTITY
+          if [ -z "$identity" ]; then
+            identity=$(security find-identity -v -p codesigning "$keychain" |
+              awk -v team="($APPLE_TEAM_ID)" '/Developer ID Application/ && index($0, team) { print $2; exit }')
+          fi
+          if [ -z "$identity" ]; then
+            echo "::error::no Developer ID Application identity for team $APPLE_TEAM_ID in the certificate"
+            exit 1
+          fi
+          echo "SIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
+
+      # A bare binary cannot be stapled. Gatekeeper looks the notarization up online.
+      - name: Sign and notarize
+        if: env.SIGN_IDENTITY != ''
+        run: |
+          codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$BIN"
+          codesign --verify --strict --verbose=2 "$BIN"
+          if [ -z "$APPLE_ID" ] || [ -z "$APPLE_APP_PASSWORD" ]; then
+            echo "::warning::APPLE_ID or APPLE_APP_PASSWORD is missing. The binary is signed, not notarized."
+            exit 0
+          fi
+          ditto -c -k "$BIN" "$RUNNER_TEMP/notarize.zip"
+          result=$(xcrun notarytool submit "$RUNNER_TEMP/notarize.zip" --apple-id "$APPLE_ID" \
+            --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait --output-format json)
+          echo "$result"
+          if [ "$(printf '%s' "$result" | jq -r .status)" != Accepted ]; then
+            echo "::error::notarization was not accepted"
+            exit 1
+          fi
+
+      - name: Warn about missing Apple secrets
+        if: runner.os == 'macOS' && env.SIGN_IDENTITY == ''
+        run: echo "::warning::The Apple secrets are missing. The binary is not signed or notarized, and the release stays a draft."
+
+      - name: Remove the signing keychain and key
+        if: always() && runner.os == 'macOS'
+        run: |
+          [ ! -f "$RUNNER_TEMP/signing.keychain-db" ] || security delete-keychain "$RUNNER_TEMP/signing.keychain-db"
+          true
+
+      - name: Smoke test
+        run: scripts/smoke.sh ${{ matrix.smoke }} "$BIN"
+
+      - name: Package
+        run: scripts/package.sh "${{ needs.check.outputs.release }}" "$TARGET" "$BIN"
+
+      - name: Upload the archive
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: archive-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 1
+
+  release:
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    outputs:
+      draft: ${{ steps.draft.outputs.draft }}
+
+    steps:
+      - name: Download the archives
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          pattern: archive-*
+          merge-multiple: true
+
+      - name: Download release notes
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-notes
+
+      # The same condition the build job signs and notarizes under.
+      - name: Decide draft or published
+        id: draft
+        env:
+          NOTARIZED: ${{ secrets.MACOS_CERTIFICATE != '' && secrets.APPLE_TEAM_ID != '' && secrets.APPLE_ID != '' && secrets.APPLE_APP_PASSWORD != '' }}
+        run: |
+          if [ "$NOTARIZED" = true ]; then echo "draft=false"; else echo "draft=true"; fi >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
+        with:
+          name: ${{ github.ref_name }}
+          body_path: release-notes.md
+          files: dist/*
+          draft: ${{ steps.draft.outputs.draft == 'true' }}
+
+  homebrew:
+    needs: [check, release]
+    if: needs.release.outputs.draft == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      RELEASE: ${{ needs.check.outputs.release }}
+      TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download the checksums
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          pattern: archive-*
+          merge-multiple: true
+
+      - name: Write the formula
+        run: |
+          scripts/homebrew-formula.sh "$RELEASE" dist > "$RUNNER_TEMP/mailroom.rb"
+          {
+            echo "### Homebrew formula"
+            echo
+            echo "Formula/mailroom.rb in coderscantina/homebrew-tap:"
+            echo
+            echo '```ruby'
+            cat "$RUNNER_TEMP/mailroom.rb"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Checkout the tap
+        if: env.TAP_TOKEN != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: coderscantina/homebrew-tap
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          path: tap
+
+      - name: Commit the formula to the tap
+        if: env.TAP_TOKEN != ''
+        working-directory: tap
+        run: |
+          cp "$RUNNER_TEMP/mailroom.rb" Formula/mailroom.rb
+          git add Formula/mailroom.rb
+          if git diff --cached --quiet; then
+            echo "Formula/mailroom.rb is already at $RELEASE"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "⬆️ mailroom $RELEASE"
+          git push

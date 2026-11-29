@@ -35,7 +35,9 @@ impl Server {
             args.extend(["--disk-reserve", "0"]);
         }
         args.extend(flags);
-        let Command::Serve(args) = Cli::try_parse_from(args).unwrap().command;
+        let Command::Serve(args) = Cli::try_parse_from(args).unwrap().command else {
+            unreachable!("parsed serve")
+        };
         let state = State::new(args, clock).await.unwrap();
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let smtp = listener.local_addr().unwrap();

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The list's inbox menu: mark all read, delete all, delete the inbox.
+// The list's inbox menu: mark all read, delete all, the inbox's settings and tag rules, delete the inbox.
 import Icon from '~/components/Icon.vue'
 import {
   DropdownMenu,
@@ -9,12 +9,14 @@ import {
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu'
 import { useInboxActions } from '~/composables/useInboxActions'
+import { useRulesDialog } from '~/composables/useRules'
 import { useI18n } from '~/plugins/i18n'
 
 const props = defineProps<{ inbox: string | null; total: number }>()
 
 const { t } = useI18n()
 const actions = useInboxActions(() => props.inbox)
+const rules = useRulesDialog()
 </script>
 
 <template>
@@ -48,6 +50,21 @@ const actions = useInboxActions(() => props.inbox)
         {{ t('inbox.deleteAll') }}
       </DropdownMenuItem>
       <template v-if="inbox">
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          data-demo="settings-link"
+          @select="actions.openSettings"
+        >
+          <Icon name="lucide:settings" />
+          {{ t('settings.open') }}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          data-demo="tag-rules"
+          @select="rules.open(inbox)"
+        >
+          <Icon name="lucide:tags" />
+          {{ t('rules.menu') }}
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem @select="actions.deleteInbox">
           <Icon name="lucide:folder-x" />

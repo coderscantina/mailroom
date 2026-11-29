@@ -62,6 +62,8 @@ Errors are `{ error: { code, message, details? } }`. `code` is stable and listed
 | `GET /api/inboxes/{inbox}` | | `Inbox` | One inbox with its settings. 404 if unknown |
 | `PATCH /api/inboxes/{inbox}` | `InboxPatch` | `Inbox` | Change settings. An unknown name is created first, as a first mail would |
 | `DELETE /api/inboxes/{inbox}` | | 204 | Delete the inbox, its settings and its mail |
+| `GET /api/inboxes/{inbox}/rules` | | `RuleList` | The inbox's tag rules in the order they run |
+| `PUT /api/inboxes/{inbox}/rules` | `RuleList` | `RuleList` | Replace the rules as a whole. The answer has the tags normalized |
 | `GET /api/inboxes/{inbox}/messages` | `q`, `tz`, `limit`, `before` | `Page<MessageSummary>` | Same as `/api/messages` with `inbox:<inbox>` added to `q`. An unknown inbox is an empty page |
 | `GET /api/messages` | `q`, `tz`, `limit`, `before` | `Page<MessageSummary>` | Search across inboxes |
 | `POST /api/messages` | raw body, `?inbox=`, `?from=`, `?to=` (repeatable) | 201 `MessageSummary` | Ingest one message without SMTP |
@@ -74,8 +76,9 @@ Errors are `{ error: { code, message, details? } }`. `code` is stable and listed
 | `GET /api/messages/{id}/parts/{part}` | `?download=1` | the part's type | One decoded part |
 | `GET /api/messages/{id}/links` | `?kind=` | `{ items: Link[] }` | Extracted links in document order |
 | `GET /api/messages/{id}/codes` | | `{ items: Code[] }` | Extracted codes, primary first |
-| `GET /api/messages/{id}/html-check` | | `HtmlCheck` | HTML check against caniemail |
-| `POST /api/messages/{id}/link-check` | | `{ items: LinkCheck[] }` | Run the link check now |
+| `GET /api/messages/{id}/html-check` | | `HtmlCheck` | HTML check against caniemail, cached per message. 404 without an HTML part |
+| `GET /api/messages/{id}/link-check` | | `LinkCheckList` | The last link check. Sends no request: empty with `checked_at` null until it runs |
+| `POST /api/messages/{id}/link-check` | `?include_one_time=` (default false) | `LinkCheckList` | Run the link check now and store it. Verify, reset and magic links are skipped unless `include_one_time=true`, because some frameworks answer HEAD with their GET handler and use the link up |
 | `POST /api/messages/{id}/release` | `ReleaseRequest` | `Release` | Send the message to the relay |
 | `GET /api/tags` | `?inbox=` | `{ items: { name, count }[] }` | Tags with message counts, sorted by name |
 | `GET /api/wait` | see [wait](#wait) | `WaitResult` | Long poll for matching mail |
@@ -91,7 +94,8 @@ Rules:
 - `/html` inlines `cid:` images as `data:` URLs, adds `target="_blank" rel="noopener noreferrer"` to links, and sends `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; img-src data:` plus `https: http:` with `?remote=1`. Scripts never run.
 - `POST /api/messages` routes like SMTP: an `X-Inbox` header wins, then `?inbox=`, then `default`. The envelope sender is `?from=` or the `From` address. The envelope recipients are `?to=` or every `To`, `Cc` and `Bcc` address.
 - `PATCH /api/messages` and `DELETE /api/messages` need exactly one of `ids` and `q`. Neither or both is `invalid_request`. `q` may be empty, which selects every message, or every message in `inbox`.
-- `PATCH /api/inboxes/{inbox}` replaces each top-level key it contains and keeps the rest. `rules` is replaced as a whole. A rule with a bad query fails with `invalid_query` and `details.rule`, its index.
+- `PATCH /api/inboxes/{inbox}` replaces each top-level key it contains and keeps the rest. Tag rules are not part of it: they have their own route, `PUT /api/inboxes/{inbox}/rules`, so the rules editor saves them on their own (Mike, 2026-11-29). A rule with a bad query fails there with `invalid_query` and `details.rule`, its index.
+- In that patch, `max_messages` and `max_age_hours` are null or at least 1, and `chaos` is replaced as a whole, so a trigger it leaves out is off. A value out of range is `invalid_request` with `details.field`, such as `chaos.rcpt_to.code`. A lower cap deletes the mail over it before the response, and the response carries the counts after that.
 
 ### Shapes
 
@@ -102,7 +106,8 @@ Field names and types. `?` marks a field that can be `null`. The OpenAPI documen
 | `Address` | `name?: string`, `address: string` |
 | `InboxSummary` | `name`, `total: int`, `unread: int`, `latest_at?: time`, `chaos: bool` (any trigger on), `created_at: time` |
 | `Inbox` | `InboxSummary` plus `settings: InboxSettings` |
-| `InboxSettings` | `max_messages?: int` (null is off), `max_age_hours?: int` (null is off), `plus_address_tags: bool`, `chaos: { mail_from?, rcpt_to?, auth? }` each `{ code: int 400..599, probability: int 0..100 }`, `rules: { q, tags: string[] }[]` |
+| `InboxSettings` | `max_messages?: int` (null is off), `max_age_hours?: int` (null is off), `plus_address_tags: bool`, `chaos: { mail_from?, rcpt_to?, auth? }` each `{ code: int 400..599, probability: int 0..100 }` |
+| `RuleList` | `items: { q, tags: string[] }[]`, in the order the rules run. `q` empty matches every message, `tags` holds at least one |
 | `InboxPatch` | any subset of the `InboxSettings` keys |
 | `MessageSummary` | `id`, `inbox`, `received_at: time`, `date?: time`, `message_id?: string`, `from?: Address`, `to`, `cc`, `bcc`, `reply_to: Address[]`, `subject: string` (empty if none), `snippet: string`, `size: int` (raw bytes), `attachment_count`, `link_count`, `code_count: int`, `has_html: bool`, `read: bool`, `tags: string[]` |
 | `MessageDetail` | `MessageSummary` plus `text?: string`, `html?: string` (as sent), `headers: { name, value }[]` (in order, RFC 2047 decoded), `parts: Part[]` (one root), `attachments: Attachment[]` (tree order), `envelope: { mail_from: string, rcpt_to: string[] }`, `smtp_username?`, `client_addr?: string` (null without SMTP), `helo?: string`, `links: Link[]`, `codes: Code[]`, `releases: Release[]`, `parse_error?: string` |
@@ -111,8 +116,9 @@ Field names and types. `?` marks a field that can be `null`. The OpenAPI documen
 | `Link` | `url`, `text: string`, `source: html \| text \| header` (`header` for a `List-Unsubscribe` URL found in no body), `kind: verify \| reset \| magic \| unsubscribe \| other`, `primary: bool` |
 | `Code` | `value`, `confidence: high \| low`, `primary: bool` |
 | `MessagesPatch` | `ids?: id[]` or `q?: string` with `inbox?`, `tz?`, then `read?: bool`, `add_tags?: string[]`, `remove_tags?: string[]` |
-| `LinkCheck` | `url`, `ok: bool`, `status?: int`, `final_url?: string` (after redirects), `error?: string`, `ms: int` |
-| `HtmlCheck` | `dataset_revision`, `score: int 0..100`, `issues: { feature, title, severity: error \| warning, clients: string[], line?: int }[]`. Milestone 09 may add fields |
+| `LinkCheck` | `url`, `ok: bool` (final answer 2xx), `status?: int` (final answer), `final_url?: string` (after redirects), `redirects: { status: int, url }[]`, `error?: timeout \| dns \| connect \| tls \| too_many_redirects \| invalid_url \| protocol`, `skipped: bool` (a one-time link that got no request: `ok` false, no status, no error), `ms: int` |
+| `LinkCheckList` | `items: LinkCheck[]` (one per distinct http and https link, in document order), `checked_at?: time` |
+| `HtmlCheck` | `dataset_revision`, `score: int 0..100`, `pass: bool` (score at least 75), `features: int` (caniemail features found), `issues: { feature, title, severity: error \| warning, clients: string[], line?: int }[]`, `clients: { client, score: int, unsupported: string[], partial: string[] }[]`. An issue's `clients` lack the feature (`error`) or support it in part (`warning`), so one feature can give two issues. `score` is the share of supported feature and client pairs over every client caniemail tested, partial support counting half |
 | `ReleaseRequest` | `to?: string[]` (default: the envelope recipients), `from?: string`, `subject_prefix?: string` |
 | `Release` | `id`, `at: time`, `to: string[]`, `from?: string`, `subject_prefix?: string`, `ok: bool`, `reply: string` (the relay's last SMTP reply) |
 | `Info` | `version`, `git_sha`, `smtp: { addr, auth: bool, tls: none \| starttls \| implicit }`, `http: { addr }`, `data_dir`, `inbox_count`, `message_count`, `db_bytes: int`, `relay?: { host, port, tls, username? }`, `token_required: bool` |

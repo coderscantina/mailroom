@@ -10,6 +10,35 @@ Set the SMTP host to `127.0.0.1`, the port to `1025`, and the SMTP username to t
 
 When Mailroom runs with `MAILROOM_TOKEN`, add `-H "Authorization: Bearer $MAILROOM_TOKEN"` to every call below.
 
+## Test your real SMTP settings
+
+To check the login and TLS settings your app uses in production, start Mailroom with an auth file and TLS:
+
+```sh
+htpasswd -nbB shop s3cret > smtp-users          # shop:$2y$05$...
+echo 'ci:{PLAIN}pipeline:ci-mail' >> smtp-users  # for CRAM-MD5, with mail going to the inbox ci-mail
+mailroom serve --smtp-auth-file smtp-users --smtp-tls starttls
+```
+
+- `--smtp-tls starttls` offers STARTTLS on the SMTP port. `--smtp-tls implicit` expects TLS from the first byte, as port 465 does.
+- Without `--smtp-tls-cert` and `--smtp-tls-key`, Mailroom makes a self-signed certificate at `<data dir>/tls/smtp-cert.pem`. Hand that file to your client as a trusted CA, or switch certificate checks off in the test config.
+- With an auth file, mail needs a login. PLAIN and LOGIN work only inside TLS unless you pass `--smtp-auth-allow-insecure`. CRAM-MD5 needs a `{PLAIN}` entry, because it signs with the password itself.
+
+## Make sends fail on purpose
+
+Chaos makes an inbox answer SMTP commands with an error, so you see how your app retries. Set it in the UI under the inbox menu, "Inbox settings", or over the API:
+
+```sh
+# Every RCPT TO of sessions that log in as shop fails with 451.
+curl -s -X PATCH http://127.0.0.1:8025/api/inboxes/shop -H 'Content-Type: application/json' \
+  -d '{ "chaos": { "rcpt_to": { "code": 451, "probability": 100 } } }'
+
+# Off again.
+curl -s -X PATCH http://127.0.0.1:8025/api/inboxes/shop -H 'Content-Type: application/json' -d '{ "chaos": {} }'
+```
+
+The triggers are `auth`, `mail_from` and `rcpt_to`, each with a code from 400 to 599 and a probability in percent. They apply from the next SMTP command, with no restart. Chaos follows the SMTP login, so an `X-Inbox` header does not pick it.
+
 ## The two calls you need
 
 `GET /api/wait` holds the request until a matching mail arrives, then answers with it. It never polls: it listens to the server's live events.

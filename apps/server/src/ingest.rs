@@ -6,8 +6,8 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use mailroom_api::{Id, InboxName};
-use mailroom_store::{Committed, IngestedMessage};
+use mailroom_api::{Address, Id, InboxName};
+use mailroom_store::{Committed, Envelope, IngestedMessage};
 
 use crate::hub::{Event, Hub};
 use crate::state::State;
@@ -40,6 +40,28 @@ pub async fn ingest(state: &State, message: IngestedMessage) -> mailroom_store::
         .counts
         .changed(&state.hub, inbox, committed.total, committed.unread);
     Ok(committed)
+}
+
+/// The envelope of a message that came without SMTP, as `POST /api/messages` and
+/// `mailroom ingest` build it: the sender is `from` or the `From` address, the recipients
+/// are `to` or every `To`, `Cc` and `Bcc` address.
+pub fn envelope(raw: &[u8], from: Option<String>, to: Vec<String>) -> Envelope {
+    let headers = mailroom_mail::Mail::parse(raw).ingest(&[]);
+    let address = |address: &Address| address.address.clone();
+    Envelope {
+        mail_from: from
+            .or_else(|| headers.from.as_ref().map(address))
+            .unwrap_or_default(),
+        rcpt_to: if to.is_empty() {
+            [&headers.to, &headers.cc, &headers.bcc]
+                .into_iter()
+                .flatten()
+                .map(address)
+                .collect()
+        } else {
+            to
+        },
+    }
 }
 
 /// One retention pass at the clock's time, with its events. Returns how many messages went.

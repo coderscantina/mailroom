@@ -2,8 +2,11 @@ import { connect } from 'node:net'
 
 import { SMTP_PORT } from './servers'
 
-/** Sends one message over a raw SMTP session and returns the server's last reply line. */
-export async function sendMail(message: string): Promise<string> {
+/**
+ * Sends one message over a raw SMTP session and returns the reply to its data, or the first
+ * reply that refuses a command. `username` logs in first, which picks the inbox.
+ */
+export async function sendMail(message: string, username?: string): Promise<string> {
   const socket = connect(SMTP_PORT, '127.0.0.1')
   socket.setEncoding('utf8')
   let buffer = ''
@@ -22,9 +25,14 @@ export async function sendMail(message: string): Promise<string> {
     socket.destroy()
     return greeting
   }
-  for (const command of ['EHLO e2e.test', 'MAIL FROM:<app@e2e.test>', 'RCPT TO:<bob@e2e.test>', 'DATA']) {
+  const login = username ? [`AUTH PLAIN ${Buffer.from(`\0${username}\0any`).toString('base64')}`] : []
+  for (const command of ['EHLO e2e.test', ...login, 'MAIL FROM:<app@e2e.test>', 'RCPT TO:<bob@e2e.test>', 'DATA']) {
     socket.write(`${command}\r\n`)
-    await reply()
+    const answer = await reply()
+    if (/^[45]/.test(answer)) {
+      socket.end('QUIT\r\n')
+      return answer
+    }
   }
   socket.write(`${message.replace(/\r?\n/g, '\r\n')}\r\n.\r\n`)
   const accepted = await reply()
