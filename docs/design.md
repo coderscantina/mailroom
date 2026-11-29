@@ -46,7 +46,7 @@ The `design-variants` skill adds rules here with the date and the rejected varia
 Settled on 2026-11-29 over two rounds of variants. Round 1 scores: layout 9, list 9. Round 2 scores: unread row 10, list 8, layout 8, phone 9.
 
 - The layout is the mail client: sidebar, list, reader. A row has three lines: the sender and the time, then the subject with its markers (attachment, code, link, a warning for a failed check), then a muted snippet. Rows are grouped by day.
-- An unread row is bold and carries a 6px accent dot in a 16px left gutter. The row text stays aligned with the day labels. A read row steps back to 70% opacity. A selected row is always at full opacity, on the gray tint.
+- An unread row is bold and carries a 6px accent dot in a 16px left gutter. The row text stays aligned with the day labels. A read row steps back by dimming its sender and subject to 70% opacity. The time and snippet keep their muted ink, because dimming them too fails WCAG AA contrast in both themes (found by axe in milestone 04, 2026-11-29). A selected row is always at full opacity, on the gray tint.
 - On a phone, the list and the reader are two steps, with a back action.
 - Rejected:
   - B, a dense one-line table at 40px (round 1, 6 on every item). It held more mail but read worse.
