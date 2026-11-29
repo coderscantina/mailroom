@@ -49,7 +49,9 @@ async fn app() -> App {
         "--disk-reserve",
         "0",
     ];
-    let Command::Serve(args) = Cli::try_parse_from(args).unwrap().command;
+    let Command::Serve(args) = Cli::try_parse_from(args).unwrap().command else {
+        unreachable!("parsed serve")
+    };
     let state = State::new(args, Clock::system()).await.unwrap();
     let web = WebSource::Dir(tempfile::tempdir().unwrap().keep());
     let ctx = Ctx {

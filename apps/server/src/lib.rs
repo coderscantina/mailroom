@@ -1,10 +1,13 @@
-//! The `mailroom` server: startup, config, the live hub and the SMTP and HTTP listeners.
+//! The `mailroom` server: startup, config, the live hub, the SMTP and HTTP listeners, MCP and
+//! the client commands.
 
+pub mod cli;
 pub mod clock;
 pub mod config;
 pub mod http;
 pub mod hub;
 pub mod ingest;
+pub mod mcp;
 pub mod smtp_listener;
 pub mod state;
 pub mod wait;

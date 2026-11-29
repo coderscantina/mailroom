@@ -25,6 +25,20 @@ pub struct Cli {
 pub enum Command {
     /// Runs the SMTP listener, the HTTP server and the UI.
     Serve(ServeArgs),
+    /// Relays MCP between stdio and a running server, for agents that start a process.
+    Mcp(crate::cli::McpArgs),
+    /// Reads a message from stdin and submits it, like sendmail. Also runs when the binary is
+    /// called `sendmail`. Takes `-t`, `-i`, `-f <sender>`, `--inbox <name>` and recipients.
+    #[command(disable_help_flag = true)]
+    Sendmail(crate::cli::SendmailArgs),
+    /// Waits for mail in an inbox and prints it, or just its code or link.
+    Wait(crate::cli::WaitArgs),
+    /// Lists messages, newest first.
+    List(crate::cli::ListArgs),
+    /// Stores .eml files, folders of them and mbox files, through the server or offline.
+    Ingest(crate::cli::IngestArgs),
+    /// Writes an inbox as mbox or as a folder of .eml files, through the server or offline.
+    Export(crate::cli::ExportArgs),
 }
 
 impl Cli {
@@ -36,8 +50,9 @@ impl Cli {
 
     fn from_matches(matches: &ArgMatches) -> anyhow::Result<Self> {
         let mut cli = Self::from_arg_matches(matches)?;
-        let Command::Serve(args) = &mut cli.command;
-        if let Some(("serve", matches)) = matches.subcommand() {
+        if let (Command::Serve(args), Some(("serve", matches))) =
+            (&mut cli.command, matches.subcommand())
+        {
             args.apply_config_file(matches)?;
         }
         Ok(cli)
@@ -254,7 +269,9 @@ mod tests {
     #[test]
     fn serve_defaults_match_the_briefing() {
         let cli = Cli::try_parse_from(["mailroom", "serve"]).unwrap();
-        let Command::Serve(args) = cli.command;
+        let Command::Serve(args) = cli.command else {
+            unreachable!("parsed serve")
+        };
         assert_eq!(args.smtp_bind.to_string(), "127.0.0.1:1025");
         assert_eq!(args.http_bind.to_string(), "127.0.0.1:8025");
         assert_eq!(args.max_message_size, 25 * 1024 * 1024);
@@ -264,8 +281,10 @@ mod tests {
 
     fn load(args: &[&str]) -> anyhow::Result<ServeArgs> {
         let matches = Cli::command().try_get_matches_from(args)?;
-        let Command::Serve(args) = Cli::from_matches(&matches)?.command;
-        Ok(args)
+        match Cli::from_matches(&matches)?.command {
+            Command::Serve(args) => Ok(args),
+            other => anyhow::bail!("not serve: {other:?}"),
+        }
     }
 
     fn config_file(text: &str) -> (tempfile::TempDir, String) {
