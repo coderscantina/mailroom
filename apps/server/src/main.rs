@@ -55,6 +55,8 @@ fn tune_allocator() {
     unsafe extern "C" {
         fn mi_option_set(option: i32, value: std::ffi::c_long);
     }
+    // Indexes into `mi_option_e` in libmimalloc-sys 0.1.49, c_src/mimalloc/v3/include/mimalloc.h.
+    // The crate exports no constant for them; recheck both when bumping the pinned mimalloc.
     const ARENA_EAGER_COMMIT: i32 = 4;
     const PURGE_DELAY: i32 = 15;
     // SAFETY: `mi_option_set` only stores the value, and nothing else touches the options.

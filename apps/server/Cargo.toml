@@ -59,7 +59,8 @@ utoipa-axum.workspace = true
 # musl's own allocator is slow under many threads (ingest ran at 45% of glibc in the same VM),
 # so musl builds use mimalloc. Other targets keep the system allocator.
 [target.'cfg(target_env = "musl")'.dependencies]
-mimalloc = "0.1.52"
+# Pinned: main.rs sets options by their index in the bundled mimalloc 3 header.
+mimalloc = "=0.1.52"
 
 [dev-dependencies]
 # A real MCP client for the tests, over HTTP and over the stdio bridge.
