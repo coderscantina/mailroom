@@ -5,6 +5,7 @@ mod access;
 mod api;
 mod error;
 mod events;
+mod extract;
 mod web;
 
 use std::net::SocketAddr;
@@ -63,6 +64,10 @@ fn api_routes() -> OpenApiRouter<Ctx> {
         .routes(routes!(api::inboxes))
         .routes(routes!(api::sign_in, api::sign_out))
         .routes(routes!(events::events))
+        .routes(routes!(extract::links))
+        .routes(routes!(extract::codes))
+        .routes(routes!(extract::wait))
+        .routes(routes!(extract::assert))
         .routes(routes!(api::openapi))
         .routes(routes!(api::healthz))
 }

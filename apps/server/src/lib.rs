@@ -7,6 +7,7 @@ pub mod hub;
 pub mod ingest;
 pub mod smtp_listener;
 pub mod state;
+pub mod wait;
 
 use tokio::task::JoinSet;
 

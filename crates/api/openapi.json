@@ -6,6 +6,47 @@
     "version": "0.0.0"
   },
   "paths": {
+    "/api/assert": {
+      "post": {
+        "tags": [
+          "wait"
+        ],
+        "summary": "Checks one expectation and always answers 200 with the verdict.",
+        "operationId": "assert",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssertRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The verdict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssertResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/events": {
       "get": {
         "tags": [
@@ -119,6 +160,117 @@
         }
       }
     },
+    "/api/messages/{id}/codes": {
+      "get": {
+        "tags": [
+          "messages"
+        ],
+        "summary": "The extracted one-time codes of a message, primary first.",
+        "operationId": "codes",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "A message id, or `latest`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "inbox",
+            "in": "query",
+            "description": "With `latest` as the id: the newest message of this inbox.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The codes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/messages/{id}/links": {
+      "get": {
+        "tags": [
+          "messages"
+        ],
+        "summary": "The extracted links of a message, in document order.",
+        "operationId": "links",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "A message id, or `latest`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "description": "Only links of this kind.",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/LinkKind"
+            }
+          },
+          {
+            "name": "inbox",
+            "in": "query",
+            "description": "With `latest` as the id: the newest message of this inbox.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The links",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/openapi.json": {
       "get": {
         "tags": [
@@ -191,6 +343,116 @@
         "responses": {
           "204": {
             "description": "Signed out"
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/wait": {
+      "get": {
+        "tags": [
+          "wait"
+        ],
+        "summary": "Holds the request until enough matching messages exist. 408 `wait_timeout` when the\ntimeout runs out.",
+        "operationId": "wait",
+        "parameters": [
+          {
+            "name": "inbox",
+            "in": "query",
+            "description": "The inbox to watch. An unknown name waits for its first mail.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "A search query.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "description": "For dates in `q`: an IANA zone or an offset. Default `UTC`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "description": "`now` (default), `0`, a duration such as `2m`, a message id or an RFC 3339 time.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "2m"
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "description": "How many matching messages to wait for, 1 to 100. Default 1.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "timeout",
+            "in": "query",
+            "description": "`500ms`, `10s`, `2m` or a bare number of seconds. Default `10s`, at most 120 s.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "10s"
+          },
+          {
+            "name": "extract",
+            "in": "query",
+            "description": "Only messages with a primary code or primary link count.",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Extract"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The matching messages, oldest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaitResult"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "The timeout ran out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           },
           "default": {
             "description": "An error",
@@ -282,6 +544,126 @@
           }
         }
       },
+      "AssertRequest": {
+        "type": "object",
+        "description": "`POST /api/assert`. `q`, `tz` and `since` work as in a wait, `since` defaulting to `0`.",
+        "required": [
+          "inbox",
+          "expect"
+        ],
+        "properties": {
+          "expect": {
+            "$ref": "#/components/schemas/Expect"
+          },
+          "inbox": {
+            "$ref": "#/components/schemas/InboxName"
+          },
+          "q": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "since": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "0"
+          },
+          "tz": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "within": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "How long to watch, such as `5s`. Default `0s`, at most 120 s.",
+            "example": "5s"
+          }
+        }
+      },
+      "AssertResult": {
+        "type": "object",
+        "description": "The verdict of an assert. `reason` names the expectation and what was found.",
+        "required": [
+          "pass",
+          "reason",
+          "matched"
+        ],
+        "properties": {
+          "matched": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Messages that match `q`.",
+            "minimum": 0
+          },
+          "message_id": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Id",
+                "description": "The message the expectation was judged on."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pass": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "Code": {
+        "type": "object",
+        "description": "One extracted one-time code.",
+        "required": [
+          "value",
+          "confidence",
+          "primary"
+        ],
+        "properties": {
+          "confidence": {
+            "$ref": "#/components/schemas/Confidence"
+          },
+          "primary": {
+            "type": "boolean",
+            "description": "The first `high` code, or the first code when none is `high`."
+          },
+          "value": {
+            "type": "string"
+          }
+        }
+      },
+      "CodeList": {
+        "type": "object",
+        "description": "`GET /api/messages/{id}/codes`: codes, primary first.",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Code"
+            }
+          }
+        }
+      },
+      "Confidence": {
+        "type": "string",
+        "enum": [
+          "low",
+          "high"
+        ]
+      },
       "ErrorBody": {
         "type": "object",
         "description": "Every error response body.",
@@ -314,6 +696,79 @@
           "ingest_busy",
           "insufficient_storage"
         ]
+      },
+      "Expect": {
+        "oneOf": [
+          {
+            "type": "string",
+            "description": "No message matches.",
+            "enum": [
+              "none"
+            ]
+          },
+          {
+            "type": "object",
+            "description": "Exactly this many messages match.",
+            "required": [
+              "count"
+            ],
+            "properties": {
+              "count": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Exactly this many messages match.",
+                "minimum": 0
+              }
+            }
+          },
+          {
+            "type": "string",
+            "description": "The newest matching message has a primary code.",
+            "enum": [
+              "has_code"
+            ]
+          },
+          {
+            "type": "object",
+            "description": "The newest matching message has a link of this kind.",
+            "required": [
+              "has_link_kind"
+            ],
+            "properties": {
+              "has_link_kind": {
+                "$ref": "#/components/schemas/LinkKind",
+                "description": "The newest matching message has a link of this kind."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The newest matching message's subject contains the text, case-insensitive.",
+            "required": [
+              "subject_contains"
+            ],
+            "properties": {
+              "subject_contains": {
+                "type": "string",
+                "description": "The newest matching message's subject contains the text, case-insensitive."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The newest matching message's text, or its HTML as text, contains the text,\ncase-insensitive.",
+            "required": [
+              "body_contains"
+            ],
+            "properties": {
+              "body_contains": {
+                "type": "string",
+                "description": "The newest matching message's text, or its HTML as text, contains the text,\ncase-insensitive."
+              }
+            }
+          }
+        ],
+        "description": "What an assert checks. `\"none\"` and `\"has_code\"` are strings, the rest objects with one key."
       },
       "Health": {
         "type": "object",
@@ -348,6 +803,11 @@
             "type": "string"
           }
         }
+      },
+      "Id": {
+        "type": "string",
+        "description": "A message id: a ULID, sortable by arrival. Written in uppercase, accepted in any case.",
+        "example": "01JDXK3M8Q2V7T5R9W4Y6Z0ABC"
       },
       "InboxCounts": {
         "type": "object",
@@ -512,6 +972,71 @@
             "type": "string"
           }
         }
+      },
+      "Link": {
+        "type": "object",
+        "description": "One extracted link. The URL is exactly as sent.",
+        "required": [
+          "url",
+          "text",
+          "source",
+          "kind",
+          "primary"
+        ],
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/LinkKind"
+          },
+          "primary": {
+            "type": "boolean",
+            "description": "The first `verify`, `reset` or `magic` link. At most one per message."
+          },
+          "source": {
+            "$ref": "#/components/schemas/LinkSource"
+          },
+          "text": {
+            "type": "string",
+            "description": "The anchor text, `\"\"` for links from text and headers."
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "LinkKind": {
+        "type": "string",
+        "description": "What a link is for. `verify`, `reset` and `magic` need a token in the URL.",
+        "enum": [
+          "verify",
+          "reset",
+          "magic",
+          "unsubscribe",
+          "other"
+        ]
+      },
+      "LinkList": {
+        "type": "object",
+        "description": "`GET /api/messages/{id}/links`: links in document order.",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            }
+          }
+        }
+      },
+      "LinkSource": {
+        "type": "string",
+        "description": "Where a link was found.",
+        "enum": [
+          "html",
+          "text",
+          "header"
+        ]
       },
       "MessageIds": {
         "type": "object",
@@ -776,6 +1301,33 @@
           "starttls",
           "implicit"
         ]
+      },
+      "WaitResult": {
+        "type": "object",
+        "description": "`GET /api/wait`: exactly `count` messages, oldest first, and the primary code and link of\nthe last one.",
+        "required": [
+          "messages"
+        ],
+        "properties": {
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "link": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MessageSummary"
+            }
+          }
+        }
       }
     },
     "securitySchemes": {
