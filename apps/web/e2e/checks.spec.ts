@@ -25,7 +25,7 @@ test('the Checks tab shows the HTML check and runs the link check only on reques
     'Subject: Checks journey',
     'Content-Type: text/html; charset=utf-8',
     '',
-    `<div style="display:flex"><a href="${base}/ok">Fine</a> <a href="${base}/missing">Gone</a></div>`,
+    `<div style="display:flex"><a href="${base}/ok">Fine</a> <a href="${base}/missing">Gone</a> <a href="${base}/reset?token=abc">Reset your password</a></div>`,
   ].join('\r\n')
   const response = await request.post(`/api/messages?inbox=${inbox}`, {
     data: Buffer.from(mail),
@@ -41,10 +41,15 @@ test('the Checks tab shows the HTML check and runs the link check only on reques
   expect(seen, 'opening the message and the tab sends nothing to its links').toEqual([])
 
   await page.locator('[data-demo="run-link-check"]').click()
-  await expect(page.locator('[data-demo="link-result"]')).toHaveCount(2)
-  await expect(page.locator('[data-demo="link-result"][data-ok="false"]')).toContainText('404')
+  await expect(page.locator('[data-demo="link-result"]')).toHaveCount(3)
+  await expect(page.locator('[data-demo="link-result"][data-ok="false"][data-skipped="false"]')).toContainText('404')
+  await expect(page.locator('[data-demo="link-result"][data-skipped="true"]')).toContainText('Skipped: one-time link')
   await expect(page.locator('[data-demo="check-status"]')).toContainText('1 broken')
-  expect(seen.map((line) => line.split(' ')[1]).sort()).toEqual(['/missing', '/missing', '/ok'])
+  expect(seen.map((line) => line.split(' ')[1]).sort(), 'the reset link got no request').toEqual(['/missing', '/missing', '/ok'])
+
+  await page.locator('[data-demo="run-one-time"]').click()
+  await expect(page.locator('[data-demo="link-result"][data-skipped="true"]')).toHaveCount(0)
+  expect(seen.map((line) => line.split(' ')[1])).toContain('/reset?token=abc')
 
   const results = await new AxeBuilder({ page }).include('[data-demo="checks"]').analyze()
   expect(results.violations.map((violation) => violation.id)).toEqual([])

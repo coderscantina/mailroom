@@ -15,10 +15,10 @@ const { copied, copy } = useCopy()
 
 const checkLabel = computed(() => {
   const check = props.facts.check
-  if (!check || !check.failed) return t('reader.checksPass')
-  if (check.score === null) return t('reader.checkBroken', { broken: check.broken })
+  if (!check || (!check.failed && !check.low)) return t('reader.checksPass')
   const values = { score: check.score, broken: check.broken }
-  return check.broken ? t('reader.checkFailedBroken', values) : t('reader.checkFailed', values)
+  if (!check.failed) return t('reader.checkFailed', values)
+  return check.low ? t('reader.checkFailedBroken', values) : t('reader.checkBroken', values)
 })
 
 useShortcut({
@@ -101,6 +101,7 @@ useShortcut({
       :class="facts.check.failed ? 'font-medium text-warning-background dark:text-warning-foreground' : 'text-muted'"
     >
       <Icon
+        v-if="facts.check.failed || !facts.check.low"
         :name="facts.check.failed ? 'lucide:triangle-alert' : 'lucide:check'"
         size="16"
         aria-hidden="true"

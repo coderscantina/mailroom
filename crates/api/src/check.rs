@@ -109,6 +109,11 @@ pub struct LinkCheck {
     /// The redirects followed, in order.
     pub redirects: Vec<Redirect>,
     pub error: Option<LinkError>,
+    /// A one-time link (`verify`, `reset` or `magic`) that was not requested, because
+    /// requesting it can use it up. `ok` is false and nothing else is set. Ask with
+    /// `include_one_time` to check it.
+    #[serde(default)]
+    pub skipped: bool,
     /// Time from the first request to the final answer.
     pub ms: u32,
 }

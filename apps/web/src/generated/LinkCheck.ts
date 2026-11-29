@@ -23,6 +23,12 @@ final_url: string | null,
  */
 redirects: Array<Redirect>, error: LinkError | null, 
 /**
+ * A one-time link (`verify`, `reset` or `magic`) that was not requested, because
+ * requesting it can use it up. `ok` is false and nothing else is set. Ask with
+ * `include_one_time` to check it.
+ */
+skipped: boolean, 
+/**
  * Time from the first request to the final answer.
  */
 ms: number, };

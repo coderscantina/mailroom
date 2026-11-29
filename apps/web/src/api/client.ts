@@ -199,9 +199,13 @@ export class ApiClient {
     return this.json(`/api/messages/${encodeURIComponent(id)}/link-check`, { signal })
   }
 
-  /** Runs the link check now: the server requests every link of the message. */
-  runLinkCheck(id: string): Promise<LinkCheckList> {
-    return this.json(`/api/messages/${encodeURIComponent(id)}/link-check`, { method: 'POST' })
+  /**
+   * Runs the link check now: the server requests the links of the message. Verify, reset and
+   * magic links are skipped unless `includeOneTime`, because a request can use them up.
+   */
+  runLinkCheck(id: string, includeOneTime = false): Promise<LinkCheckList> {
+    const query = includeOneTime ? '?include_one_time=true' : ''
+    return this.json(`/api/messages/${encodeURIComponent(id)}/link-check${query}`, { method: 'POST' })
   }
 
   patchMessages(body: MessagesPatch): Promise<Updated> {

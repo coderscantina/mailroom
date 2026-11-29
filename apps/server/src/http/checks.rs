@@ -21,6 +21,16 @@ pub struct CheckArgs {
     inbox: Option<String>,
 }
 
+#[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct RunArgs {
+    /// With the id `latest`: the newest message of this inbox.
+    inbox: Option<String>,
+    /// Also request verify, reset and magic links. Default false.
+    #[serde(default)]
+    include_one_time: bool,
+}
+
 /// The HTML body against caniemail: a score, the features some clients lack, and a score per
 /// client. Computed on the first request and cached. 404 without an HTML body.
 #[utoipa::path(
@@ -74,12 +84,14 @@ pub async fn link_check(
 
 /// Runs the link check now: a HEAD request to each distinct http and https link, GET when
 /// HEAD fails, redirects followed. 200 links, 8 at a time, 5 s per link, 5 redirects and 30 s
-/// in total. Stores the result and sends `message.link_checked`.
+/// in total. Verify, reset and magic links are one-time and some frameworks answer HEAD with
+/// their GET handler, so they are returned as skipped unless `include_one_time` is true.
+/// Stores the result and sends `message.link_checked`.
 #[utoipa::path(
     post,
     path = "/api/messages/{id}/link-check",
     tag = "checks",
-    params(("id" = String, Path, description = "A message id, or `latest`"), CheckArgs),
+    params(("id" = String, Path, description = "A message id, or `latest`"), RunArgs),
     responses(
         (status = 200, description = "The link check", body = LinkCheckList),
         (status = "default", description = "An error", body = ErrorBody),
@@ -88,15 +100,21 @@ pub async fn link_check(
 pub async fn run_link_check(
     State(ctx): State<Ctx>,
     Path(id): Path<String>,
-    QueryArgs(args): QueryArgs<CheckArgs>,
+    QueryArgs(args): QueryArgs<RunArgs>,
 ) -> Result<Json<LinkCheckList>, Failure> {
     let id = resolve(&ctx, &id, args.inbox.as_deref()).await?;
     let store = &ctx.state.store;
     let extracted = store.extraction(id).await?.ok_or_else(no_message)?;
     let checker = &ctx.state.links;
-    let urls = checker.select(extracted.links.into_iter().map(|link| link.url));
+    let targets = checker.select(
+        extracted
+            .links
+            .into_iter()
+            .map(|link| (link.url, link.kind)),
+        args.include_one_time,
+    );
     let items = checker
-        .check(urls)
+        .check(targets)
         .await
         .map_err(|error| Failure(ApiError::new(ErrorCode::Internal, error.to_string())))?;
     let checked_at = ctx.state.clock.now();
