@@ -12,8 +12,8 @@ use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, ReadBuf};
 use tokio_rustls::TlsAcceptor;
 use tokio_rustls::server::TlsStream;
 
-/// Longest command line, in bytes. RFC 5321 asks for 512. AUTH responses and SMTPUTF8
-/// addresses need more room.
+/// Longest command line, in bytes up to its LF. RFC 5321 asks for 512. AUTH responses and
+/// SMTPUTF8 addresses need more room.
 const MAX_LINE: usize = 4096;
 
 /// The end of DATA: a line with only a dot.
@@ -150,6 +150,10 @@ impl<S: AsyncRead + AsyncWrite + Unpin> Connection<S> {
     pub async fn read_line(&mut self) -> io::Result<Line> {
         loop {
             if let Some(end) = memchr(b'\n', &self.input) {
+                // A whole line can arrive in one read, so its length is checked here too.
+                if end > MAX_LINE {
+                    return Ok(Line::TooLong);
+                }
                 let line = self.input[..end]
                     .strip_suffix(b"\r")
                     .unwrap_or(&self.input[..end]);

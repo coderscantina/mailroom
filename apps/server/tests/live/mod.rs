@@ -27,10 +27,25 @@ impl Live {
 
     /// Like `start`, with `config` as the server's `config.toml`.
     pub fn start_with_config(config: &str) -> Self {
+        Self::spawn(config, None)
+    }
+
+    /// Like `start`, with an access token the server reads from a file. `client` sends it.
+    pub fn start_with_token(token: &str) -> Self {
+        Self::spawn("", Some(token))
+    }
+
+    fn spawn(config: &str, token: Option<&str>) -> Self {
         let data_dir = tempfile::tempdir().unwrap();
         let config_file = data_dir.path().join("config.toml");
         std::fs::write(&config_file, config).unwrap();
-        let mut process = Command::new(BIN)
+        let token_file = token.map(|token| {
+            let file = data_dir.path().join("token");
+            std::fs::write(&file, token).unwrap();
+            file
+        });
+        let mut command = Command::new(BIN);
+        command
             .args(["serve", "--disk-reserve", "0", "--config"])
             .arg(&config_file)
             .arg("--data-dir")
@@ -38,9 +53,13 @@ impl Live {
             .args(["--smtp-bind", "127.0.0.1:0", "--http-bind", "127.0.0.1:0"])
             .env("MAILROOM_LOG", "info")
             .env_remove("MAILROOM_CONFIG")
-            .stderr(Stdio::piped())
-            .spawn()
-            .unwrap();
+            .env_remove("MAILROOM_TOKEN")
+            .env_remove("MAILROOM_TOKEN_FILE")
+            .stderr(Stdio::piped());
+        if let Some(file) = &token_file {
+            command.arg("--token-file").arg(file);
+        }
+        let mut process = command.spawn().unwrap();
         let mut log = BufReader::new(process.stderr.take().unwrap())
             .lines()
             .map_while(Result::ok);
@@ -61,7 +80,7 @@ impl Live {
         let url = http.expect("the server logs its HTTP address");
         let client = Client::new(&Remote {
             url: url.clone(),
-            token_file: None,
+            token_file,
         })
         .unwrap();
         Self {

@@ -7,6 +7,9 @@
 //! names the inbox. With one, mail needs a login that matches an entry, and PLAIN and LOGIN
 //! need TLS unless [`Config::auth_allow_insecure`] is set. [`Chaos`] makes MAIL FROM, RCPT TO
 //! or AUTH fail on purpose for the session's inbox.
+//!
+//! A session ends at once when the client speaks HTTP, and after [`MAX_FAILED_LOGINS`] wrong
+//! logins.
 
 mod auth;
 mod chaos;
@@ -27,6 +30,10 @@ pub use auth::{AuthFile, AuthFileError};
 pub use chaos::{Chaos, Dice, Trigger};
 use connection::{Connection, Data, Line};
 pub use tls::{SelfSigned, Tls, TlsAcceptor, acceptor, self_signed};
+
+/// Wrong logins one session may make against an auth file. The one that reaches the count
+/// is answered 421 and the connection closes.
+pub const MAX_FAILED_LOGINS: u32 = 10;
 
 /// Limits and names of a listener.
 #[derive(Debug, Clone)]
@@ -118,6 +125,7 @@ where
         helo: None,
         username: None,
         inbox: None,
+        failed_logins: 0,
         mail_from: None,
         rcpt_to: Vec::new(),
         size_hint: 0,
@@ -144,6 +152,8 @@ struct Session<'a, S> {
     username: Option<String>,
     /// See [`Delivery::inbox`].
     inbox: Option<String>,
+    /// Logins the auth file refused in this session.
+    failed_logins: u32,
     mail_from: Option<String>,
     rcpt_to: Vec<String>,
     /// The SIZE the client announced with MAIL FROM, to size the DATA buffer.
@@ -197,6 +207,14 @@ impl<S: AsyncRead + AsyncWrite + Unpin> Session<'_, S> {
                     .reply("252 2.1.5 Send some mail, I will try"),
                 "QUIT" => {
                     self.connection.reply("221 2.0.0 Bye");
+                    return Ok(());
+                }
+                // A web page can post to this port, and the lines of its body would run as
+                // commands. The request line comes first, so the session ends there.
+                "GET" | "POST" | "PUT" | "HEAD" | "OPTIONS" | "PATCH" | "DELETE" | "CONNECT"
+                | "TRACE" => {
+                    self.connection
+                        .reply("554 5.5.1 This is SMTP, not HTTP, closing");
                     return Ok(());
                 }
                 _ => self.connection.reply("500 5.5.2 Unrecognized command"),
@@ -404,7 +422,7 @@ impl<S: AsyncRead + AsyncWrite + Unpin> Session<'_, S> {
 
     /// AUTH PLAIN, LOGIN and CRAM-MD5. Without an auth file every username and password
     /// passes and the username names the inbox. Returns false when the connection closed
-    /// inside the exchange.
+    /// inside the exchange, or has to close after too many wrong logins.
     async fn auth(&mut self, args: &str, handler: &impl Handler) -> io::Result<bool> {
         if self.username.is_some() {
             self.connection.reply("503 5.5.1 Already authenticated");
@@ -493,6 +511,12 @@ impl<S: AsyncRead + AsyncWrite + Unpin> Session<'_, S> {
             }
         };
         let Some(inbox) = inbox else {
+            self.failed_logins += 1;
+            if self.failed_logins >= MAX_FAILED_LOGINS {
+                self.connection
+                    .reply("421 4.7.0 Too many failed logins, closing");
+                return Ok(false);
+            }
             self.connection
                 .reply("535 5.7.8 Authentication credentials invalid");
             return Ok(true);

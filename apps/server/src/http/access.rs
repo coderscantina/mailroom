@@ -147,10 +147,17 @@ fn forbidden_host(message: &str) -> Response {
 }
 
 /// The host name of a `Host` value: `localhost:8025` gives `localhost`, `[::1]:8025` gives
-/// `::1`.
+/// `::1`. Empty when anything but a port follows the closing bracket, as in
+/// `[::1].evil.test`.
 fn host_name(host: &str) -> &str {
     if let Some(rest) = host.strip_prefix('[') {
-        return rest.split(']').next().unwrap_or_default();
+        let (name, after) = rest.split_once(']').unwrap_or_default();
+        let port = after.strip_prefix(':').unwrap_or(after);
+        let only_port = after.is_empty() || after.starts_with(':');
+        return match only_port && port.bytes().all(|b| b.is_ascii_digit()) {
+            true => name,
+            false => "",
+        };
     }
     host.rsplit_once(':').map_or(host, |(name, port)| {
         if port.chars().all(|c| c.is_ascii_digit()) {
@@ -237,7 +244,15 @@ mod tests {
         ] {
             assert!(host_allowed(host, false), "{host}");
         }
-        for host in ["evil.test:8025", "localhost.evil.test", "mailroom"] {
+        for host in [
+            "evil.test:8025",
+            "localhost.evil.test",
+            "mailroom",
+            "127.0.0.1.evil.test",
+            "[::1].evil.test",
+            "[::1]evil.test:8025",
+            "[::1",
+        ] {
             assert!(!host_allowed(host, false), "{host}");
             assert!(host_allowed(host, true), "{host}");
         }
