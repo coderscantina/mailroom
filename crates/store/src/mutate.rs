@@ -265,6 +265,7 @@ impl Writer {
             .await?;
         tx.commit().await?;
         self.inboxes.remove(&name);
+        self.chaos.set(&name, Default::default());
         Ok(Mutated {
             changes: vec![InboxChange {
                 inbox: name,
