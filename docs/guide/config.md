@@ -37,26 +37,62 @@ The client commands (`mcp`, `sendmail`, `wait`, `list`, and `ingest` and `export
 | `--disk-reserve <size>` | `MAILROOM_DISK_RESERVE` | `1GB` | Free disk to keep. Below it, ingest answers SMTP 452 |
 | `--token-file <path>` | `MAILROOM_TOKEN_FILE` | none | File with the access token |
 | (none) | `MAILROOM_TOKEN` | none | The access token itself, instead of a file |
+| `--allow-host <name>` | `MAILROOM_ALLOW_HOST` | none | Host name a reverse proxy forwards, any port. Repeat the flag or separate names with commas. Needs a token, see [behind a reverse proxy](#behind-a-reverse-proxy) |
 | `--smtp-auth-file <path>` | `MAILROOM_SMTP_AUTH_FILE` | none | SMTP logins, see [app setup](app-setup.md#logins-and-tls) |
 | `--smtp-auth-allow-insecure` | `MAILROOM_SMTP_AUTH_ALLOW_INSECURE` | off | Accept PLAIN and LOGIN without TLS |
 | `--smtp-tls <mode>` | `MAILROOM_SMTP_TLS` | `none` | `none`, `starttls` or `implicit` |
 | `--smtp-tls-cert <path>` | `MAILROOM_SMTP_TLS_CERT` | generated | PEM certificate chain. Needs `--smtp-tls-key` |
 | `--smtp-tls-key <path>` | `MAILROOM_SMTP_TLS_KEY` | generated | PEM private key |
 | (none) | `MAILROOM_RELAY_PASSWORD` | none | The [relay](#relay) password |
-| (none) | `MAILROOM_LOG` | `info` | Log filter, such as `debug` or `mailroom_server=debug` |
+| (none) | `MAILROOM_LOG` | `info,rmcp=warn` | Log filter, such as `debug` or `mailroom_server=debug`. See [logs](#logs) |
 
 Boolean flags take no value: `--smtp-auth-allow-insecure`. For the variable, set it to `true`.
 
 ### Access token
 
-Mailroom listens on `127.0.0.1` without a token. Any other bind address needs one, and startup fails with a message when there is none:
+Mailroom listens on `127.0.0.1` without a token. Any other bind address needs one, and so does `--allow-host`. Startup fails with a message when there is none, and when the token is shorter than 16 characters:
 
 ```sh
 openssl rand -hex 24 > mailroom.token
 mailroom serve --http-bind 0.0.0.0:8025 --token-file mailroom.token
 ```
 
-With a token, the API and MCP need `Authorization: Bearer <token>`, and the UI asks for it once. `/healthz` stays open. The HTTP server also checks the `Host` and `Origin` headers, so a web page cannot reach it by DNS rebinding.
+With a token, the API and MCP need `Authorization: Bearer <token>`, and the UI asks for it once. `/healthz` stays open. The HTTP server also checks the `Host` and `Origin` headers, so a web page cannot reach it by DNS rebinding. Requests to the API and MCP that a browser marks `Sec-Fetch-Site: cross-site` are refused, so a page on another site cannot load mail through your browser. Scripts and agents send no such header. The UI itself can still be framed, for IDE preview panes.
+
+### Network access
+
+On a network bind, or behind `--allow-host`, the token, the session cookie and the mail travel as plain HTTP. Put a TLS proxy in front, and keep Mailroom itself bound to loopback when the proxy runs on the same machine.
+
+#### Behind a reverse proxy
+
+A proxy forwards the host name from the address bar. Name it with `--allow-host` so Mailroom accepts it in `Host` and `Origin`:
+
+```sh
+mailroom serve --allow-host mail.example.test --token-file mailroom.token
+```
+
+A minimal nginx server block, with certificates you already have:
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name mail.example.test;
+    ssl_certificate     /etc/ssl/mail.example.test.pem;
+    ssl_certificate_key /etc/ssl/mail.example.test.key;
+
+    location / {
+        proxy_pass http://127.0.0.1:8025;
+        proxy_set_header Host $host;
+        proxy_http_version 1.1;
+        proxy_buffering off;   # keeps the live event stream flowing
+        proxy_read_timeout 1h;
+    }
+}
+```
+
+#### Open SMTP
+
+SMTP is not covered by the HTTP token. When it binds beyond loopback without `--smtp-auth-file`, anyone who can reach the port can send mail into Mailroom, though they cannot read any. Startup logs one warning for that case. Set an auth file, see [app setup](app-setup.md#logins-and-tls), or keep SMTP on `127.0.0.1`.
 
 ## mailroom mcp
 
@@ -127,6 +163,7 @@ max_message_size = "25MB"
 max_recipients = 100
 disk_reserve = "1GB"
 token_file = "/etc/mailroom/token"
+allow_host = ["mail.example.test"]
 smtp_auth_file = "/etc/mailroom/smtp-users"
 smtp_auth_allow_insecure = false
 smtp_tls = "starttls"
@@ -170,6 +207,12 @@ The default is the per-user data directory:
 | Windows | `%APPDATA%\mailroom` |
 
 It holds the SQLite database and, with `--smtp-tls` and no certificate of your own, `tls/smtp-cert.pem`. To start over, stop the server and delete the folder. Use `--data-dir` for a throwaway instance in tests or CI.
+
+A data dir that Mailroom creates is private to your user (mode 0700 on Unix). One that exists keeps its mode, so check it on a shared machine.
+
+## Logs
+
+The default filter is `info,rmcp=warn`. At DEBUG and TRACE the logs can contain mail text, codes and links, MCP tool calls and their results among them, so keep those levels for local work and do not ship them to a shared log service. A `MAILROOM_LOG` value replaces the default.
 
 ## Retention
 

@@ -18,6 +18,9 @@ Captured mail often holds real names, addresses, reset links and codes. Mailpit 
 - Any other bind address needs a token, from `--token-file` or `MAILROOM_TOKEN`. Without one, startup fails with a message that says how to set it.
 - With a token, the API, SSE and MCP take `Authorization: Bearer`. The UI shows a token prompt that sets an HttpOnly session cookie.
 - The HTTP server checks `Host` and `Origin` against the bind address and the allowed hosts, to block DNS rebinding from a browser tab.
+- The token is at least 16 characters, from any source. Startup refuses a shorter one. Wrong tokens are not throttled. (Mike, 2026-11-29)
+- The HTTP server refuses requests that carry `Sec-Fetch-Site: cross-site` on `/api/*` and `/mcp`, which covers the raw, html and part routes. The UI routes stay frameable, so IDE preview panes work. (Mike, 2026-11-29)
+- `--allow-host <name>` (env `MAILROOM_ALLOW_HOST`, `allow_host` in `config.toml`) names the host names a reverse proxy forwards. The `Host` and `Origin` checks accept them with any port. Naming one makes Mailroom reachable beyond the machine, so it needs a token, like a non-loopback bind. (Mike, 2026-11-29)
 - Mail leaves only through an explicit release. Link check runs only on request.
 - Secrets (the token and the relay password) come from env or a file path, never from `config.toml` or SQLite, and are never logged or returned.
 
