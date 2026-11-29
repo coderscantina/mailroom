@@ -4,9 +4,8 @@ Updated 2026-11-29. Read by agents at the start of a thread; rewrite it before h
 
 ## Branches
 
-- `main`: milestones 01 to 10, the shell polish and the wave 4 decisions.
-- `integration/w4b`: the wave 4 follow-ups, checked together (180 Rust tests, 28 web unit tests, 53 e2e journeys): the copy-code accessible name, light `--destructive` at red-700 for AA, the skipped link row, tag rules inside inbox settings, the MCP `release_message` tool, one `TlsMode` for SMTP and the relay, `THIRD_PARTY_NOTICES` in release archives, and the testing guide for wait, sendmail and MCP. Waits for Mike's go to merge into `main`.
-- `integration/w5`: milestone 11, branched from `integration/w4b`. Task branches in `.claude/worktrees/<task>`: `task/w5-security` (Fable high, port offset 400) and `task/w5-docs` (Sonnet, the user guide and a test against `--help`). The performance targets and journeys run after both, alone on the machine, so builds don't skew the numbers.
+- `main`: milestones 01 to 10, the shell polish, the wave 4 decisions and the wave 4 follow-ups (merged on Mike's go, 2026-11-29).
+- `integration/w5`: milestone 11, branched from the wave 4 follow-ups, now on `main`. Task branches in `.claude/worktrees/<task>`: `task/w5-security` (Fable high, port offset 400) and `task/w5-docs` (Sonnet, the user guide and a test against `--help`). The performance targets and journeys run after both, alone on the machine, so builds don't skew the numbers.
 
 ## Uncommitted work
 
@@ -18,7 +17,7 @@ Only in the milestone 11 worktrees, owned by their agents.
 
 ## Waiting on Mike
 
-- The go to merge `integration/w4b` (and later `integration/w5`) into `main`.
+- The go to merge `integration/w5` into `main` once milestone 11 passes.
 - `HOMEBREW_TAP_TOKEN` once the repo exists.
 
 ## Settled on 2026-11-29
