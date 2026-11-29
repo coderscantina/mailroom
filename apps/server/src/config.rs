@@ -7,9 +7,7 @@ use std::path::PathBuf;
 
 use anyhow::Context as _;
 use clap::parser::ValueSource;
-use clap::{
-    ArgMatches, Args, CommandFactory as _, FromArgMatches as _, Parser, Subcommand, ValueEnum,
-};
+use clap::{ArgMatches, Args, CommandFactory as _, FromArgMatches as _, Parser, Subcommand};
 use mailroom_api::TlsMode;
 use serde::Deserialize;
 
@@ -115,8 +113,8 @@ pub struct ServeArgs {
 
     /// TLS on the SMTP listener: `starttls` offers the upgrade, `implicit` starts every
     /// connection with the handshake.
-    #[arg(long, env = "MAILROOM_SMTP_TLS", value_enum, default_value_t)]
-    pub smtp_tls: SmtpTls,
+    #[arg(long, env = "MAILROOM_SMTP_TLS", value_enum, default_value = "none")]
+    pub smtp_tls: TlsMode,
 
     /// PEM certificate chain for SMTP TLS, with `--smtp-tls-key`. Without the two, a
     /// self-signed certificate is made in the data dir on first use.
@@ -178,16 +176,6 @@ pub enum RelayAuth {
     #[default]
     Plain,
     Login,
-}
-
-/// `--smtp-tls`.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, ValueEnum, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum SmtpTls {
-    #[default]
-    None,
-    Starttls,
-    Implicit,
 }
 
 impl ServeArgs {
@@ -299,7 +287,7 @@ struct FileConfig {
     relay: Option<RelayConfig>,
     smtp_auth_file: Option<PathBuf>,
     smtp_auth_allow_insecure: Option<bool>,
-    smtp_tls: Option<SmtpTls>,
+    smtp_tls: Option<TlsMode>,
     smtp_tls_cert: Option<PathBuf>,
     smtp_tls_key: Option<PathBuf>,
 }
@@ -457,7 +445,7 @@ mod tests {
             args.smtp_auth_file,
             Some(PathBuf::from("/etc/mailroom/smtp-users"))
         );
-        assert_eq!(args.smtp_tls, SmtpTls::Implicit);
+        assert_eq!(args.smtp_tls, TlsMode::Implicit);
         assert_eq!(
             args.smtp_tls_key,
             Some(PathBuf::from("/etc/mailroom/key.pem"))
@@ -465,7 +453,7 @@ mod tests {
         assert!(args.smtp_auth_allow_insecure);
         // Off unless asked for.
         let args = load(&["mailroom", "serve", "--config", "/dev/null"]).unwrap();
-        assert_eq!(args.smtp_tls, SmtpTls::None);
+        assert_eq!(args.smtp_tls, TlsMode::None);
         assert!(args.smtp_auth_file.is_none() && !args.smtp_auth_allow_insecure);
     }
 
