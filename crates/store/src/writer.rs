@@ -1,0 +1,626 @@
+//! The single writer. One task owns the only writing connection and takes jobs from a
+//! bounded queue. Messages that are waiting together commit in one short transaction, and
+//! each sender hears back only after that commit.
+
+use std::collections::HashMap;
+use std::net::SocketAddr;
+use std::time::{Duration, UNIX_EPOCH};
+
+use mailroom_api::{Id, InboxName, MessageSummary, Timestamp};
+use mailroom_mail::{Ingest, Mail, merge_tags};
+use sqlx::sqlite::SqliteConnection;
+use sqlx::{Connection as _, Row as _};
+use tokio::sync::{OwnedSemaphorePermit, mpsc, oneshot};
+
+use crate::query::AddressesRef;
+use crate::{Committed, Envelope, IngestedMessage, Purged, Result, Retention, StoreError, Tuning};
+
+/// Most messages one retention pass deletes per inbox and transaction. Measured in
+/// milestone 02: 500 deletes take about 5 ms, so ingest never waits long behind a purge.
+const PURGE_BATCH: u32 = 500;
+
+/// Gives up to 4,096 free pages (16 MiB) back to the file system. Run once per idle
+/// retention pass, so a large purge shrinks the file over a few minutes without a long lock.
+const VACUUM: &str = "PRAGMA incremental_vacuum(4096)";
+
+pub(crate) enum Job {
+    Commit(Box<CommitJob>),
+    Retain {
+        now: Timestamp,
+        reply: oneshot::Sender<Result<RetainStep>>,
+    },
+    SetRetention {
+        inbox: InboxName,
+        retention: Retention,
+        now: Timestamp,
+        reply: oneshot::Sender<Result<()>>,
+    },
+    Close(oneshot::Sender<()>),
+}
+
+pub(crate) struct CommitJob {
+    pub message: Prepared,
+    pub reply: oneshot::Sender<Result<Committed>>,
+    /// The message's share of the ingest queue's byte budget, given back after the commit.
+    pub permit: OwnedSemaphorePermit,
+}
+
+/// One retention transaction: what it deleted and whether an inbox has more to delete.
+pub(crate) struct RetainStep {
+    pub purged: Vec<Purged>,
+    pub more: bool,
+}
+
+/// A message parsed and compressed, which is all the work that does not need the writer.
+pub(crate) struct Prepared {
+    inbox: InboxName,
+    received_at: Timestamp,
+    envelope: Envelope,
+    smtp_username: Option<String>,
+    client_addr: Option<SocketAddr>,
+    helo: Option<String>,
+    size: u32,
+    zstd: Vec<u8>,
+    parsed: Ingest,
+}
+
+impl Prepared {
+    pub fn new(message: IngestedMessage, zstd_level: i32) -> Result<Self> {
+        let parsed = Mail::parse(&message.raw).ingest(&message.envelope.rcpt_to);
+        Ok(Self {
+            zstd: zstd::bulk::compress(&message.raw, zstd_level)?,
+            size: u32::try_from(message.raw.len()).unwrap_or(u32::MAX),
+            // An X-Inbox header wins over the inbox of the session.
+            inbox: parsed.x_inbox.clone().unwrap_or(message.inbox),
+            received_at: message.received_at,
+            envelope: message.envelope,
+            smtp_username: message.smtp_username,
+            client_addr: message.client_addr,
+            helo: message.helo,
+            parsed,
+        })
+    }
+}
+
+/// An inbox row as the writer keeps it in memory. The writer is the only one who changes
+/// inboxes, so this copy is always current.
+#[derive(Debug, Clone)]
+struct Inbox {
+    id: i64,
+    max_messages: Option<u32>,
+    max_age_hours: Option<u32>,
+    plus_address_tags: bool,
+    total: u32,
+    unread: u32,
+    latest_at: Option<i64>,
+}
+
+/// A message to delete, as retention reads it.
+struct Victim {
+    rowid: i64,
+    id: Id,
+    read: bool,
+}
+
+pub(crate) struct Writer {
+    conn: SqliteConnection,
+    inboxes: HashMap<InboxName, Inbox>,
+    /// The newest id handed out, so ids keep rising across restarts and clock steps.
+    last_id: ulid::Ulid,
+    tuning: Tuning,
+    /// Commits since the last retention pass. Zero means the store is idle.
+    commits_since_retain: u64,
+}
+
+impl Writer {
+    pub async fn new(mut conn: SqliteConnection, tuning: Tuning) -> Result<Self> {
+        let newest: Option<Vec<u8>> = sqlx::query_scalar("SELECT max(id) FROM messages")
+            .fetch_one(&mut conn)
+            .await?;
+        let last_id = match newest {
+            Some(bytes) => crate::query::id(&bytes)?.as_ulid(),
+            None => ulid::Ulid::nil(),
+        };
+        let mut writer = Self {
+            conn,
+            inboxes: HashMap::new(),
+            last_id,
+            tuning,
+            commits_since_retain: 0,
+        };
+        writer.load_inboxes().await?;
+        Ok(writer)
+    }
+
+    /// Serves jobs until [`Job::Close`], then closes the connection, which checkpoints the
+    /// write-ahead log.
+    pub async fn run(mut self, mut jobs: mpsc::Receiver<Job>) {
+        let mut closed = None;
+        while let Some(job) = jobs.recv().await {
+            let mut next = Some(job);
+            while let Some(job) = next.take() {
+                match job {
+                    Job::Commit(first) => {
+                        // Everything already queued behind the first message commits with it.
+                        let mut batch = vec![*first];
+                        while batch.len() < self.tuning.max_batch {
+                            match jobs.try_recv() {
+                                Ok(Job::Commit(job)) => batch.push(*job),
+                                Ok(other) => {
+                                    next = Some(other);
+                                    break;
+                                }
+                                Err(_) => break,
+                            }
+                        }
+                        self.commit_batch(batch).await;
+                    }
+                    Job::Retain { now, reply } => {
+                        let step = self.retain(now).await;
+                        if step.is_err() {
+                            // A rolled back purge leaves the counts in memory too low.
+                            if let Err(reload) = self.load_inboxes().await {
+                                tracing::error!("reloading inboxes failed: {reload}");
+                            }
+                        }
+                        let _ = reply.send(step);
+                    }
+                    Job::SetRetention {
+                        inbox,
+                        retention,
+                        now,
+                        reply,
+                    } => {
+                        let _ = reply.send(self.set_retention(inbox, retention, now).await);
+                    }
+                    Job::Close(reply) => closed = Some(reply),
+                }
+            }
+            if closed.is_some() {
+                break;
+            }
+        }
+        if let Err(error) = self.conn.close().await {
+            tracing::warn!("closing the database failed: {error}");
+        }
+        if let Some(reply) = closed {
+            let _ = reply.send(());
+        }
+    }
+
+    async fn load_inboxes(&mut self) -> Result<()> {
+        let rows = sqlx::query(
+            "SELECT id, name, max_messages, max_age_hours, plus_address_tags, total, unread, \
+             latest_at FROM inboxes",
+        )
+        .fetch_all(&mut self.conn)
+        .await?;
+        self.inboxes.clear();
+        for row in rows {
+            let name: String = row.try_get("name")?;
+            let Some(name) = InboxName::normalize(&name) else {
+                continue;
+            };
+            self.inboxes.insert(
+                name,
+                Inbox {
+                    id: row.try_get("id")?,
+                    max_messages: row.try_get("max_messages")?,
+                    max_age_hours: row.try_get("max_age_hours")?,
+                    plus_address_tags: row.try_get("plus_address_tags")?,
+                    total: row.try_get("total")?,
+                    unread: row.try_get("unread")?,
+                    latest_at: row.try_get("latest_at")?,
+                },
+            );
+        }
+        Ok(())
+    }
+
+    async fn commit_batch(&mut self, batch: Vec<CommitJob>) {
+        let (messages, replies): (Vec<Prepared>, Vec<_>) = batch
+            .into_iter()
+            .map(|job| (job.message, (job.reply, job.permit)))
+            .unzip();
+        match self.write_batch(messages).await {
+            Ok(committed) => {
+                self.commits_since_retain += committed.len() as u64;
+                for (committed, (reply, _permit)) in committed.into_iter().zip(replies) {
+                    let _ = reply.send(Ok(committed));
+                }
+            }
+            Err(error) => {
+                // The transaction rolled back, so the counts in memory may be ahead.
+                if let Err(reload) = self.load_inboxes().await {
+                    tracing::error!("reloading inboxes failed: {reload}");
+                }
+                tracing::error!("a commit of {} messages failed: {error}", replies.len());
+                let message = error.to_string();
+                for (reply, _permit) in replies {
+                    let _ = reply.send(Err(StoreError::Database(message.clone())));
+                }
+            }
+        }
+    }
+
+    /// Stores the messages in one transaction and applies the count cap of each inbox they
+    /// went to.
+    async fn write_batch(&mut self, messages: Vec<Prepared>) -> Result<Vec<Committed>> {
+        let mut tx = self.conn.begin_with("BEGIN IMMEDIATE").await?;
+        let mut stored: Vec<(MessageSummary, bool)> = Vec::with_capacity(messages.len());
+        for message in messages {
+            let (inbox, created) = match self.inboxes.get_mut(&message.inbox) {
+                Some(inbox) => (inbox, false),
+                None => {
+                    let inbox = create_inbox(&mut tx, &message.inbox, message.received_at).await?;
+                    (
+                        self.inboxes.entry(message.inbox.clone()).or_insert(inbox),
+                        true,
+                    )
+                }
+            };
+            self.last_id = next_id(self.last_id, message.received_at);
+            let id = Id::from_ulid(self.last_id);
+            let summary = insert_message(&mut tx, inbox, id, message).await?;
+            inbox.total += 1;
+            inbox.unread += 1;
+            inbox.latest_at = inbox.latest_at.max(Some(summary.received_at.as_millis()));
+            stored.push((summary, created));
+        }
+
+        // One counter update and one retention check per inbox, however many messages it got.
+        let mut deleted: HashMap<InboxName, Vec<Id>> = HashMap::new();
+        for (summary, _) in &stored {
+            if deleted.contains_key(&summary.inbox) {
+                continue;
+            }
+            let inbox = self
+                .inboxes
+                .get_mut(&summary.inbox)
+                .expect("inserted above");
+            let over = inbox
+                .max_messages
+                .map_or(0, |max| inbox.total.saturating_sub(max));
+            let victims = oldest(&mut tx, inbox.id, over.min(PURGE_BATCH)).await?;
+            let ids = purge(&mut tx, inbox, victims).await?;
+            save_counts(&mut tx, inbox).await?;
+            deleted.insert(summary.inbox.clone(), ids);
+        }
+        tx.commit().await?;
+
+        let mut committed: Vec<Committed> = stored
+            .into_iter()
+            .map(|(summary, inbox_created)| {
+                let inbox = &self.inboxes[&summary.inbox];
+                Committed {
+                    total: inbox.total,
+                    unread: inbox.unread,
+                    summary,
+                    inbox_created,
+                    deleted: Vec::new(),
+                }
+            })
+            .collect();
+        // The last message of each inbox reports what retention removed.
+        for entry in committed.iter_mut().rev() {
+            if let Some(ids) = deleted.remove(&entry.summary.inbox) {
+                entry.deleted = ids;
+            }
+        }
+        Ok(committed)
+    }
+
+    /// One retention transaction over every inbox: the count cap, then the age cap.
+    async fn retain(&mut self, now: Timestamp) -> Result<RetainStep> {
+        let idle = std::mem::take(&mut self.commits_since_retain) == 0;
+        let mut step = RetainStep {
+            purged: Vec::new(),
+            more: false,
+        };
+        let mut tx = self.conn.begin_with("BEGIN IMMEDIATE").await?;
+        for (name, inbox) in &mut self.inboxes {
+            let over = inbox
+                .max_messages
+                .map_or(0, |max| inbox.total.saturating_sub(max));
+            let mut victims = oldest(&mut tx, inbox.id, over.min(PURGE_BATCH)).await?;
+            if let Some(hours) = inbox.max_age_hours {
+                let cutoff = now.as_millis() - i64::from(hours) * 3_600_000;
+                let room = PURGE_BATCH - victims.len() as u32;
+                let known: Vec<i64> = victims.iter().map(|victim| victim.rowid).collect();
+                let expired = expired(&mut tx, inbox.id, cutoff, room + known.len() as u32).await?;
+                victims.extend(
+                    expired
+                        .into_iter()
+                        .filter(|victim| !known.contains(&victim.rowid))
+                        .take(room as usize),
+                );
+            }
+            if victims.is_empty() {
+                continue;
+            }
+            step.more |= victims.len() as u32 >= PURGE_BATCH;
+            let ids = purge(&mut tx, inbox, victims).await?;
+            save_counts(&mut tx, inbox).await?;
+            step.purged.push(Purged {
+                inbox: name.clone(),
+                ids,
+                total: inbox.total,
+                unread: inbox.unread,
+            });
+        }
+        tx.commit().await?;
+        if idle && step.purged.is_empty() {
+            // Nothing is arriving and nothing is left to delete: hand free pages back.
+            sqlx::query(VACUUM).execute(&mut self.conn).await?;
+        }
+        Ok(step)
+    }
+
+    async fn set_retention(
+        &mut self,
+        name: InboxName,
+        retention: Retention,
+        now: Timestamp,
+    ) -> Result<()> {
+        let mut tx = self.conn.begin_with("BEGIN IMMEDIATE").await?;
+        let mut inbox = match self.inboxes.get(&name) {
+            Some(inbox) => inbox.clone(),
+            None => create_inbox(&mut tx, &name, now).await?,
+        };
+        inbox.max_messages = retention.max_messages;
+        inbox.max_age_hours = retention.max_age_hours;
+        sqlx::query("UPDATE inboxes SET max_messages = ?, max_age_hours = ? WHERE id = ?")
+            .bind(inbox.max_messages)
+            .bind(inbox.max_age_hours)
+            .bind(inbox.id)
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+        self.inboxes.insert(name, inbox);
+        Ok(())
+    }
+}
+
+/// A new id for a message received at `at`, above `last`. Ids sort by arrival: a new
+/// millisecond starts a fresh random id, and within one millisecond, or when the clock went
+/// back, the last id is counted up.
+fn next_id(last: ulid::Ulid, at: Timestamp) -> ulid::Ulid {
+    let millis = at.as_millis().max(0) as u64;
+    if millis > last.timestamp_ms() {
+        return ulid::Ulid::from_datetime(UNIX_EPOCH + Duration::from_millis(millis));
+    }
+    // 80 random bits do not run out by counting.
+    last.increment().unwrap_or(last)
+}
+
+/// Creates an inbox with the default settings.
+async fn create_inbox(
+    conn: &mut SqliteConnection,
+    name: &InboxName,
+    created_at: Timestamp,
+) -> Result<Inbox> {
+    let row = sqlx::query(
+        "INSERT INTO inboxes (name, created_at) VALUES (?, ?) \
+         RETURNING id, max_messages, max_age_hours, plus_address_tags",
+    )
+    .bind(name.as_str())
+    .bind(created_at.as_millis())
+    .fetch_one(conn)
+    .await?;
+    Ok(Inbox {
+        id: row.try_get("id")?,
+        max_messages: row.try_get("max_messages")?,
+        max_age_hours: row.try_get("max_age_hours")?,
+        plus_address_tags: row.try_get("plus_address_tags")?,
+        total: 0,
+        unread: 0,
+        latest_at: None,
+    })
+}
+
+/// Inserts the summary, the search text, the raw bytes and the tags of one message.
+async fn insert_message(
+    conn: &mut SqliteConnection,
+    inbox: &Inbox,
+    id: Id,
+    message: Prepared,
+) -> Result<MessageSummary> {
+    let parsed = message.parsed;
+    let no_tags: &[String] = &[];
+    let plus_tags = if inbox.plus_address_tags {
+        &parsed.plus_tags[..]
+    } else {
+        no_tags
+    };
+    let tags = merge_tags([plus_tags, &parsed.header_tags]);
+    let addresses = AddressesRef {
+        from: parsed.from.as_ref(),
+        to: &parsed.to,
+        cc: &parsed.cc,
+        bcc: &parsed.bcc,
+        reply_to: &parsed.reply_to,
+    };
+    let rowid = sqlx::query(
+        "INSERT INTO messages (id, inbox_id, received_at, date, message_id, subject, addresses, \
+         snippet, size, attachment_count, has_html, mail_from, rcpt_to, smtp_username, \
+         client_addr, helo, parse_error) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    )
+    .bind(&id.as_ulid().to_bytes()[..])
+    .bind(inbox.id)
+    .bind(message.received_at.as_millis())
+    .bind(parsed.date.map(Timestamp::as_millis))
+    .bind(parsed.message_id.as_deref())
+    .bind(&parsed.subject)
+    .bind(serde_json::to_string(&addresses).map_err(StoreError::database)?)
+    .bind(&parsed.snippet)
+    .bind(message.size)
+    .bind(parsed.attachment_count)
+    .bind(parsed.has_html)
+    .bind(&message.envelope.mail_from)
+    .bind(serde_json::to_string(&message.envelope.rcpt_to).map_err(StoreError::database)?)
+    .bind(message.smtp_username.as_deref())
+    .bind(message.client_addr.map(|addr| addr.to_string()))
+    .bind(message.helo.as_deref())
+    .bind(parsed.parse_error.map(|error| error.code()))
+    .execute(&mut *conn)
+    .await?
+    .last_insert_rowid();
+
+    sqlx::query(
+        "INSERT INTO search (rowid, subject, sender, recipients, cc, bcc, body, html_text, headers) \
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    )
+    .bind(rowid)
+    .bind(&parsed.subject)
+    .bind(addresses.from.map(address_text).unwrap_or_default())
+    .bind(addresses_text(addresses.to))
+    .bind(addresses_text(addresses.cc))
+    .bind(addresses_text(addresses.bcc))
+    .bind(&parsed.text)
+    .bind(&parsed.html_text)
+    .bind(&parsed.headers)
+    .execute(&mut *conn)
+    .await?;
+
+    sqlx::query("INSERT INTO raw (message, zstd) VALUES (?, ?)")
+        .bind(rowid)
+        .bind(&message.zstd[..])
+        .execute(&mut *conn)
+        .await?;
+
+    for (position, tag) in tags.iter().enumerate() {
+        sqlx::query("INSERT INTO message_tags (message, position, tag) VALUES (?, ?, ?)")
+            .bind(rowid)
+            .bind(position as u32)
+            .bind(tag)
+            .execute(&mut *conn)
+            .await?;
+    }
+
+    Ok(MessageSummary {
+        id,
+        inbox: message.inbox,
+        received_at: message.received_at,
+        date: parsed.date,
+        message_id: parsed.message_id,
+        from: parsed.from,
+        to: parsed.to,
+        cc: parsed.cc,
+        bcc: parsed.bcc,
+        reply_to: parsed.reply_to,
+        subject: parsed.subject,
+        snippet: parsed.snippet,
+        size: message.size,
+        attachment_count: parsed.attachment_count,
+        link_count: 0,
+        code_count: 0,
+        has_html: parsed.has_html,
+        read: false,
+        tags,
+    })
+}
+
+fn address_text(address: &mailroom_api::Address) -> String {
+    match &address.name {
+        Some(name) => format!("{name} {}", address.address),
+        None => address.address.clone(),
+    }
+}
+
+fn addresses_text(addresses: &[mailroom_api::Address]) -> String {
+    addresses
+        .iter()
+        .map(address_text)
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// The `limit` oldest messages of an inbox.
+async fn oldest(conn: &mut SqliteConnection, inbox_id: i64, limit: u32) -> Result<Vec<Victim>> {
+    if limit == 0 {
+        return Ok(Vec::new());
+    }
+    let rows =
+        sqlx::query("SELECT rowid, id, read FROM messages WHERE inbox_id = ? ORDER BY id LIMIT ?")
+            .bind(inbox_id)
+            .bind(limit)
+            .fetch_all(conn)
+            .await?;
+    rows.iter().map(victim).collect()
+}
+
+/// The oldest messages of an inbox received before `cutoff`, at most `limit`. Ids follow
+/// arrival, so the scan stops at the first message that is young enough.
+async fn expired(
+    conn: &mut SqliteConnection,
+    inbox_id: i64,
+    cutoff: i64,
+    limit: u32,
+) -> Result<Vec<Victim>> {
+    let rows = sqlx::query(
+        "SELECT rowid, id, read, received_at FROM messages WHERE inbox_id = ? ORDER BY id LIMIT ?",
+    )
+    .bind(inbox_id)
+    .bind(limit)
+    .fetch_all(conn)
+    .await?;
+    let mut victims = Vec::new();
+    for row in &rows {
+        if row.try_get::<i64, _>("received_at")? >= cutoff {
+            break;
+        }
+        victims.push(victim(row)?);
+    }
+    Ok(victims)
+}
+
+fn victim(row: &sqlx::sqlite::SqliteRow) -> Result<Victim> {
+    Ok(Victim {
+        rowid: row.try_get("rowid")?,
+        id: crate::query::id(row.try_get("id")?)?,
+        read: row.try_get("read")?,
+    })
+}
+
+/// Deletes messages with their search rows, raw bytes and tags, and takes them off the
+/// inbox's counts. The caller saves the counts.
+async fn purge(
+    conn: &mut SqliteConnection,
+    inbox: &mut Inbox,
+    victims: Vec<Victim>,
+) -> Result<Vec<Id>> {
+    if victims.is_empty() {
+        return Ok(Vec::new());
+    }
+    let rowids: Vec<i64> = victims.iter().map(|victim| victim.rowid).collect();
+    let rowids = serde_json::to_string(&rowids).map_err(StoreError::database)?;
+    for statement in [
+        "DELETE FROM messages WHERE rowid IN (SELECT value FROM json_each(?))",
+        "DELETE FROM search WHERE rowid IN (SELECT value FROM json_each(?))",
+        "DELETE FROM raw WHERE message IN (SELECT value FROM json_each(?))",
+        "DELETE FROM message_tags WHERE message IN (SELECT value FROM json_each(?))",
+    ] {
+        sqlx::query(statement)
+            .bind(&rowids)
+            .execute(&mut *conn)
+            .await?;
+    }
+    let unread = victims.iter().filter(|victim| !victim.read).count() as u32;
+    inbox.total = inbox.total.saturating_sub(victims.len() as u32);
+    inbox.unread = inbox.unread.saturating_sub(unread);
+    if inbox.total == 0 {
+        inbox.latest_at = None;
+    }
+    Ok(victims.into_iter().map(|victim| victim.id).collect())
+}
+
+async fn save_counts(conn: &mut SqliteConnection, inbox: &Inbox) -> Result<()> {
+    sqlx::query("UPDATE inboxes SET total = ?, unread = ?, latest_at = ? WHERE id = ?")
+        .bind(inbox.total)
+        .bind(inbox.unread)
+        .bind(inbox.latest_at)
+        .bind(inbox.id)
+        .execute(conn)
+        .await?;
+    Ok(())
+}
