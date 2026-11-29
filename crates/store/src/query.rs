@@ -11,7 +11,7 @@ use jiff::tz::TimeZone;
 use mailroom_api::{Address, Id, InboxName, InboxSummary, MessageSummary, Page, Timestamp};
 use mailroom_mail::search::{Expr, Has, Query, Term, TextField};
 use serde::{Deserialize, Serialize};
-use sqlx::sqlite::{SqliteArguments, SqlitePool, SqliteRow};
+use sqlx::sqlite::{SqliteArguments, SqliteConnection, SqlitePool, SqliteRow};
 use sqlx::{AssertSqlSafe, Row as _};
 
 use crate::{Result, StoreError};
@@ -390,6 +390,80 @@ pub(crate) async fn page(
         next_cursor: has_more.then(|| items.last().map(|last| last.id)).flatten(),
         items,
         total,
+    })
+}
+
+/// A message a bulk change selected.
+pub(crate) struct Selected {
+    pub rowid: i64,
+    pub id: Id,
+    pub inbox_id: i64,
+    pub read: bool,
+}
+
+/// The messages matching `query`, oldest first, at most `limit`, limited to `inbox` when
+/// given. `extra` is one more condition on `messages m`. Runs on the writer's connection, so
+/// a bulk change sees what it changes.
+pub(crate) async fn matching(
+    conn: &mut SqliteConnection,
+    query: &Query,
+    inbox: Option<&InboxName>,
+    tz: &TimeZone,
+    now: Timestamp,
+    extra: Option<&str>,
+    limit: u32,
+) -> Result<Vec<Selected>> {
+    let inboxes: HashMap<String, i64> = sqlx::query_as("SELECT name, id FROM inboxes")
+        .fetch_all(&mut *conn)
+        .await?
+        .into_iter()
+        .collect();
+    let context = Context {
+        tz,
+        now,
+        inboxes: &inboxes,
+    };
+    let filter = Filter::compile(query, inbox, &context);
+    let sql = format!(
+        "SELECT m.rowid, m.id, m.inbox_id, m.read {} ORDER BY m.rowid LIMIT ?",
+        filter.source(extra, false)
+    );
+    let rows = filter
+        .bind(sqlx::query(AssertSqlSafe(sql)))
+        .bind(limit)
+        .fetch_all(conn)
+        .await?;
+    rows.iter().map(selected).collect()
+}
+
+/// The messages with these ids. Unknown ids are left out.
+pub(crate) async fn with_ids(conn: &mut SqliteConnection, ids: &[Id]) -> Result<Vec<Selected>> {
+    let blobs: Vec<String> = ids
+        .iter()
+        .map(|id| {
+            id.as_ulid()
+                .to_bytes()
+                .iter()
+                .map(|byte| format!("{byte:02x}"))
+                .collect()
+        })
+        .collect();
+    let rows = sqlx::query(
+        "SELECT rowid, id, inbox_id, read FROM messages \
+         WHERE id IN (SELECT unhex(value) FROM json_each(?)) ORDER BY rowid",
+    )
+    .bind(serde_json::to_string(&blobs).map_err(StoreError::database)?)
+    .fetch_all(conn)
+    .await?;
+    rows.iter().map(selected).collect()
+}
+
+fn selected(row: &SqliteRow) -> Result<Selected> {
+    Ok(Selected {
+        rowid: row.try_get(0)?,
+        id: id(row.try_get(1)?)?,
+        inbox_id: row.try_get(2)?,
+        read: row.try_get(3)?,
     })
 }
 

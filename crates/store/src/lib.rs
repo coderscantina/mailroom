@@ -7,7 +7,9 @@
 //! connections. The raw message is stored once, zstd-compressed, and everything a list or a
 //! search needs sits next to it in the summary row and the FTS5 index.
 
+mod detail;
 mod extract;
+mod html;
 mod query;
 mod writer;
 
@@ -25,8 +27,10 @@ use sqlx::sqlite::{
 };
 use tokio::sync::{Semaphore, mpsc, oneshot};
 
+pub use crate::detail::PartContent;
 pub use crate::extract::{Match, Order, Since, Window};
 use crate::writer::{CommitJob, Job, Prepared, Writer};
+pub use crate::writer::{InboxChange, Select};
 
 /// The database file in the data dir.
 const DATABASE_FILE: &str = "mailroom.db";

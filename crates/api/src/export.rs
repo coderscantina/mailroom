@@ -13,7 +13,10 @@ use std::{fs, io};
 use ts_rs::TS;
 
 use crate::events::{self, EVENTS};
-use crate::{ErrorBody, ErrorCode, Health, InboxList, Info, MessageSummary, Page, SessionRequest};
+use crate::{
+    Deleted, ErrorBody, ErrorCode, Health, InboxList, Info, MessageDetail, MessageSummary,
+    MessagesPatch, Page, SessionRequest, Updated,
+};
 
 /// First line of every file this module writes besides the ts-rs type files, which carry
 /// their own "Do not edit" note.
@@ -48,6 +51,10 @@ const ROOTS: &[Export] = &[
     InboxList::export_all,
     SessionRequest::export_all,
     Page::<MessageSummary>::export_all,
+    MessageDetail::export_all,
+    MessagesPatch::export_all,
+    Updated::export_all,
+    Deleted::export_all,
     events::InboxRef::export_all,
     events::InboxCounts::export_all,
     events::MessageIds::export_all,

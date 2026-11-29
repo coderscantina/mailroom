@@ -1,7 +1,8 @@
 {
   "actions": {
     "close": "Schließen",
-    "retry": "Erneut versuchen"
+    "retry": "Erneut versuchen",
+    "cancel": "Abbrechen"
   },
   "shell": {
     "skipToContent": "Zum Inhalt springen",
@@ -26,7 +27,24 @@
     "emptyAllHint": "Richte den SMTP-Server deiner App auf {smtp}. Der SMTP-Benutzername wählt die Inbox.",
     "emptyOne": "Noch keine Mail in {inbox}",
     "emptyOneHint": "Sende an SMTP {smtp} mit dem Benutzernamen {inbox}.",
-    "count": "{count} Nachricht in {scope} | {count} Nachrichten in {scope}"
+    "loadFailed": "Die Nachrichten wurden nicht geladen.",
+    "noMatch": "Keine Nachricht passt",
+    "noMatchHint": "Versuch weniger Wörter, oder such mit inbox: in allen Postfächern.",
+    "picked": "Ausgewählt",
+    "unread": "Ungelesen",
+    "bulkActions": "Aktionen für die ausgewählten Nachrichten",
+    "selected": "{count} ausgewählt | {count} ausgewählt",
+    "markRead": "Als gelesen markieren",
+    "markUnread": "Als ungelesen markieren",
+    "clearSelection": "Auswahl aufheben",
+    "actions": "Postfachaktionen",
+    "markAllRead": "Alle als gelesen markieren",
+    "deleteAll": "Alle Nachrichten löschen",
+    "deleteInbox": "Postfach löschen",
+    "confirmDeleteAll": "Alle Nachrichten in {scope} löschen?",
+    "confirmDeleteAllHint": "{count} Nachricht ist dann endgültig weg. Es gibt keinen Papierkorb. | {count} Nachrichten sind dann endgültig weg. Es gibt keinen Papierkorb.",
+    "confirmDeleteInbox": "Das Postfach {inbox} löschen?",
+    "confirmDeleteInboxHint": "Seine Einstellungen und {count} Nachricht sind dann weg. Die nächste Mail an {inbox} legt es neu an. | Seine Einstellungen und {count} Nachrichten sind dann weg. Die nächste Mail an {inbox} legt es neu an."
   },
   "reader": {
     "label": "Nachricht",
@@ -47,7 +65,34 @@
     "checkFailedBroken": "HTML {score}, {broken} defekt",
     "release": "An eine echte Adresse weiterleiten",
     "raw": "Rohe .eml herunterladen",
-    "delete": "Löschen"
+    "delete": "Löschen",
+    "tabs": {
+      "html": "HTML",
+      "text": "Text",
+      "source": "Quelltext",
+      "headers": "Header",
+      "attachments": "Anhänge",
+      "links": "Links und Codes",
+      "checks": "Prüfungen"
+    },
+    "desktop": "Desktop",
+    "phone": "Telefon",
+    "width": "Vorschaubreite",
+    "remoteImages": "Externe Bilder laden",
+    "remoteBlocked": "Externe Bilder sind blockiert.",
+    "htmlTitle": "HTML-Inhalt von {subject}",
+    "sourceCut": "Hier steht das erste {size}.",
+    "envelopeFrom": "Umschlag von",
+    "envelopeTo": "Umschlag an",
+    "smtpUser": "SMTP-Benutzername",
+    "client": "Client",
+    "helo": "HELO",
+    "parseError": "Parse-Fehler",
+    "unnamedPart": "Teil {part}",
+    "preview": "Vorschau von {name}",
+    "inline": "eingebettet",
+    "download": "Herunterladen",
+    "downloadNamed": "{name} herunterladen"
   },
   "mail": {
     "today": "Heute",
@@ -113,6 +158,14 @@
     "jumpToInbox": "Zu einer Inbox springen",
     "scopes": {
       "global": "Überall"
-    }
+    },
+    "next": "Nächste Nachricht",
+    "previous": "Vorige Nachricht",
+    "open": "Nachricht am Telefon öffnen",
+    "select": "Nachricht aus- oder abwählen",
+    "clearSelection": "Auswahl aufheben",
+    "delete": "Nachricht oder Auswahl löschen",
+    "toggleRead": "Als gelesen oder ungelesen markieren",
+    "tab": "Reiter {tab} zeigen"
   }
 }

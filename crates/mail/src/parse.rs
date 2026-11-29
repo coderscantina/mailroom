@@ -97,6 +97,16 @@ pub struct Attachment {
     pub sha256: String,
 }
 
+/// One part's body after its transfer encoding, as `GET /api/messages/{id}/parts/{part}`
+/// serves it. Text keeps its declared charset: the bytes are not converted.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PartBody<'m> {
+    pub content_type: String,
+    pub charset: Option<String>,
+    pub filename: Option<String>,
+    pub bytes: Cow<'m, [u8]>,
+}
+
 /// What ingest stores about a message besides its raw bytes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Ingest {
@@ -235,6 +245,22 @@ impl<'a> Mail<'a> {
         let mut attachments = Vec::new();
         let parts = self.describe(&self.root, true, &mut attachments);
         (parts, attachments)
+    }
+
+    /// The decoded body of the part with this id. `None` for an unknown id and for a
+    /// multipart, which has no body of its own.
+    pub fn part_body(&self, path: &str) -> Option<PartBody<'_>> {
+        let node = self.root.find(path)?;
+        if node.kind == NodeKind::Multipart {
+            return None;
+        }
+        let part = self.part(node.id);
+        Some(PartBody {
+            content_type: media_type(part),
+            charset: charset(part),
+            filename: filename(part),
+            bytes: decoded(part),
+        })
     }
 
     /// What ingest stores. `rcpt_to` are the envelope recipients, empty without an SMTP
@@ -390,6 +416,13 @@ impl<'a> Mail<'a> {
 }
 
 impl Node {
+    fn find(&self, path: &str) -> Option<&Node> {
+        if self.path == path {
+            return Some(self);
+        }
+        self.children.iter().find_map(|child| child.find(path))
+    }
+
     /// The root part of a message. `prefix` is empty for the outer message and `2.` for the
     /// message embedded in part `2`. A multipart root is `0` and its children count from 1;
     /// a single-part message is `1`.

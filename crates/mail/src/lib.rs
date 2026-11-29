@@ -11,6 +11,7 @@ mod tags;
 mod text;
 
 pub use extract::Extracted;
-pub use parse::{Attachment, Disposition, Ingest, Mail, ParseError, Part};
+
+pub use parse::{Attachment, Disposition, Ingest, Mail, ParseError, Part, PartBody};
 pub use tags::{MAX_TAGS, merge_tags, normalize_tag};
 pub use text::{html_lines, text_lines};

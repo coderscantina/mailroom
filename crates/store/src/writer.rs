@@ -15,6 +15,10 @@ use tokio::sync::{OwnedSemaphorePermit, mpsc, oneshot};
 use crate::query::{AddressesRef, inbox_token};
 use crate::{Committed, Envelope, IngestedMessage, Purged, Result, Retention, StoreError, Tuning};
 
+#[path = "mutate.rs"]
+mod mutate;
+pub use mutate::{InboxChange, Select};
+
 /// Index data FTS5 holds in memory before it writes a segment. A full batch of text-heavy
 /// mail stays below it, so a commit writes one segment.
 const FTS_HASH_BYTES: i64 = 4 * 1024 * 1024;
@@ -56,6 +60,10 @@ pub(crate) enum Job {
         retention: Retention,
         now: Timestamp,
         reply: oneshot::Sender<Result<()>>,
+    },
+    Mutate {
+        mutation: mutate::Mutation,
+        reply: oneshot::Sender<Result<mutate::Mutated>>,
     },
     Close(oneshot::Sender<()>),
 }
@@ -222,6 +230,9 @@ impl Writer {
                     reply,
                 } => {
                     let _ = reply.send(self.set_retention(inbox, retention, now).await);
+                }
+                Job::Mutate { mutation, reply } => {
+                    let _ = reply.send(self.mutate(mutation).await);
                 }
                 Job::Close(reply) => break Some(reply),
             }

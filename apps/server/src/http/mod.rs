@@ -6,6 +6,7 @@ mod api;
 mod error;
 mod events;
 mod extract;
+mod messages;
 mod web;
 
 use std::net::SocketAddr;
@@ -62,6 +63,18 @@ fn api_routes() -> OpenApiRouter<Ctx> {
     OpenApiRouter::new()
         .routes(routes!(api::info))
         .routes(routes!(api::inboxes))
+        .routes(routes!(
+            messages::search,
+            messages::ingest,
+            messages::patch,
+            messages::delete_many
+        ))
+        .routes(routes!(messages::inbox_messages))
+        .routes(routes!(messages::detail, messages::delete_one))
+        .routes(routes!(messages::raw))
+        .routes(routes!(messages::html))
+        .routes(routes!(messages::part))
+        .routes(routes!(messages::delete_inbox))
         .routes(routes!(api::sign_in, api::sign_out))
         .routes(routes!(events::events))
         .routes(routes!(extract::links))

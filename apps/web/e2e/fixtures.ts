@@ -1,6 +1,6 @@
-import type { Page, Route } from '@playwright/test'
+import type { Page as BrowserPage, Route } from '@playwright/test'
 
-import type { Info, InboxList, InboxSummary } from '../src/generated'
+import type { Info, InboxList, InboxSummary, MessageSummary, Page } from '../src/generated'
 
 /**
  * Inbox data in the shapes the server sends. Milestone 02 builds the store; until then the
@@ -30,9 +30,12 @@ const json = (route: Route, body: unknown) =>
 
 /**
  * Answers `/api/info` and `/api/inboxes` with the fixtures, reading `items` on every request
- * so a test can change what the server holds. `/api/events` stays real.
+ * so a test can change what the server holds, and every message list with an empty page, so
+ * mail other journeys sent does not show. `/api/events` stays real.
  */
-export async function mockInboxes(page: Page, items: () => InboxSummary[] = () => inboxes): Promise<void> {
+export async function mockInboxes(page: BrowserPage, items: () => InboxSummary[] = () => inboxes): Promise<void> {
   await page.route('**/api/info', (route) => json(route, info))
   await page.route('**/api/inboxes', (route) => json(route, { items: items() } satisfies InboxList))
+  const empty: Page<MessageSummary> = { items: [], next_cursor: null, total: 0 }
+  await page.route(/\/api\/(inboxes\/[^/]+\/)?messages(\?|$)/, (route) => json(route, empty))
 }

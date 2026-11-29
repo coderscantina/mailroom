@@ -15,6 +15,7 @@ import { DialogDescription, DialogTitle } from '~/components/ui/dialog'
 import { signOut } from '~/composables/useAccess'
 import { useColorMode } from '~/composables/useColorMode'
 import { useCommandPalette } from '~/composables/useCommandPalette'
+import { useInboxActions } from '~/composables/useInboxActions'
 import { useInboxes, useInfo } from '~/composables/useInboxes'
 import { useShortcut, useShortcutHelp } from '~/composables/useShortcuts'
 import { useI18n } from '~/plugins/i18n'
@@ -26,6 +27,9 @@ const { isDark, setMode } = useColorMode()
 const shortcutHelp = useShortcutHelp()
 const inboxes = useInboxes()
 const info = useInfo()
+const route = useRoute()
+const currentInbox = computed(() => (typeof route.params.inbox === 'string' ? route.params.inbox : null))
+const inboxActions = useInboxActions(currentInbox)
 
 interface Action {
   id: string
@@ -36,6 +40,11 @@ interface Action {
 }
 
 const actions = computed<Action[]>(() => [
+  { id: 'mark-all-read', label: t('inbox.markAllRead'), icon: 'lucide:mail-check', run: inboxActions.markAllRead },
+  { id: 'delete-all', label: t('inbox.deleteAll'), icon: 'lucide:trash-2', run: inboxActions.deleteAll },
+  ...(currentInbox.value
+    ? [{ id: 'delete-inbox', label: t('inbox.deleteInbox'), icon: 'lucide:folder-x', run: inboxActions.deleteInbox }]
+    : []),
   {
     id: 'theme',
     label: isDark.value ? t('commandPalette.lightMode') : t('commandPalette.darkMode'),

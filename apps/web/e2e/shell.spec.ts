@@ -27,7 +27,7 @@ test('the sidebar lists inboxes with unread counts and a chaos marker', async ({
   await expect(unread(page, 'shop')).toHaveText('3')
   await expect(page.getByRole('link', { name: 'All inboxes 4 unread' })).toHaveAttribute('aria-current', 'page')
   await expect(page.getByRole('link', { name: /^billing\s*, Chaos is on/ })).toBeVisible()
-  await expect(page.locator('[data-demo="list-empty"]')).toContainText('19 messages in all inboxes')
+  await expect(page.locator('[data-demo="list-empty"]')).toContainText('No mail yet')
 
   await page.getByRole('link', { name: /^shop/ }).click()
   await expect(page).toHaveURL(/\/inboxes\/shop$/)
