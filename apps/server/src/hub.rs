@@ -53,6 +53,10 @@ pub enum Event {
         release_id: Id,
         ok: bool,
     },
+    /// `POST /api/messages/{id}/link-check` stored a new result.
+    MessageLinkChecked {
+        id: Id,
+    },
 }
 
 impl Event {
@@ -68,6 +72,7 @@ impl Event {
             Self::MessageDeleted { .. } => "message.deleted",
             Self::InboxChanged { .. } => "inbox.changed",
             Self::MessageReleased { .. } => "message.released",
+            Self::MessageLinkChecked { .. } => "message.link_checked",
         }
     }
 
@@ -83,6 +88,7 @@ impl Event {
             | Self::MessageDeleted { inbox, .. }
             | Self::InboxChanged { inbox } => Topic::Inbox(inbox.clone()),
             Self::MessageReleased { id, .. } => Topic::Message(*id),
+            Self::MessageLinkChecked { id } => Topic::Message(*id),
         }
     }
 
@@ -551,6 +557,7 @@ mod tests {
                 release_id: id(),
                 ok: true,
             },
+            Event::MessageLinkChecked { id: id() },
             updated.clone(),
         ] {
             for topic in event.topics() {

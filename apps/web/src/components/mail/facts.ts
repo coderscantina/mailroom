@@ -1,16 +1,32 @@
-import type { LinkKind } from '~/generated'
+import type { HtmlCheck, LinkCheckList, LinkKind } from '~/generated'
 
-/**
- * What a message's reader header shows under From and To, from the message detail. The
- * check stays null until milestone 09 fills it.
- */
+/** What a message's reader header shows under From and To. */
 export interface ReaderFacts {
   /** The primary code, null without one. */
   code: string | null
   /** The primary link, null without one. */
   link: { url: string; kind: LinkKind } | null
   /** The checks, null before they ran. `failed` false shows "Checks pass". */
-  check: { failed: boolean; score: number; broken: number } | null
+  check: CheckFacts | null
+}
+
+export interface CheckFacts {
+  failed: boolean
+  /** The HTML score, null without an HTML body. */
+  score: number | null
+  /** Links the last link check found broken. */
+  broken: number
+}
+
+/**
+ * The header's check status from the HTML check and the last link check. Null when neither
+ * has a result: a message without HTML whose links were never checked.
+ */
+export function checkFacts(html: HtmlCheck | undefined, links: LinkCheckList | undefined): CheckFacts | null {
+  const ran = links?.checked_at ? links.items : null
+  if (!html && !ran) return null
+  const broken = ran?.filter((item) => !item.ok).length ?? 0
+  return { failed: (html ? !html.pass : false) || broken > 0, score: html?.score ?? null, broken }
 }
 
 /** Whether the facts row has anything to show. */

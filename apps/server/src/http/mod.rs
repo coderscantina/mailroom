@@ -3,6 +3,7 @@
 
 mod access;
 mod api;
+mod checks;
 mod error;
 mod events;
 mod extract;
@@ -85,6 +86,8 @@ fn api_routes() -> OpenApiRouter<Ctx> {
         .routes(routes!(extract::codes))
         .routes(routes!(extract::wait))
         .routes(routes!(extract::assert))
+        .routes(routes!(checks::html_check))
+        .routes(routes!(checks::link_check, checks::run_link_check))
         .routes(routes!(api::openapi))
         .routes(routes!(api::healthz))
 }

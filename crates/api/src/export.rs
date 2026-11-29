@@ -71,6 +71,8 @@ const ROOTS: &[Export] = &[
     crate::RuleList::export_all,
     crate::ReleaseRequest::export_all,
     crate::Release::export_all,
+    crate::check::HtmlCheck::export_all,
+    crate::check::LinkCheckList::export_all,
 ];
 
 fn ts_config(dir: &Path) -> ts_rs::Config {

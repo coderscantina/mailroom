@@ -59,6 +59,7 @@ utoipa-axum.workspace = true
 [dev-dependencies]
 # A real MCP client for the tests, over HTTP and over the stdio bridge.
 rmcp = { workspace = true, features = ["client", "transport-streamable-http-client-reqwest", "transport-child-process"] }
+rustls.workspace = true
 http-body-util = "0.1"
 serde_json.workspace = true
 tempfile.workspace = true

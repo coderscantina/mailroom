@@ -2,8 +2,10 @@ import type {
   Deleted,
   ErrorBody,
   ErrorCode,
+  HtmlCheck,
   Info,
   InboxList,
+  LinkCheckList,
   MessageDetail,
   MessagesPatch,
   MessageSummary,
@@ -183,6 +185,21 @@ export class ApiClient {
   async source(id: string, signal?: AbortSignal): Promise<string> {
     const response = await this.request(messageUrl(id, 'raw'), { signal })
     return response.text()
+  }
+
+  /** The HTML check, computed on the server from the message alone. */
+  htmlCheck(id: string, signal?: AbortSignal): Promise<HtmlCheck> {
+    return this.json(`/api/messages/${encodeURIComponent(id)}/html-check`, { signal })
+  }
+
+  /** The last link check. Reading it sends no request to the links. */
+  linkCheck(id: string, signal?: AbortSignal): Promise<LinkCheckList> {
+    return this.json(`/api/messages/${encodeURIComponent(id)}/link-check`, { signal })
+  }
+
+  /** Runs the link check now: the server requests every link of the message. */
+  runLinkCheck(id: string): Promise<LinkCheckList> {
+    return this.json(`/api/messages/${encodeURIComponent(id)}/link-check`, { method: 'POST' })
   }
 
   patchMessages(body: MessagesPatch): Promise<Updated> {

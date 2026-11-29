@@ -15,6 +15,8 @@ use tokio::sync::{OwnedSemaphorePermit, mpsc, oneshot};
 use crate::query::{AddressesRef, inbox_token};
 use crate::{Committed, Envelope, IngestedMessage, Purged, Result, Retention, StoreError, Tuning};
 
+#[path = "checks.rs"]
+mod checks;
 #[path = "mutate.rs"]
 mod mutate;
 pub use mutate::{InboxChange, Select};
@@ -69,6 +71,10 @@ pub(crate) enum Job {
         reply: oneshot::Sender<Result<mutate::Mutated>>,
     },
     Tags(tagging::TagJob),
+    SaveCheck {
+        save: checks::SaveCheck,
+        reply: oneshot::Sender<Result<()>>,
+    },
     Close(oneshot::Sender<()>),
 }
 
@@ -241,6 +247,9 @@ impl Writer {
                     let _ = reply.send(self.mutate(mutation).await);
                 }
                 Job::Tags(job) => self.tag_job(job).await,
+                Job::SaveCheck { save, reply } => {
+                    let _ = reply.send(self.save_check(save).await);
+                }
                 Job::Close(reply) => break Some(reply),
             }
         };
@@ -796,7 +805,7 @@ fn victim(row: &sqlx::sqlite::SqliteRow) -> Result<Victim> {
     })
 }
 
-/// Deletes messages with their search rows, raw bytes, tags and releases, and takes them off the
+/// Deletes messages with their search rows, raw bytes, tags, releases and checks, and takes them off the
 /// inbox's counts. The caller saves the counts.
 async fn purge(
     conn: &mut SqliteConnection,
@@ -808,7 +817,7 @@ async fn purge(
     }
     let rowids: Vec<i64> = victims.iter().map(|victim| victim.rowid).collect();
     let rowids = serde_json::to_string(&rowids).map_err(StoreError::database)?;
-    // Seven statements in one round trip to the connection's thread. Each takes the list.
+    // Eight statements in one round trip to the connection's thread. Each takes the list.
     sqlx::query(
         "DELETE FROM messages WHERE rowid IN (SELECT value FROM json_each(?)); \
          DELETE FROM message_text WHERE message IN (SELECT value FROM json_each(?)); \
@@ -816,8 +825,10 @@ async fn purge(
          DELETE FROM raw WHERE message IN (SELECT value FROM json_each(?)); \
          DELETE FROM message_tags WHERE message IN (SELECT value FROM json_each(?)); \
          DELETE FROM message_extract WHERE message IN (SELECT value FROM json_each(?)); \
-         DELETE FROM message_releases WHERE message IN (SELECT value FROM json_each(?))",
+         DELETE FROM message_releases WHERE message IN (SELECT value FROM json_each(?)); \
+         DELETE FROM message_checks WHERE message IN (SELECT value FROM json_each(?))",
     )
+    .bind(&rowids)
     .bind(&rowids)
     .bind(&rowids)
     .bind(&rowids)

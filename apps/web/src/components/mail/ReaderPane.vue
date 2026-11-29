@@ -8,11 +8,12 @@ import ReleaseDialog from '~/components/mail/ReleaseDialog.vue'
 import ReleaseHistory from '~/components/mail/ReleaseHistory.vue'
 import ReaderTabs from '~/components/mail/ReaderTabs.vue'
 import { primaryFacts } from '~/components/mail/extracted'
-import type { ReaderFacts } from '~/components/mail/facts'
+import { checkFacts, type ReaderFacts } from '~/components/mail/facts'
 import { Button } from '~/components/ui/button'
 import { EmptyState } from '~/components/ui/empty-state'
 import { Spinner } from '~/components/ui/spinner'
 import { useInfo } from '~/composables/useInboxes'
+import { useHtmlCheck, useLinkCheck } from '~/composables/useChecks'
 import { markRead } from '~/composables/useMessageActions'
 import { useMessage } from '~/composables/useMessages'
 import { useNow } from '~/composables/useNow'
@@ -30,10 +31,17 @@ const tagEditor = useTagEditor()
 const canRelease = computed(() => Boolean(info.data.value?.relay))
 const releasing = ref(false)
 
-/** The check is filled by milestone 09. */
+// The checks follow the message the header shows, which stays up while the next one loads.
+const shownId = () => detail.data.value?.id ?? null
+const htmlCheck = useHtmlCheck(shownId, () => detail.data.value?.has_html ?? false)
+const linkCheck = useLinkCheck(shownId, () => (detail.data.value?.links.length ?? 0) > 0)
+
 const facts = computed<ReaderFacts>(() => {
   const message = detail.data.value
-  return { ...primaryFacts(message?.links ?? [], message?.codes ?? []), check: null }
+  return {
+    ...primaryFacts(message?.links ?? [], message?.codes ?? []),
+    check: checkFacts(htmlCheck.data.value, linkCheck.data.value),
+  }
 })
 
 // Reading never changes the flag on the server; the reader marks a message read when it

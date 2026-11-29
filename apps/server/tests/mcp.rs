@@ -28,6 +28,8 @@ type Client = RunningService<RoleClient, ()>;
 
 #[tokio::test(flavor = "multi_thread")]
 async fn every_tool_works_over_streamable_http() {
+    // The link check turns on reqwest's `rustls-no-provider`, so a plain client needs one.
+    let _ = rustls::crypto::ring::default_provider().install_default();
     let live = Live::start();
     let transport = StreamableHttpClientTransport::from_uri(format!("{}/mcp", live.url));
     let client = ().serve(transport).await.unwrap();

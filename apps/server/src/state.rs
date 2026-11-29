@@ -3,6 +3,7 @@
 
 use std::sync::Arc;
 
+use mailroom_mail::check::LinkChecker;
 use mailroom_store::{Store, StoreOptions};
 use tokio::sync::watch;
 
@@ -25,6 +26,8 @@ pub struct State {
     pub shutdown: Shutdown,
     /// The release relay, when `config.toml` has one.
     pub relay: Option<Relay>,
+    /// Runs only on `POST /api/messages/{id}/link-check`.
+    pub links: LinkChecker,
 }
 
 impl State {
@@ -46,6 +49,7 @@ impl State {
             clock,
             shutdown: Shutdown::default(),
             relay,
+            links: LinkChecker::default(),
         }))
     }
 }

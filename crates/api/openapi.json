@@ -817,6 +817,157 @@
         }
       }
     },
+    "/api/messages/{id}/html-check": {
+      "get": {
+        "tags": [
+          "checks"
+        ],
+        "summary": "The HTML body against caniemail: a score, the features some clients lack, and a score per\nclient. Computed on the first request and cached. 404 without an HTML body.",
+        "operationId": "html_check",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "A message id, or `latest`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "inbox",
+            "in": "query",
+            "description": "With the id `latest`: the newest message of this inbox.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The HTML check",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HtmlCheck"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/messages/{id}/link-check": {
+      "get": {
+        "tags": [
+          "checks"
+        ],
+        "summary": "The last link check. Sends no request: `items` is empty and `checked_at` null until the\ncheck runs.",
+        "operationId": "link_check",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "A message id, or `latest`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "inbox",
+            "in": "query",
+            "description": "With the id `latest`: the newest message of this inbox.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The last link check",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkCheckList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "checks"
+        ],
+        "summary": "Runs the link check now: a HEAD request to each distinct http and https link, GET when\nHEAD fails, redirects followed. 200 links, 8 at a time, 5 s per link, 5 redirects and 30 s\nin total. Stores the result and sends `message.link_checked`.",
+        "operationId": "run_link_check",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "A message id, or `latest`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "inbox",
+            "in": "query",
+            "description": "With the id `latest`: the newest message of this inbox.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The link check",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkCheckList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/messages/{id}/links": {
       "get": {
         "tags": [
@@ -1495,6 +1646,41 @@
           }
         }
       },
+      "ClientScore": {
+        "type": "object",
+        "description": "How well one client supports the features the message uses.",
+        "required": [
+          "client",
+          "score",
+          "unsupported",
+          "partial"
+        ],
+        "properties": {
+          "client": {
+            "type": "string",
+            "example": "Outlook Windows"
+          },
+          "partial": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Features this client supports in part."
+          },
+          "score": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "unsupported": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Features this client does not support."
+          }
+        }
+      },
       "Code": {
         "type": "object",
         "description": "One extracted one-time code.",
@@ -1723,6 +1909,94 @@
           "unavailable"
         ]
       },
+      "HtmlCheck": {
+        "type": "object",
+        "description": "`GET /api/messages/{id}/html-check`: the HTML body against caniemail.",
+        "required": [
+          "dataset_revision",
+          "score",
+          "pass",
+          "features",
+          "issues",
+          "clients"
+        ],
+        "properties": {
+          "clients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClientScore"
+            },
+            "description": "Every tested client, the one with the most unsupported features first."
+          },
+          "dataset_revision": {
+            "type": "string",
+            "description": "The caniemail commit the support data comes from."
+          },
+          "features": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Features caniemail knows that the message uses.",
+            "minimum": 0
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HtmlIssue"
+            },
+            "description": "Errors first, then the issues that reach the most clients."
+          },
+          "pass": {
+            "type": "boolean",
+            "description": "The score is at least 75, the line the reader shows as \"Checks pass\"."
+          },
+          "score": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The share of supported features over every client caniemail tested, 0 to 100. A\nfeature with partial support counts half, an untested one not at all.",
+            "minimum": 0
+          }
+        }
+      },
+      "HtmlIssue": {
+        "type": "object",
+        "description": "One feature of the message that some clients lack. A feature that some clients do not\nsupport and others support in part gives two issues, an error and a warning.",
+        "required": [
+          "feature",
+          "title",
+          "severity",
+          "clients"
+        ],
+        "properties": {
+          "clients": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The clients this issue is about, such as `Outlook Windows`, in caniemail's order."
+          },
+          "feature": {
+            "type": "string",
+            "description": "The caniemail slug, such as `css-display-flex`. Its page is\n`https://www.caniemail.com/features/<feature>/`.",
+            "example": "css-display-flex"
+          },
+          "line": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The first line of the HTML body that uses the feature, counting from 1.",
+            "minimum": 0
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "title": {
+            "type": "string",
+            "example": "display:flex"
+          }
+        }
+      },
       "HttpInfo": {
         "type": "object",
         "required": [
@@ -1932,6 +2206,102 @@
             "type": "string"
           }
         }
+      },
+      "LinkCheck": {
+        "type": "object",
+        "description": "The result for one link.",
+        "required": [
+          "url",
+          "ok",
+          "redirects",
+          "ms"
+        ],
+        "properties": {
+          "error": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LinkError"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "final_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The URL that gave the final answer, when it differs from `url`."
+          },
+          "ms": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Time from the first request to the final answer.",
+            "minimum": 0
+          },
+          "ok": {
+            "type": "boolean",
+            "description": "The final answer is a 2xx."
+          },
+          "redirects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Redirect"
+            },
+            "description": "The redirects followed, in order."
+          },
+          "status": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The status of the final answer.",
+            "minimum": 0
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "LinkCheckList": {
+        "type": "object",
+        "description": "`GET` and `POST /api/messages/{id}/link-check`: one result per distinct link, in document\norder. `checked_at` is null and `items` empty until the user runs the check.",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "checked_at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkCheck"
+            }
+          }
+        }
+      },
+      "LinkError": {
+        "type": "string",
+        "description": "Why a link could not be checked.",
+        "enum": [
+          "timeout",
+          "dns",
+          "connect",
+          "tls",
+          "too_many_redirects",
+          "invalid_url",
+          "protocol"
+        ]
       },
       "LinkKind": {
         "type": "string",
@@ -2550,6 +2920,26 @@
           }
         }
       },
+      "Redirect": {
+        "type": "object",
+        "description": "One redirect on the way to a link's final answer.",
+        "required": [
+          "status",
+          "url"
+        ],
+        "properties": {
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 301,
+            "minimum": 0
+          },
+          "url": {
+            "type": "string",
+            "description": "Where the redirect points, resolved against the URL that answered."
+          }
+        }
+      },
       "RelayInfo": {
         "type": "object",
         "description": "The release relay from `config.toml`. The password is never part of it.",
@@ -2741,6 +3131,14 @@
             "type": "string"
           }
         }
+      },
+      "Severity": {
+        "type": "string",
+        "description": "How bad an HTML check issue is.",
+        "enum": [
+          "error",
+          "warning"
+        ]
       },
       "SmtpInfo": {
         "type": "object",

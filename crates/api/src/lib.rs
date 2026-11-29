@@ -2,6 +2,7 @@
 //! type derives serde, `ts_rs::TS` and `utoipa::ToSchema`, so the TypeScript types and the
 //! OpenAPI document come from one source. [`export`] writes both.
 
+pub mod check;
 mod error;
 pub mod events;
 pub mod export;

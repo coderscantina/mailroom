@@ -13,4 +13,7 @@ export const queryKeys = {
   allTags: ['tags'] as const,
   tags: (inbox: string | null) => ['tags', inbox] as const,
   rules: (inbox: string) => ['rules', inbox] as const,
+  /** Under their own root, so updates to cached messages pass them by. */
+  htmlCheck: (id: string) => ['checks', id, 'html'] as const,
+  linkCheck: (id: string) => ['checks', id, 'links'] as const,
 }
