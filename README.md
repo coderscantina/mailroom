@@ -12,7 +12,7 @@ A local mail-testing server for developers and coding agents. One binary with th
 [![CI](https://github.com/coderscantina/mailroom/actions/workflows/ci.yml/badge.svg)](https://github.com/coderscantina/mailroom/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/coderscantina/mailroom)](https://github.com/coderscantina/mailroom/releases)
 
-[Install](#install) · [Quick start](#quick-start) · [Testing guide](docs/guide/testing.md) · [Changelog](CHANGELOG.md)
+[Install](#install) · [Quick start](#quick-start) · [Guide](docs/guide/README.md) · [Testing guide](docs/guide/testing.md) · [Changelog](CHANGELOG.md)
 
 <!-- Screenshots: milestone 11 adds the inbox screenshot and the walkthrough GIF here. -->
 
@@ -78,7 +78,7 @@ curl -s "http://127.0.0.1:8025/api/wait?inbox=shop&since=2m&extract=code" | jq -
 
 The [testing guide](docs/guide/testing.md) shows the same with Playwright, Vitest and Pest.
 
-Settings come from flags, `MAILROOM_*` environment variables and `~/.config/mailroom/config.toml`. Run `mailroom serve --help` for the list.
+Settings come from flags, `MAILROOM_*` environment variables and `~/.config/mailroom/config.toml`. The [config reference](docs/guide/config.md) lists every flag, variable and setting.
 
 ## Tech stack
 
