@@ -1,6 +1,6 @@
 //! The HTML check and link check endpoints through the router, and the privacy rule: no
-//! request leaves the machine on ingest or when the Checks tab opens, only when the user
-//! runs the link check.
+//! request leaves the machine on ingest, when the Checks tab opens or from an MCP tool, only
+//! when the user runs the link check or releases a message.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -10,12 +10,13 @@ use axum::body::Body;
 use axum::http::{Method, Request, StatusCode, header};
 use clap::Parser;
 use http_body_util::BodyExt;
+use mailroom_api::TlsMode;
 use mailroom_server::clock::Clock;
-use mailroom_server::config::{Cli, Command};
+use mailroom_server::config::{Cli, Command, RelayAuth, RelayConfig};
 use mailroom_server::http::{Access, Ctx, WebSource, router};
 use mailroom_server::hub::Event;
 use mailroom_server::state::State;
-use serde_json::Value;
+use serde_json::{Value, json};
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 use tokio::net::TcpListener;
 use tower::ServiceExt;
@@ -27,6 +28,10 @@ struct App {
 }
 
 async fn app() -> App {
+    app_with(None).await
+}
+
+async fn app_with(relay: Option<RelayConfig>) -> App {
     let data = tempfile::tempdir().unwrap();
     let dir = data.path().to_str().unwrap().to_owned();
     let args = [
@@ -37,9 +42,10 @@ async fn app() -> App {
         "--disk-reserve",
         "0",
     ];
-    let Command::Serve(args) = Cli::try_parse_from(args).unwrap().command else {
+    let Command::Serve(mut args) = Cli::try_parse_from(args).unwrap().command else {
         unreachable!("parsed serve")
     };
+    args.relay = relay;
     let state = State::new(args, Clock::system()).await.unwrap();
     let ctx = Ctx {
         state: Arc::clone(&state),
@@ -78,6 +84,22 @@ impl App {
             String::from_utf8_lossy(&body)
         );
         serde_json::from_slice(&body).unwrap()
+    }
+
+    /// Calls an MCP tool at `/mcp` and returns the tool result.
+    async fn tool(&self, name: &str, arguments: Value) -> Value {
+        let call = json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": { "name": name, "arguments": arguments } });
+        let request = Request::post("/mcp")
+            .header(header::HOST, "localhost:8025")
+            .header(header::CONTENT_TYPE, "application/json")
+            .header(header::ACCEPT, "application/json, text/event-stream")
+            .body(Body::from(call.to_string()))
+            .unwrap();
+        let response = self.router.clone().oneshot(request).await.unwrap();
+        assert_eq!(response.status(), StatusCode::OK, "{name}");
+        let body = response.into_body().collect().await.unwrap().to_bytes();
+        let answer: Value = serde_json::from_slice(&body).unwrap();
+        answer["result"].clone()
     }
 
     async fn ingest(&self, raw: String) -> String {
@@ -171,6 +193,71 @@ async fn no_request_leaves_until_the_link_check_runs() {
         .await;
     assert_eq!(all["items"][0]["skipped"], false);
     assert_eq!(hits.load(Ordering::SeqCst), 5);
+}
+
+#[tokio::test]
+async fn no_mcp_tool_sends_a_request_and_a_release_only_reaches_the_relay() {
+    let (base, hits) = counting_server().await;
+    // A relay that counts its connections and turns each away, so the release fails.
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let relay = listener.local_addr().unwrap();
+    let relayed = Arc::new(AtomicUsize::new(0));
+    let counted = Arc::clone(&relayed);
+    tokio::spawn(async move {
+        while let Ok((mut socket, _)) = listener.accept().await {
+            counted.fetch_add(1, Ordering::SeqCst);
+            let _ = socket.write_all(b"421 4.3.0 Not taking mail\r\n").await;
+        }
+    });
+    let app = app_with(Some(RelayConfig {
+        host: relay.ip().to_string(),
+        port: Some(relay.port()),
+        tls: TlsMode::None,
+        auth: RelayAuth::Plain,
+        username: None,
+        password_file: None,
+        allowed_recipients: vec!["*".to_owned()],
+        from: None,
+        subject_prefix: None,
+    }))
+    .await;
+    let id = app.ingest(mail(&base)).await;
+
+    let include = json!(["text", "html", "headers", "raw"]);
+    for (tool, arguments) in [
+        ("list_inboxes", json!({})),
+        ("search_messages", json!({ "query": "has:link" })),
+        ("get_message", json!({ "id": "latest", "include": include })),
+        (
+            "wait_for_message",
+            json!({ "inbox": "default", "since": "0", "extract": "link" }),
+        ),
+        ("get_links", json!({ "id": id })),
+        ("get_code", json!({ "id": id })),
+    ] {
+        let result = app.tool(tool, arguments).await;
+        assert_eq!(result["isError"], false, "{tool}: {result}");
+    }
+    let found = app.tool("get_links", json!({ "id": id })).await;
+    let links = found["structuredContent"]["links"].as_array().unwrap();
+    assert!(
+        links
+            .iter()
+            .any(|link| link["url"] == format!("{base}/verify?token=abc"))
+    );
+    tokio::task::yield_now().await;
+    let sent = (hits.load(Ordering::SeqCst), relayed.load(Ordering::SeqCst));
+    assert_eq!(sent, (0, 0), "a tool that only reads sent a request");
+
+    // The release connects to the relay and to nothing else.
+    let released = app.tool("release_message", json!({ "id": id })).await;
+    assert_eq!(released["isError"], true, "this relay takes no mail");
+    let deleted = app
+        .tool("delete_messages", json!({ "inbox": "default" }))
+        .await;
+    assert_eq!(deleted["structuredContent"]["deleted"], 1);
+    let sent = (hits.load(Ordering::SeqCst), relayed.load(Ordering::SeqCst));
+    assert_eq!(sent, (0, 1));
 }
 
 #[tokio::test]

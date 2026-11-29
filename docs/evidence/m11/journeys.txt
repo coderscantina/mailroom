@@ -1,0 +1,61 @@
+Journeys, scripts/gate/journeys.sh, 2026-11-29. One line per check.
+
+macOS 27.2, the pass build (target/release/mailroom), PHP 8.5.13, Symfony Mailer 7.4.24, Playwright 1.64.1
+==========================================================================================
+binary: mailroom 0.0.0 (6afe002), Darwin arm64
+PASS  first start: answers on http://127.0.0.1:8025
+PASS  first start: SMTP on 127.0.0.1:1025 greets
+      data dir /var/folders/2_/vp34lpn54jb98yk33ns76sc80000gn/T/tmp.hvvCcK9iYj/home/Library/Application Support/mailroom, smtp 127.0.0.1:1025, http 127.0.0.1:8025, token required false
+PASS  first start: binds loopback only
+PASS  first start: data dir under the fresh home, mode 700
+PASS  first start: the UI is served from the binary
+PASS  app: Symfony Mailer as shop sends a reset mail
+PASS  app: it lands in shop with its username and the reset link
+PASS  playwright: the reset link arrives through /api/wait
+PASS  cli: mailroom wait --extract link prints the link
+PASS  mcp: an agent reads the sign-in code through mailroom mcp
+      protocol 2025-06-18, tools: delete_messages get_code get_links get_message list_inboxes search_messages wait_for_message
+      app sent 481153, wait_for_message read 481153, get_code read 481153
+PASS  mcp: get_code over streamable HTTP reads the same code
+PASS  chaos: the app's send as flaky fails with 451
+PASS  chaos: a send as calm still lands
+PASS  chaos: off again, the next send as flaky lands
+PASS  release: the relay accepts it
+PASS  release: with a relay, MCP lists release_message
+PASS  release: the relay stored the bytes, only the subject prefixed
+PASS  release: a recipient outside the allowlist is refused with 422
+PASS  export and ingest: 2 messages through mbox keep their bytes
+PASS  first start: SIGTERM stops it with exit 0
+PASS  export offline from the data dir matches
+PASS  logs: no ERROR or panic in any server log
+0 failed
+
+Linux arm64 in mcr.microsoft.com/playwright:v1.64.1-noble, the static musl build, PHP 8.3.6, Node 26.13
+==========================================================================================
+binary: mailroom 0.0.0 (6afe002), Linux aarch64
+PASS  first start: answers on http://127.0.0.1:8025
+PASS  first start: SMTP on 127.0.0.1:1025 greets
+      data dir /tmp/tmp.drWac9wtQT/home/.local/share/mailroom, smtp 127.0.0.1:1025, http 127.0.0.1:8025, token required false
+PASS  first start: binds loopback only
+PASS  first start: data dir under the fresh home, mode 700
+PASS  first start: the UI is served from the binary
+PASS  app: Symfony Mailer as shop sends a reset mail
+PASS  app: it lands in shop with its username and the reset link
+PASS  playwright: the reset link arrives through /api/wait
+PASS  cli: mailroom wait --extract link prints the link
+PASS  mcp: an agent reads the sign-in code through mailroom mcp
+      protocol 2025-06-18, tools: delete_messages get_code get_links get_message list_inboxes search_messages wait_for_message
+      app sent 536669, wait_for_message read 536669, get_code read 536669
+PASS  mcp: get_code over streamable HTTP reads the same code
+PASS  chaos: the app's send as flaky fails with 451
+PASS  chaos: a send as calm still lands
+PASS  chaos: off again, the next send as flaky lands
+PASS  release: the relay accepts it
+PASS  release: with a relay, MCP lists release_message
+PASS  release: the relay stored the bytes, only the subject prefixed
+PASS  release: a recipient outside the allowlist is refused with 422
+PASS  export and ingest: 2 messages through mbox keep their bytes
+PASS  first start: SIGTERM stops it with exit 0
+PASS  export offline from the data dir matches
+PASS  logs: no ERROR or panic in any server log
+0 failed

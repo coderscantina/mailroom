@@ -24,6 +24,12 @@ use crate::state::State;
 pub async fn serve(args: ServeArgs) -> anyhow::Result<()> {
     // Before anything binds: a public bind without a token refuses to start.
     let access = http::Access::from_args(&args)?;
+    if !args.smtp_bind.ip().is_loopback() && args.smtp_auth_file.is_none() {
+        tracing::warn!(
+            "SMTP listens on {} without an auth file: anyone who can reach the port can send mail into Mailroom",
+            args.smtp_bind
+        );
+    }
     let state = State::new(args, Clock::system()).await?;
     tracing::info!("data dir {}", state.store.data_dir().display());
 

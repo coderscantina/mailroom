@@ -101,6 +101,11 @@ pub struct ServeArgs {
     #[arg(long, env = "MAILROOM_TOKEN_FILE")]
     pub token_file: Option<PathBuf>,
 
+    /// Host name a reverse proxy forwards in `Host`, such as `mail.example.test`. Repeat the
+    /// flag or separate names with commas. Needs an access token.
+    #[arg(long, env = "MAILROOM_ALLOW_HOST", value_delimiter = ',')]
+    pub allow_host: Vec<String>,
+
     /// File with the SMTP logins, one `username:hash` or `username:hash:inbox` per line. The
     /// hash comes from `htpasswd -nB`, or is `{PLAIN}password` for CRAM-MD5. With it, mail
     /// needs a login.
@@ -231,6 +236,7 @@ impl ServeArgs {
             unset("token_file"),
         );
         self.relay = file.relay;
+        fill(&mut self.allow_host, file.allow_host, unset("allow_host"));
         fill(
             &mut self.max_recipients,
             file.max_recipients,
@@ -284,6 +290,7 @@ struct FileConfig {
     max_recipients: Option<usize>,
     disk_reserve: Option<FileSize>,
     token_file: Option<PathBuf>,
+    allow_host: Option<Vec<String>>,
     relay: Option<RelayConfig>,
     smtp_auth_file: Option<PathBuf>,
     smtp_auth_allow_insecure: Option<bool>,
@@ -406,7 +413,7 @@ mod tests {
         let (_dir, path) = config_file(
             "data_dir = \"/var/mail-data\"\nsmtp_bind = \"127.0.0.1:2525\"\n\
              http_bind = \"127.0.0.1:9025\"\nmax_message_size = \"1MB\"\n\
-             disk_reserve = 4096\nmax_recipients = 5\n",
+             disk_reserve = 4096\nmax_recipients = 5\nallow_host = [\"mail.example.test\"]\n",
         );
         let args = load(&[
             "mailroom",
@@ -423,6 +430,7 @@ mod tests {
         assert_eq!(args.http_bind.to_string(), "127.0.0.1:7025");
         assert_eq!(args.max_message_size, 1 << 20);
         assert_eq!((args.disk_reserve, args.max_recipients), (4096, 5));
+        assert_eq!(args.allow_host, ["mail.example.test"]);
     }
 
     #[test]

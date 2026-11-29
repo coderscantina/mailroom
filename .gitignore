@@ -7,3 +7,5 @@ node_modules/
 .DS_Store
 
 /dist/
+/scripts/gate/app/vendor/
+/scripts/gate/pw/node_modules

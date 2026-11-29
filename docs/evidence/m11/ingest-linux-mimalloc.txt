@@ -1,0 +1,153 @@
+Ingest on Linux musl with mimalloc, 2026-11-29: Docker 29.8.2 on OrbStack, arm64 native, a VM
+with 10 CPUs and 4 GiB. Same workload and method as ingest-linux.txt. Server and workload run
+in one container, data dir on the container's disk, 60,000 messages of 50 KB, 20 senders.
+Another agent compiled in a sibling worktree during some runs.
+
+  before: main at 0d84f7d, rust:1.100-alpine, the release recipe
+  mimalloc defaults: mimalloc 0.1.52 (libmimalloc-sys 0.1.49, mimalloc 3), no tuning
+  tuned: this branch, arena eager commit off through CFLAGS, purge delay 0 at startup
+
+Not in the tables: a mimalloc 2 build (feature v2) idle at 41.1 MiB, and runs with
+MIMALLOC_* variables that found the two options above (20,000 messages, bare):
+  defaults                           idle 22.9 MiB, peak 154.5 MiB, 699 msgs/s
+  PURGE_DELAY=0                      idle 20.2 MiB, peak 74.8 MiB, 686 msgs/s
+  ARENA_EAGER_COMMIT=0               idle 12.8 MiB, peak 95.6 MiB (60,000 messages), 624 msgs/s
+  ARENA_EAGER_COMMIT=0 PURGE_DELAY=0 idle 12.0 MiB, peak 42.0 MiB, 682 msgs/s
+  ARENA_EAGER_COMMIT=0 PURGE_DELAY=10 idle 12.9 MiB, peak 50.0 MiB, 679 msgs/s
+  ARENA_EAGER_COMMIT=0 PURGE_DELAY=100 idle 12.8 MiB, peak 66.1 MiB, 684 msgs/s
+
+Bare runs, before and mimalloc defaults (alternated)
+=====================================================
+##### mimalloc defaults 1
+=== run 1, load before 4.76 3.83 2.37
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 94.26 s, 0 failed
+rate 637 msgs/s, 31.3 MiB/s
+per second: min 294, median 651, max 941 msgs
+acknowledgement latency: p50 21.04 ms, p95 65.41 ms, p99 224.01 ms, max 320.26 ms
+server CPU 117.00 s, 1.95 ms per message, 124% of one core
+server RSS over 463 samples: peak 169.0 MiB, last 118.0 MiB
+20 starts of /w/.bin-after/mailroom on an empty data dir: p50 35.22 ms, p95 41.92 ms, p99 53.37 ms, max 53.37 ms
+idle RSS one second after start: median 22.9 MiB, min 22.8 MiB, max 22.9 MiB
+##### before 1
+=== run 1, load before 1.68 3.04 2.26
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 188.38 s, 0 failed
+rate 319 msgs/s, 15.6 MiB/s
+per second: min 176, median 315, max 425 msgs
+acknowledgement latency: p50 52.90 ms, p95 104.88 ms, p99 261.80 ms, max 330.89 ms
+server CPU 497.00 s, 8.28 ms per message, 264% of one core
+server RSS over 929 samples: peak 23.9 MiB, last 19.2 MiB
+20 starts of /w/.bin-before/mailroom on an empty data dir: p50 36.48 ms, p95 47.03 ms, p99 51.49 ms, max 51.49 ms
+idle RSS one second after start: median 9.1 MiB, min 9.0 MiB, max 9.1 MiB
+##### mimalloc defaults 2
+=== run 1, load before 4.58 4.12 2.86
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 96.24 s, 0 failed
+rate 623 msgs/s, 30.6 MiB/s
+per second: min 321, median 637, max 910 msgs
+acknowledgement latency: p50 21.53 ms, p95 64.85 ms, p99 224.87 ms, max 298.53 ms
+server CPU 120.00 s, 2.00 ms per message, 125% of one core
+server RSS over 474 samples: peak 146.8 MiB, last 130.1 MiB
+20 starts of /w/.bin-after/mailroom on an empty data dir: p50 33.72 ms, p95 41.70 ms, p99 43.35 ms, max 43.35 ms
+idle RSS one second after start: median 22.9 MiB, min 22.9 MiB, max 22.9 MiB
+##### before 2
+=== run 1, load before 2.15 3.48 2.78
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 182.44 s, 0 failed
+rate 329 msgs/s, 16.2 MiB/s
+per second: min 173, median 328, max 432 msgs
+acknowledgement latency: p50 51.21 ms, p95 98.82 ms, p99 267.93 ms, max 385.22 ms
+server CPU 489.00 s, 8.15 ms per message, 268% of one core
+server RSS over 900 samples: peak 23.6 MiB, last 16.0 MiB
+20 starts of /w/.bin-before/mailroom on an empty data dir: p50 32.20 ms, p95 41.65 ms, p99 43.32 ms, max 43.32 ms
+idle RSS one second after start: median 9.0 MiB, min 8.9 MiB, max 9.1 MiB
+##### mimalloc defaults 3
+=== run 1, load before 3.34 3.90 3.12
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 99.60 s, 0 failed
+rate 602 msgs/s, 29.6 MiB/s
+per second: min 260, median 613, max 911 msgs
+acknowledgement latency: p50 22.22 ms, p95 70.39 ms, p99 232.22 ms, max 302.37 ms
+server CPU 124.00 s, 2.07 ms per message, 124% of one core
+server RSS over 490 samples: peak 171.0 MiB, last 100.2 MiB
+20 starts of /w/.bin-after/mailroom on an empty data dir: p50 33.93 ms, p95 45.49 ms, p99 56.48 ms, max 56.48 ms
+idle RSS one second after start: median 23.0 MiB, min 22.9 MiB, max 23.0 MiB
+##### before 3
+=== run 1, load before 1.26 3.01 2.90
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 183.82 s, 0 failed
+rate 326 msgs/s, 16.0 MiB/s
+per second: min 171, median 325, max 433 msgs
+acknowledgement latency: p50 51.90 ms, p95 99.69 ms, p99 254.60 ms, max 386.37 ms
+server CPU 489.00 s, 8.15 ms per message, 266% of one core
+server RSS over 907 samples: peak 23.9 MiB, last 15.6 MiB
+20 starts of /w/.bin-before/mailroom on an empty data dir: p50 33.81 ms, p95 68.86 ms, p99 94.72 ms, max 94.72 ms
+idle RSS one second after start: median 9.1 MiB, min 9.0 MiB, max 9.1 MiB
+##### start mimalloc defaults
+20 starts of /w/.bin-after/mailroom on an empty data dir: p50 34.43 ms, p95 47.64 ms, p99 57.88 ms, max 57.88 ms
+idle RSS one second after start: median 23.2 MiB, min 23.2 MiB, max 23.2 MiB
+##### start before
+20 starts of /w/.bin-before/mailroom on an empty data dir: p50 35.83 ms, p95 42.98 ms, p99 47.87 ms, max 47.87 ms
+idle RSS one second after start: median 9.7 MiB, min 9.6 MiB, max 9.7 MiB
+
+Bare runs, tuned (this branch)
+==============================
+##### final 1
+=== run 1, load before 1.14 1.42 1.83
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 98.89 s, 0 failed
+rate 607 msgs/s, 29.8 MiB/s
+per second: min 289, median 610, max 918 msgs
+acknowledgement latency: p50 21.84 ms, p95 66.67 ms, p99 246.65 ms, max 345.48 ms
+server CPU 123.00 s, 2.05 ms per message, 124% of one core
+server RSS over 487 samples: peak 43.2 MiB, last 39.3 MiB
+20 starts of /w/.bin-rt/mailroom on an empty data dir: p50 34.09 ms, p95 43.86 ms, p99 45.62 ms, max 45.62 ms
+idle RSS one second after start: median 11.8 MiB, min 11.8 MiB, max 12.0 MiB
+##### final 2
+=== run 1, load before 1.24 1.48 1.80
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 95.91 s, 0 failed
+rate 626 msgs/s, 30.7 MiB/s
+per second: min 220, median 640, max 882 msgs
+acknowledgement latency: p50 21.29 ms, p95 66.12 ms, p99 219.08 ms, max 302.20 ms
+server CPU 121.00 s, 2.02 ms per message, 126% of one core
+server RSS over 471 samples: peak 42.8 MiB, last 38.2 MiB
+20 starts of /w/.bin-rt/mailroom on an empty data dir: p50 34.92 ms, p95 43.48 ms, p99 49.25 ms, max 49.25 ms
+idle RSS one second after start: median 11.9 MiB, min 11.8 MiB, max 12.1 MiB
+##### final 3
+=== run 1, load before 1.23 1.43 1.75
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 97.80 s, 0 failed
+rate 613 msgs/s, 30.1 MiB/s
+per second: min 300, median 621, max 914 msgs
+acknowledgement latency: p50 21.77 ms, p95 67.26 ms, p99 229.94 ms, max 311.78 ms
+server CPU 123.00 s, 2.05 ms per message, 126% of one core
+server RSS over 480 samples: peak 43.3 MiB, last 40.6 MiB
+20 starts of /w/.bin-rt/mailroom on an empty data dir: p50 34.88 ms, p95 60.30 ms, p99 74.47 ms, max 74.47 ms
+idle RSS one second after start: median 11.9 MiB, min 11.7 MiB, max 12.0 MiB
+20 starts of /w/.bin-rt/mailroom on an empty data dir: p50 30.83 ms, p95 35.91 ms, p99 40.58 ms, max 40.58 ms
+idle RSS one second after start: median 11.9 MiB, min 11.8 MiB, max 12.1 MiB
+
+With companions (Chromium, 2 MCP sessions, 10 waits), in the Playwright noble container
+=========================================================================================
+(.bin-rt is the tuned build; before is main)
+##### companions rt
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 110.77 s, 0 failed
+rate 542 msgs/s, 26.6 MiB/s
+acknowledgement latency: p50 27.56 ms, p95 70.45 ms, p99 234.44 ms, max 341.57 ms
+server CPU 180.00 s, 3.00 ms per message, 163% of one core
+server RSS over 543 samples: peak 59.4 MiB, last 55.0 MiB
+companions: waits {"ok":0,"timeout":80,"error":0}, MCP http {"calls":33,"toolErrors":8,"failures":0}, MCP stdio {"calls":33,"toolErrors":8,"failures":0}, browser event streams 2 [200,200], console errors 0
+##### companions before
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 234.85 s, 0 failed
+rate 255 msgs/s, 12.6 MiB/s
+acknowledgement latency: p50 68.36 ms, p95 118.69 ms, p99 317.44 ms, max 379.89 ms
+server CPU 866.00 s, 14.43 ms per message, 369% of one core
+server RSS over 1155 samples: peak 37.4 MiB, last 29.1 MiB
+companions: waits {"ok":0,"timeout":200,"error":0}, MCP http {"calls":81,"toolErrors":20,"failures":0}, MCP stdio {"calls":81,"toolErrors":20,"failures":0}, browser event streams 2 [200,200], console errors 0
+##### companions rt
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 106.57 s, 0 failed
+rate 563 msgs/s, 27.7 MiB/s
+acknowledgement latency: p50 25.76 ms, p95 69.72 ms, p99 237.78 ms, max 308.01 ms
+server CPU 173.00 s, 2.88 ms per message, 162% of one core
+server RSS over 522 samples: peak 58.0 MiB, last 52.3 MiB
+companions: waits {"ok":0,"timeout":80,"error":0}, MCP http {"calls":33,"toolErrors":8,"failures":0}, MCP stdio {"calls":33,"toolErrors":8,"failures":0}, browser event streams 2 [200,200], console errors 0
+##### companions rt
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 118.00 s, 0 failed
+rate 508 msgs/s, 25.0 MiB/s
+acknowledgement latency: p50 28.54 ms, p95 72.17 ms, p99 279.08 ms, max 345.54 ms
+server CPU 186.00 s, 3.10 ms per message, 158% of one core
+server RSS over 579 samples: peak 56.3 MiB, last 52.7 MiB
+companions: waits {"ok":0,"timeout":90,"error":0}, MCP http {"calls":37,"toolErrors":9,"failures":0}, MCP stdio {"calls":37,"toolErrors":9,"failures":0}, browser event streams 2 [200,200], console errors 0

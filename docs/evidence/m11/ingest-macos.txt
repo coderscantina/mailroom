@@ -1,0 +1,136 @@
+Sustained ingest and RSS under 20 senders, macOS, 2026-11-29, M1 Pro, release builds of 6afe002.
+An unrelated PHP process held one core at about 100% for the whole session; each run states
+the load average.
+
+Every run starts the server on an empty data dir:
+
+  mailroom serve --data-dir <empty> --smtp-bind 127.0.0.1:12525 --http-bind 127.0.0.1:18525
+  bun scripts/gate/load.ts --companions --duration 600 &          # "with companions" runs
+  mailroom-workload send --smtp 127.0.0.1:12525 --senders 20 --count 60000 --size 50k \
+      --inboxes 4 --watch-pid <server pid>
+
+Companions: headless Chromium on /inboxes/load-0 with its event stream, two MCP sessions
+(streamable HTTP, and `mailroom mcp`) looping wait_for_message, get_message, get_code and
+search_messages, and ten concurrent GET /api/wait held on the load inboxes.
+
+Builds:
+  before   = 6afe002 as merged (target/prof: the same build with symbols, used to profile)
+  pass     = 6afe002 plus .cargo/config.toml LIBSQLITE3_FLAGS=-DSQLITE_DEFAULT_MEMSTATUS=0
+  m02      = 9b1bed9, the milestone 02 build, rebuilt today from `git archive`
+
+With companions, before the pass
+================================
+=== mac1: count 60000, load before {  4.18 7.44 8.05  }
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 130.79 s, 0 failed
+rate 459 msgs/s, 22.5 MiB/s
+per second: min 140, median 387, max 1111 msgs
+acknowledgement latency: p50 42.19 ms, p95 92.48 ms, p99 139.14 ms, max 250.76 ms
+server CPU 322.61 s, 5.38 ms per message, 247% of one core
+server writer thread 1.65 ms per message, room for 608 msgs/s
+server RSS over 635 samples: peak 57.9 MiB, last 57.9 MiB
+companions: waits {"ok":0,"timeout":100,"error":0}, MCP http {"calls":41,"toolErrors":10,"failures":0}, MCP stdio {"calls":41,"toolErrors":10,"failures":0}, browser event streams 2 [200,200], console errors 0
+load after {  11.29 8.56 8.37  }
+##### b2 target/prof/release/mailroom
+=== b2: count 60000, load before {  6.39 5.85 6.40  }
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 124.34 s, 0 failed
+rate 483 msgs/s, 23.7 MiB/s
+per second: min 205, median 400, max 1104 msgs
+acknowledgement latency: p50 41.30 ms, p95 86.79 ms, p99 128.05 ms, max 212.46 ms
+server CPU 324.51 s, 5.41 ms per message, 261% of one core
+server writer thread 1.63 ms per message, room for 615 msgs/s
+server RSS over 604 samples: peak 57.3 MiB, last 57.3 MiB
+companions: waits {"ok":0,"timeout":90,"error":0}, MCP http {"calls":37,"toolErrors":9,"failures":0}, MCP stdio {"calls":37,"toolErrors":9,"failures":0}, browser event streams 2 [200,200], console errors 0
+--
+##### b3 target/prof/release/mailroom
+=== b3: count 60000, load before {  7.01 6.39 6.51  }
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 126.27 s, 0 failed
+rate 475 msgs/s, 23.3 MiB/s
+per second: min 200, median 400, max 1075 msgs
+acknowledgement latency: p50 41.88 ms, p95 85.79 ms, p99 130.23 ms, max 198.36 ms
+server CPU 332.11 s, 5.54 ms per message, 263% of one core
+server writer thread 1.67 ms per message, room for 600 msgs/s
+server RSS over 614 samples: peak 58.5 MiB, last 58.5 MiB
+companions: waits {"ok":0,"timeout":90,"error":0}, MCP http {"calls":37,"toolErrors":9,"failures":0}, MCP stdio {"calls":37,"toolErrors":9,"failures":0}, browser event streams 2 [200,200], console errors 0
+
+With companions, after the pass (alternated with the runs above)
+================================================================
+##### a1 target/mailroom-pass
+=== a1: count 60000, load before {  3.00 5.51 6.36  }
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 75.60 s, 0 failed
+rate 794 msgs/s, 39.0 MiB/s
+per second: min 504, median 791, max 1114 msgs
+acknowledgement latency: p50 17.89 ms, p95 62.41 ms, p99 104.50 ms, max 161.98 ms
+server CPU 168.46 s, 2.81 ms per message, 223% of one core
+server writer thread 1.09 ms per message, room for 913 msgs/s
+server RSS over 367 samples: peak 57.3 MiB, last 57.3 MiB
+companions: waits {"ok":0,"timeout":40,"error":0}, MCP http {"calls":17,"toolErrors":4,"failures":0}, MCP stdio {"calls":17,"toolErrors":4,"failures":0}, browser event streams 2 [200,200], console errors 0
+--
+##### a2 target/mailroom-pass
+=== a2: count 60000, load before {  7.13 6.23 6.47  }
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 75.74 s, 0 failed
+rate 792 msgs/s, 38.9 MiB/s
+per second: min 420, median 790, max 1101 msgs
+acknowledgement latency: p50 17.96 ms, p95 61.68 ms, p99 100.81 ms, max 157.94 ms
+server CPU 168.95 s, 2.82 ms per message, 223% of one core
+server writer thread 1.09 ms per message, room for 913 msgs/s
+server RSS over 368 samples: peak 57.9 MiB, last 57.9 MiB
+companions: waits {"ok":0,"timeout":40,"error":0}, MCP http {"calls":17,"toolErrors":4,"failures":0}, MCP stdio {"calls":17,"toolErrors":4,"failures":0}, browser event streams 2 [200,200], console errors 0
+--
+##### a3 target/mailroom-pass
+=== a3: count 60000, load before {  6.81 6.27 6.42  }
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 76.75 s, 0 failed
+rate 782 msgs/s, 38.4 MiB/s
+per second: min 411, median 800, max 1129 msgs
+acknowledgement latency: p50 18.14 ms, p95 64.15 ms, p99 105.07 ms, max 164.62 ms
+server CPU 169.62 s, 2.83 ms per message, 221% of one core
+server writer thread 1.10 ms per message, room for 906 msgs/s
+server RSS over 373 samples: peak 56.8 MiB, last 56.8 MiB
+companions: waits {"ok":0,"timeout":40,"error":0}, MCP http {"calls":17,"toolErrors":4,"failures":0}, MCP stdio {"calls":17,"toolErrors":4,"failures":0}, browser event streams 2 [200,200], console errors 0
+
+Bare (no clients but the senders)
+=================================
+--- before, run 1
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 77.81 s, 0 failed
+rate 771 msgs/s, 37.9 MiB/s
+per second: min 330, median 790, max 999 msgs
+acknowledgement latency: p50 17.54 ms, p95 64.17 ms, p99 114.52 ms, max 176.09 ms
+server CPU 127.75 s, 2.13 ms per message, 164% of one core
+server writer thread 1.12 ms per message, room for 893 msgs/s
+server RSS over 379 samples: peak 41.8 MiB, last 41.8 MiB
+--- m02 build and before, back to back, 40,000 messages each
+=== target/m02/release/mailroom, load { { 12.77 7.76 7.17 } }
+rate 1023 msgs/s, 50.2 MiB/s
+server writer thread 0.87 ms per message, room for 1146 msgs/s
+server RSS over 190 samples: peak 30.8 MiB, last 30.8 MiB
+=== target/release/mailroom, load { { 11.22 7.85 7.22 } }
+rate 843 msgs/s, 41.4 MiB/s
+server writer thread 1.09 ms per message, room for 920 msgs/s
+server RSS over 231 samples: peak 41.5 MiB, last 41.5 MiB
+--- pass
+=== bare pass 1, load before { { 6.24 6.36 6.45 } }
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 70.55 s, 0 failed
+rate 850 msgs/s, 41.8 MiB/s
+per second: min 509, median 860, max 1154 msgs
+acknowledgement latency: p50 16.06 ms, p95 60.23 ms, p99 101.30 ms, max 172.90 ms
+server CPU 123.37 s, 2.06 ms per message, 175% of one core
+server writer thread 1.06 ms per message, room for 941 msgs/s
+server RSS over 344 samples: peak 43.2 MiB, last 43.2 MiB
+=== bare pass 2, load before { { 5.60 6.18 6.37 } }
+sent 60000 messages of 51200 bytes from 20 senders to 4 inboxes in 70.20 s, 0 failed
+rate 855 msgs/s, 42.0 MiB/s
+per second: min 500, median 879, max 1224 msgs
+acknowledgement latency: p50 15.99 ms, p95 59.39 ms, p99 99.83 ms, max 169.14 ms
+server CPU 124.21 s, 2.07 ms per message, 177% of one core
+server writer thread 1.06 ms per message, room for 943 msgs/s
+server RSS over 343 samples: peak 41.1 MiB, last 41.1 MiB
+
+The 100k store while 20 senders push (pass build, companions, list and search over HTTP at
+the same time; see query-100k.txt)
+sent 50000 messages of 51200 bytes from 20 senders to 4 inboxes in 59.04 s, 0 failed
+rate 847 msgs/s, 41.6 MiB/s
+per second: min 478, median 945, max 1142 msgs
+acknowledgement latency: p50 17.55 ms, p95 47.68 ms, p99 109.15 ms, max 165.72 ms
+server CPU 151.77 s, 3.04 ms per message, 257% of one core
+server writer thread 1.08 ms per message, room for 930 msgs/s
+server RSS over 287 samples: peak 83.4 MiB, last 83.4 MiB
+load { { 5.05 4.24 5.01 } }

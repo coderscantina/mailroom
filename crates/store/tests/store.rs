@@ -290,3 +290,22 @@ async fn messages_that_commit_together_keep_their_own_tags_and_bytes() {
     }
     assert_eq!(subjects(&store, None, "tag:both").await.len(), 7);
 }
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_data_dir_the_store_creates_is_private_and_an_existing_one_keeps_its_mode() {
+    use std::os::unix::fs::PermissionsExt as _;
+    let mode =
+        |path: &std::path::Path| std::fs::metadata(path).unwrap().permissions().mode() & 0o777;
+    let tmp = tempfile::tempdir().unwrap();
+
+    let created = tmp.path().join("made");
+    open(&created).await.close().await;
+    assert_eq!(mode(&created), 0o700);
+
+    let existing = tmp.path().join("existing");
+    std::fs::create_dir(&existing).unwrap();
+    std::fs::set_permissions(&existing, std::fs::Permissions::from_mode(0o755)).unwrap();
+    open(&existing).await.close().await;
+    assert_eq!(mode(&existing), 0o755);
+}

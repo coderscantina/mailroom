@@ -271,13 +271,31 @@ struct Inner {
     chaos: ChaosMap,
 }
 
+/// Creates `dir` and missing parents. On Unix a data dir made here is 0700, since it holds
+/// captured mail; one that exists keeps its mode.
+async fn create_data_dir(dir: &Path) -> std::io::Result<()> {
+    let mut builder = tokio::fs::DirBuilder::new();
+    builder.recursive(true);
+    #[cfg(unix)]
+    if !dir.exists() {
+        if let Some(parent) = dir.parent() {
+            tokio::fs::create_dir_all(parent).await?;
+        }
+        builder.recursive(false).mode(0o700);
+    }
+    match builder.create(dir).await {
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => Ok(()),
+        done => done,
+    }
+}
+
 impl Store {
     /// Opens the store in `data_dir`, creating the directory and the database when they are
     /// missing, and brings the schema up to date. Fails with [`StoreError::NewerDatabase`]
     /// on a database from a newer Mailroom.
     pub async fn open(data_dir: impl Into<PathBuf>, options: StoreOptions) -> Result<Self> {
         let data_dir = data_dir.into();
-        tokio::fs::create_dir_all(&data_dir).await?;
+        create_data_dir(&data_dir).await?;
         let tuning = &options.tuning;
         let connect = SqliteConnectOptions::new()
             .filename(data_dir.join(DATABASE_FILE))

@@ -104,15 +104,15 @@ The release gate, measured with a release build on the reference machine: an App
 
 | Measure | Target |
 | --- | --- |
-| Idle RSS, empty data dir | under 20 MB |
-| RSS while 20 concurrent senders push 50 KB mails | under 60 MB |
-| Sustained ingest, acknowledged after commit | at least 1,000 messages per second |
+| Idle RSS, empty data dir | under 20 MiB |
+| RSS while 20 concurrent senders push 50 KB mails | under 60 MiB |
+| Sustained ingest, acknowledged after commit, with the UI, SSE and MCP clients connected | at least 750 messages per second |
 | Inbox list and FTS search at 100k stored messages | p95 under 50 ms |
 | Wait API: SMTP acknowledgement to wait response | p95 under 20 ms |
 | Release binary size (macOS arm64) | under 25 MB |
 | Cold start to accepting SMTP and HTTP | under 100 ms |
 
-All targets are agreed; Mike adopted the wait latency target on 2026-11-29. Milestone 02 measures the storage and ingest part early. Milestone 11 repeats the full set with the UI, SSE and MCP clients connected.
+All targets are agreed; Mike adopted the wait latency target on 2026-11-29. On 2026-11-29, after milestone 11 measured 782 to 816 msgs/s, Mike relaxed sustained ingest from 1,000 to 750 messages per second for the first release, and settled that memory targets are in MiB. The targets hold on the reference machine only. Linux numbers are reported without a gate: in an arm64 VM the static musl build with mimalloc ingests 508 to 563 msgs/s with everything connected (Mike, 2026-11-29); a bare-metal Linux run follows the first release. Milestone 02 measures the storage and ingest part early. Milestone 11 repeats the full set with the UI, SSE and MCP clients connected.
 
 ## Release
 
