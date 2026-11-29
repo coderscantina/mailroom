@@ -12,6 +12,8 @@ This contract owns what happens to a message from the SMTP session to deletion: 
 
 A disk below the reserve, or an ingest queue that is full, answers 452 so the sender retries. Parsing never rejects a message: broken MIME is parsed as far as it goes and stored with its raw bytes and a [`parse_error`](#parse-errors).
 
+A session ends early in three cases. A command line over 4,096 bytes answers 500 and closes. A line that starts with an HTTP method (`GET`, `POST`, `PUT`, `HEAD`, `OPTIONS`, `PATCH`, `DELETE`, `CONNECT`, `TRACE`) answers 554 and closes, so a web page that posts to the SMTP port cannot run the lines of its body as commands. With an auth file, the tenth wrong login of a session answers 421 and closes.
+
 `ingest` and `POST /api/messages` have no SMTP session. There, the envelope recipients are empty and the recipient list comes from the headers alone. The fixture corpus is ingested this way.
 
 ## Inbox routing

@@ -603,3 +603,51 @@ async fn an_idle_client_is_disconnected() {
     served.unwrap();
     assert!(replies.ends_with("421 4.4.2 Idle for too long, closing\r\n"));
 }
+
+#[tokio::test]
+async fn an_http_request_ends_the_session_before_its_body_runs() {
+    let inbox = Inbox::default();
+    // What a web page's form post to the SMTP port looks like: SMTP commands as the body.
+    let request = "POST / HTTP/1.1\r\nHost: 127.0.0.1:1025\r\nContent-Type: text/plain\r\n\r\n\
+        EHLO page\r\nMAIL FROM:<a@x.test>\r\nRCPT TO:<b@x.test>\r\nDATA\r\nSubject: x\r\n\r\nhi\r\n.\r\n";
+    let replies = session(Config::default(), &inbox, &[request]).await;
+    assert_eq!(codes(&replies), ["220", "554"]);
+    assert!(inbox.delivered.lock().unwrap().is_empty());
+
+    let preflight = "OPTIONS / HTTP/1.1\r\nHost: 127.0.0.1:1025\r\n\r\n";
+    let replies = session(Config::default(), &inbox, &[preflight, "NOOP\r\n"]).await;
+    assert_eq!(codes(&replies), ["220", "554"]);
+}
+
+#[tokio::test]
+async fn too_many_wrong_logins_close_the_connection() {
+    let inbox = Inbox::default();
+    let config = Config {
+        auth: auth_file(),
+        auth_allow_insecure: true,
+        ..Config::default()
+    };
+    let wrong = format!("AUTH PLAIN {}\r\n", plain("shop", "wrong"));
+    let right = format!("AUTH PLAIN {}\r\n", plain("shop", "s3cret"));
+    let mut lines = vec![wrong.as_str(); MAX_FAILED_LOGINS as usize];
+    // Never reached: the connection is closed by then.
+    lines.push(&right);
+    let replies = session(config, &inbox, &lines).await;
+    let mut expected = vec!["220"];
+    expected.extend(vec!["535"; MAX_FAILED_LOGINS as usize - 1]);
+    expected.push("421");
+    assert_eq!(codes(&replies), expected);
+}
+
+#[tokio::test]
+async fn a_command_line_over_the_limit_ends_the_session() {
+    let inbox = Inbox::default();
+    // Both arrive whole in one read, line break included.
+    let fits = format!("NOOP {}\r\n", "x".repeat(4090));
+    let replies = session(Config::default(), &inbox, &[&fits, "NOOP\r\n"]).await;
+    assert_eq!(codes(&replies), ["220", "250", "250"]);
+    let long = format!("NOOP {}\r\nNOOP\r\n", "x".repeat(4092));
+    let replies = session(Config::default(), &inbox, &[&long]).await;
+    assert_eq!(codes(&replies), ["220", "500"]);
+    assert_eq!(replies[1], "500 5.5.2 Line too long");
+}
