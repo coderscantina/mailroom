@@ -10,6 +10,7 @@ use crate::clock::Clock;
 use crate::config::ServeArgs;
 use crate::hub::Hub;
 use crate::ingest::CountsThrottle;
+use crate::relay::Relay;
 
 /// How many events a slow subscriber may fall behind before it has to resync.
 const HUB_CAPACITY: usize = 1024;
@@ -22,12 +23,16 @@ pub struct State {
     pub counts: CountsThrottle,
     pub clock: Clock,
     pub shutdown: Shutdown,
+    /// The release relay, when `config.toml` has one.
+    pub relay: Option<Relay>,
 }
 
 impl State {
     /// Opens the store in the data dir, creating it when missing.
     pub async fn new(config: ServeArgs, clock: Clock) -> anyhow::Result<Arc<Self>> {
         let data_dir = config.resolved_data_dir()?;
+        // Before the store opens: a relay without its password refuses to start.
+        let relay = config.relay.clone().map(Relay::from_config).transpose()?;
         let options = StoreOptions {
             disk_reserve_bytes: config.disk_reserve,
             ..StoreOptions::default()
@@ -40,6 +45,7 @@ impl State {
             counts: CountsThrottle::default(),
             clock,
             shutdown: Shutdown::default(),
+            relay,
         }))
     }
 }

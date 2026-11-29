@@ -22,6 +22,7 @@ import { useMessageList } from '~/composables/useMessages'
 import { useNow } from '~/composables/useNow'
 import { useShell } from '~/composables/useShell'
 import { useShortcut } from '~/composables/useShortcuts'
+import { useTagEditor } from '~/composables/useTags'
 import type { MessageSummary } from '~/generated'
 import type { ComponentPublicInstance } from 'vue'
 import { useI18n } from '~/plugins/i18n'
@@ -45,6 +46,17 @@ watch(draft, (next) => {
   typing = setTimeout(() => (q.value = next), 200)
 })
 watch(q, (next) => void router.replace({ query: next ? { q: next } : {} }))
+// A tag in the sidebar searches by changing the route's query.
+watch(
+  () => route.query.q,
+  (next) => {
+    const value = typeof next === 'string' ? next : ''
+    if (value === q.value) return
+    clearTimeout(typing)
+    draft.value = value
+    q.value = value
+  }
+)
 onBeforeUnmount(() => clearTimeout(typing))
 
 const { query, scope, messages, total } = useMessageList(() => props.inbox, q)
@@ -229,6 +241,12 @@ const toggleRead = async () => {
 
 const bulkRead = (read: boolean) => markRead([...selected.value], read)
 
+const tagEditor = useTagEditor()
+const editTags = () => {
+  const ids = new Set(targets())
+  tagEditor.open(messages.value.filter((message) => ids.has(message.id)))
+}
+
 useShortcut({ keys: '/', description: () => t('shortcuts.search'), handler: () => search.value?.focus() })
 useShortcut({ keys: 'escape', description: () => t('shortcuts.clearSearch'), handler: null })
 useShortcut({ keys: 'j', description: () => t('shortcuts.next'), handler: () => move(1) })
@@ -253,6 +271,7 @@ useShortcut({
 useShortcut({ keys: 'e', description: () => t('shortcuts.delete'), handler: () => void remove() })
 useShortcut({ keys: 'delete', description: () => t('shortcuts.delete'), handler: () => void remove() })
 useShortcut({ keys: 'u', description: () => t('shortcuts.toggleRead'), handler: () => void toggleRead() })
+useShortcut({ keys: 't', description: () => t('tags.shortcut'), handler: editTags })
 
 const leave = () => {
   draft.value = ''
@@ -322,6 +341,7 @@ const demoAttr = (id: string) => (id === props.message ? 'row-selected' : id ===
       :count="selected.size"
       @read="bulkRead(true)"
       @unread="bulkRead(false)"
+      @tags="editTags"
       @delete="remove"
       @clear="selected = new Set()"
     />

@@ -8,6 +8,7 @@ pub mod http;
 pub mod hub;
 pub mod ingest;
 pub mod mcp;
+pub mod relay;
 pub mod smtp_listener;
 pub mod state;
 pub mod wait;

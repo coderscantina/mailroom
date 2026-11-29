@@ -75,6 +75,7 @@ impl Store {
         let Some(raw) = self.raw(message).await? else {
             return Ok(None);
         };
+        let releases = crate::writer::releases(&self.inner.read, message).await?;
         let read = blocking(move || {
             let mail = Mail::parse(&raw);
             let (root, attachments) = mail.structure();
@@ -108,6 +109,7 @@ impl Store {
             helo,
             links,
             codes,
+            releases,
             parse_error,
         }))
     }

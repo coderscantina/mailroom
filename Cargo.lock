@@ -1324,6 +1324,7 @@ dependencies = [
 name = "mailroom-mail"
 version = "0.0.0"
 dependencies = [
+ "base64 0.23.1",
  "encoding_rs",
  "html-escape",
  "jiff",

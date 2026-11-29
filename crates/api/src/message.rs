@@ -5,7 +5,7 @@ use ts_rs::TS;
 use utoipa::ToSchema;
 
 use crate::extract::{Code, Link};
-use crate::{Id, InboxName, MessageSummary};
+use crate::{Id, InboxName, MessageSummary, Release};
 
 /// `GET /api/messages/{id}`: the summary plus the bodies, the headers, the parts tree and
 /// what the SMTP session knew. Parts are cut from the raw message on read.
@@ -32,6 +32,8 @@ pub struct MessageDetail {
     pub links: Vec<Link>,
     /// Extracted codes, primary first.
     pub codes: Vec<Code>,
+    /// Every release of this message, oldest first.
+    pub releases: Vec<Release>,
     /// The code of the first MIME defect, such as `invalid_base64`.
     pub parse_error: Option<String>,
 }
@@ -92,8 +94,8 @@ pub struct Attachment {
     pub sha256: String,
 }
 
-/// `PATCH /api/messages`: change the read flag of the messages named by `ids` or matched by
-/// `q`, never both. `q` may be empty, which selects every message, or every one in `inbox`.
+/// `PATCH /api/messages`: change the read flag and the tags of the messages named by `ids` or
+/// matched by `q`, never both. `q` may be empty, which selects every message, or every one in `inbox`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS, ToSchema)]
 #[serde(default, deny_unknown_fields)]
 #[ts(optional_fields)]
@@ -105,6 +107,10 @@ pub struct MessagesPatch {
     /// The zone for dates in `q`, default `UTC`.
     pub tz: Option<String>,
     pub read: Option<bool>,
+    /// Tags to add, at most 32. A message that would end up with more than 32 is refused.
+    pub add_tags: Option<Vec<String>>,
+    /// Tags to remove, at most 32.
+    pub remove_tags: Option<Vec<String>>,
 }
 
 /// `PATCH /api/messages`: how many messages changed.
@@ -160,6 +166,7 @@ mod tests {
             "helo": null,
             "links": [],
             "codes": [],
+            "releases": [],
             "parse_error": null
         });
         let detail: MessageDetail = serde_json::from_value(example.clone()).unwrap();

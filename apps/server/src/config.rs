@@ -8,6 +8,7 @@ use std::path::PathBuf;
 use anyhow::Context as _;
 use clap::parser::ValueSource;
 use clap::{ArgMatches, Args, CommandFactory as _, FromArgMatches as _, Parser, Subcommand};
+use mailroom_api::TlsMode;
 use serde::Deserialize;
 
 #[derive(Debug, Parser)]
@@ -97,6 +98,59 @@ pub struct ServeArgs {
     /// File with the access token. Required to bind to a non-loopback address.
     #[arg(long, env = "MAILROOM_TOKEN_FILE")]
     pub token_file: Option<PathBuf>,
+
+    /// The release relay, from the `[relay]` table of `config.toml` only.
+    #[arg(skip)]
+    pub relay: Option<RelayConfig>,
+}
+
+/// `[relay]` in `config.toml`: where a release sends mail. The password is never part of it:
+/// it comes from `password_file` or `MAILROOM_RELAY_PASSWORD`.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RelayConfig {
+    pub host: String,
+    /// Defaults to 25 without TLS, 587 for STARTTLS and 465 for implicit TLS.
+    pub port: Option<u16>,
+    /// `none`, `starttls` (the default) or `implicit`.
+    #[serde(default = "starttls")]
+    pub tls: TlsMode,
+    /// `plain` (the default) or `login`. Only used with a username.
+    #[serde(default)]
+    pub auth: RelayAuth,
+    pub username: Option<String>,
+    /// File holding the password. Without it, `MAILROOM_RELAY_PASSWORD` is used.
+    pub password_file: Option<PathBuf>,
+    /// Recipient patterns a release has to pass, `*` for any run of characters, such as
+    /// `*@example.test`. Empty lets every recipient through.
+    #[serde(default)]
+    pub allowed_recipients: Vec<String>,
+    /// The `From` a release sends when the request names none.
+    pub from: Option<String>,
+    /// The subject prefix a release adds when the request names none.
+    pub subject_prefix: Option<String>,
+}
+
+impl RelayConfig {
+    pub fn port(&self) -> u16 {
+        self.port.unwrap_or(match self.tls {
+            TlsMode::None => 25,
+            TlsMode::Starttls => 587,
+            TlsMode::Implicit => 465,
+        })
+    }
+}
+
+fn starttls() -> TlsMode {
+    TlsMode::Starttls
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RelayAuth {
+    #[default]
+    Plain,
+    Login,
 }
 
 impl ServeArgs {
@@ -151,6 +205,7 @@ impl ServeArgs {
             file.token_file.map(Some),
             unset("token_file"),
         );
+        self.relay = file.relay;
         fill(
             &mut self.max_recipients,
             file.max_recipients,
@@ -183,6 +238,7 @@ struct FileConfig {
     max_recipients: Option<usize>,
     disk_reserve: Option<FileSize>,
     token_file: Option<PathBuf>,
+    relay: Option<RelayConfig>,
 }
 
 impl FileConfig {
@@ -339,6 +395,19 @@ mod tests {
         assert_eq!(
             args.token_file,
             Some(PathBuf::from("/run/secrets/mailroom"))
+        );
+        let (_dir, path) = config_file(
+            "[relay]\nhost = \"smtp.example.test\"\nusername = \"qa\"\n\
+             password_file = \"/run/secrets/relay\"\nallowed_recipients = [\"*@example.test\"]\n",
+        );
+        let relay = load(&["mailroom", "serve", "--config", &path])
+            .unwrap()
+            .relay
+            .unwrap();
+        assert_eq!((relay.port(), relay.tls), (587, TlsMode::Starttls));
+        assert_eq!(
+            relay.password_file,
+            Some(PathBuf::from("/run/secrets/relay"))
         );
         // A named file has to exist. The default one may be missing.
         assert!(load(&["mailroom", "serve", "--config", "/nonexistent/config.toml"]).is_err());

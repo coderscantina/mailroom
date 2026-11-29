@@ -18,6 +18,9 @@ use crate::{Committed, Envelope, IngestedMessage, Purged, Result, Retention, Sto
 #[path = "mutate.rs"]
 mod mutate;
 pub use mutate::{InboxChange, Select};
+#[path = "tagging.rs"]
+mod tagging;
+pub(crate) use tagging::releases;
 
 /// Index data FTS5 holds in memory before it writes a segment. A full batch of text-heavy
 /// mail stays below it, so a commit writes one segment.
@@ -65,6 +68,7 @@ pub(crate) enum Job {
         mutation: mutate::Mutation,
         reply: oneshot::Sender<Result<mutate::Mutated>>,
     },
+    Tags(tagging::TagJob),
     Close(oneshot::Sender<()>),
 }
 
@@ -123,6 +127,8 @@ struct Inbox {
     total: u32,
     unread: u32,
     latest_at: Option<i64>,
+    /// The tag rules, in the order they run.
+    rules: Vec<tagging::CompiledRule>,
 }
 
 /// A message to delete, as retention reads it.
@@ -234,6 +240,7 @@ impl Writer {
                 Job::Mutate { mutation, reply } => {
                     let _ = reply.send(self.mutate(mutation).await);
                 }
+                Job::Tags(job) => self.tag_job(job).await,
                 Job::Close(reply) => break Some(reply),
             }
         };
@@ -252,8 +259,10 @@ impl Writer {
         )
         .fetch_all(&mut self.conn)
         .await?;
+        let mut rules = tagging::load_rules(&mut self.conn).await?;
         self.inboxes.clear();
         for row in rows {
+            let id: i64 = row.try_get("id")?;
             let name: String = row.try_get("name")?;
             let Some(name) = InboxName::normalize(&name) else {
                 continue;
@@ -261,13 +270,14 @@ impl Writer {
             self.inboxes.insert(
                 name,
                 Inbox {
-                    id: row.try_get("id")?,
+                    id,
                     max_messages: row.try_get("max_messages")?,
                     max_age_hours: row.try_get("max_age_hours")?,
                     plus_address_tags: row.try_get("plus_address_tags")?,
                     total: row.try_get("total")?,
                     unread: row.try_get("unread")?,
                     latest_at: row.try_get("latest_at")?,
+                    rules: rules.remove(&id).unwrap_or_default(),
                 },
             );
         }
@@ -348,6 +358,7 @@ impl Writer {
             });
         }
         insert_messages(&mut tx, &rows).await?;
+        tagging::apply_rules(&mut tx, &self.inboxes, &mut rows).await?;
         let mut stored: Vec<(MessageSummary, bool)> = Vec::with_capacity(rows.len());
         for row in rows {
             let summary = row.into_summary();
@@ -522,6 +533,7 @@ async fn create_inbox(
         total: 0,
         unread: 0,
         latest_at: None,
+        rules: Vec::new(),
     })
 }
 
@@ -784,7 +796,7 @@ fn victim(row: &sqlx::sqlite::SqliteRow) -> Result<Victim> {
     })
 }
 
-/// Deletes messages with their search rows, raw bytes and tags, and takes them off the
+/// Deletes messages with their search rows, raw bytes, tags and releases, and takes them off the
 /// inbox's counts. The caller saves the counts.
 async fn purge(
     conn: &mut SqliteConnection,
@@ -796,15 +808,17 @@ async fn purge(
     }
     let rowids: Vec<i64> = victims.iter().map(|victim| victim.rowid).collect();
     let rowids = serde_json::to_string(&rowids).map_err(StoreError::database)?;
-    // Six statements in one round trip to the connection's thread. Each takes the list.
+    // Seven statements in one round trip to the connection's thread. Each takes the list.
     sqlx::query(
         "DELETE FROM messages WHERE rowid IN (SELECT value FROM json_each(?)); \
          DELETE FROM message_text WHERE message IN (SELECT value FROM json_each(?)); \
          DELETE FROM search WHERE rowid IN (SELECT value FROM json_each(?)); \
          DELETE FROM raw WHERE message IN (SELECT value FROM json_each(?)); \
          DELETE FROM message_tags WHERE message IN (SELECT value FROM json_each(?)); \
-         DELETE FROM message_extract WHERE message IN (SELECT value FROM json_each(?))",
+         DELETE FROM message_extract WHERE message IN (SELECT value FROM json_each(?)); \
+         DELETE FROM message_releases WHERE message IN (SELECT value FROM json_each(?))",
     )
+    .bind(&rowids)
     .bind(&rowids)
     .bind(&rowids)
     .bind(&rowids)

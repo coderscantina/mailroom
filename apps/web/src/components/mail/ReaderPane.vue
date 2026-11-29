@@ -4,15 +4,19 @@
 import { messageUrl } from '~/api/client'
 import Icon from '~/components/Icon.vue'
 import ReaderHeader from '~/components/mail/ReaderHeader.vue'
+import ReleaseDialog from '~/components/mail/ReleaseDialog.vue'
+import ReleaseHistory from '~/components/mail/ReleaseHistory.vue'
 import ReaderTabs from '~/components/mail/ReaderTabs.vue'
 import { primaryFacts } from '~/components/mail/extracted'
 import type { ReaderFacts } from '~/components/mail/facts'
 import { Button } from '~/components/ui/button'
 import { EmptyState } from '~/components/ui/empty-state'
 import { Spinner } from '~/components/ui/spinner'
+import { useInfo } from '~/composables/useInboxes'
 import { markRead } from '~/composables/useMessageActions'
 import { useMessage } from '~/composables/useMessages'
 import { useNow } from '~/composables/useNow'
+import { useTagEditor } from '~/composables/useTags'
 import { useI18n } from '~/plugins/i18n'
 
 const props = defineProps<{ message: string | null }>()
@@ -21,6 +25,10 @@ const emit = defineEmits<{ back: []; delete: [id: string] }>()
 const { t } = useI18n()
 const now = useNow()
 const detail = useMessage(() => props.message)
+const info = useInfo()
+const tagEditor = useTagEditor()
+const canRelease = computed(() => Boolean(info.data.value?.relay))
+const releasing = ref(false)
 
 /** The check is filled by milestone 09. */
 const facts = computed<ReaderFacts>(() => {
@@ -79,12 +87,25 @@ const remove = () => {
           :message="detail.data.value"
           :facts="facts"
           :now="now"
-          :can-release="false"
+          :can-release="canRelease"
+          @tags="detail.data.value && tagEditor.open([detail.data.value])"
+          @release="releasing = true"
           @raw="downloadRaw"
           @delete="remove"
         />
+        <ReleaseHistory
+          v-if="detail.data.value.releases.length > 0"
+          class="mt-3"
+          :releases="detail.data.value.releases"
+          :now="now"
+        />
       </div>
       <ReaderTabs :message="detail.data.value" />
+      <ReleaseDialog
+        v-if="canRelease"
+        v-model:open="releasing"
+        :message="detail.data.value"
+      />
     </div>
     <div
       v-else-if="message && detail.isPending.value"

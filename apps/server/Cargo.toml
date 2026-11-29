@@ -31,6 +31,7 @@ clap.workspace = true
 directories.workspace = true
 futures-util.workspace = true
 jiff.workspace = true
+lettre.workspace = true
 mailroom-api.workspace = true
 mailroom-mail.workspace = true
 mailroom-smtp.workspace = true
@@ -56,9 +57,9 @@ utoipa.workspace = true
 utoipa-axum.workspace = true
 
 [dev-dependencies]
-lettre.workspace = true
 # A real MCP client for the tests, over HTTP and over the stdio bridge.
 rmcp = { workspace = true, features = ["client", "transport-streamable-http-client-reqwest", "transport-child-process"] }
+http-body-util = "0.1"
 serde_json.workspace = true
 tempfile.workspace = true
 tokio = { workspace = true, features = ["test-util"] }

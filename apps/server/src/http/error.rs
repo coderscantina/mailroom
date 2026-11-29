@@ -90,6 +90,10 @@ impl From<StoreError> for Failure {
                 ErrorCode::IngestBusy,
                 "The ingest queue is full. Retry in a second.",
             ),
+            StoreError::TooManyTags => Self::invalid_request(
+                "A message has at most 32 tags. Remove some before adding more.",
+                Some("add_tags"),
+            ),
             other => {
                 tracing::error!("store: {other}");
                 Self::new(
