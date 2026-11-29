@@ -2,9 +2,10 @@
 //! wanted size in three shapes, the mix the targets in the technical briefing name: HTML
 //! with a text alternative, the same with a binary attachment, and plain text.
 //!
-//! The text is drawn from a made-up vocabulary with a skewed word frequency, so a full-text
-//! index over it has common and rare words like one over real mail. Everything comes from
-//! one seed, so a run can be repeated.
+//! The text is drawn from a made-up vocabulary whose word frequencies follow Zipf's law, as
+//! the words of real text do: the 100 most common words make up about 38% of the text and
+//! the 10,000 most common about 75%. A full-text index over it has common and rare words
+//! like one over real mail. Everything comes from one seed, so a run can be repeated.
 
 use std::fmt::Write as _;
 
@@ -67,13 +68,13 @@ impl Generator {
         }
     }
 
-    /// A message of about `size` bytes in a shape drawn from the mix: half HTML, three in
-    /// ten with an attachment, two in ten plain text. `app` names the sending app, which
+    /// A message of about `size` bytes in a shape drawn from the mix: six in ten HTML, three
+    /// in ten with an attachment, one in ten plain text. `app` names the sending app, which
     /// shows in the addresses and the `Message-ID`.
     pub fn message(&mut self, app: &str, size: usize) -> Message {
         let shape = match self.rng.u32(0..10) {
-            0..5 => Shape::Html,
-            5..8 => Shape::Attachment,
+            0..6 => Shape::Html,
+            6..9 => Shape::Attachment,
             _ => Shape::Text,
         };
         self.message_of(shape, app, size)
@@ -177,8 +178,9 @@ impl Generator {
         }
     }
 
-    /// An HTML body of `size` bytes, laid out with tables and inline styles as mail is, so
-    /// about a third of it is text.
+    /// An HTML body of `size` bytes, laid out as mail is: nested tables, inline styles, an
+    /// image and a link per block. About an eighth of it is text, the upper end of what
+    /// transactional mail and newsletters carry.
     fn html(&mut self, raw: &mut String, size: usize) {
         let end = raw.len() + size;
         raw.push_str(
@@ -192,23 +194,43 @@ impl Generator {
             self.rng.u64(..)
         );
         while raw.len() + 32 < end {
-            raw.push_str(
-                "<tr><td style=\"padding:12px 24px;font-size:14px;line-height:20px;color:#333333\">\r\n<p>",
+            let _ = write!(
+                raw,
+                "<tr><td align=\"left\" valign=\"top\" style=\"padding:12px 24px;\
+                 font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:20px;\
+                 color:#333333;border-bottom:1px solid #eeeeee\">\r\n\
+                 <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" \
+                 role=\"presentation\"><tr>\r\n\
+                 <td width=\"48\" valign=\"top\" style=\"padding-right:12px\">\
+                 <img src=\"https://cdn.app.example/i/{:016x}.png\" width=\"48\" height=\"48\" \
+                 alt=\"\" style=\"display:block;border:0\"></td>\r\n\
+                 <td valign=\"top\" style=\"font-family:Helvetica,Arial,sans-serif;\
+                 font-size:14px;line-height:20px;color:#333333\">\
+                 <p style=\"margin:0 0 8px 0\">",
+                self.rng.u64(..)
             );
-            for _ in 0..self.rng.usize(8..24) {
+            for _ in 0..self.rng.usize(8..20) {
                 self.word(raw);
                 raw.push(' ');
             }
-            raw.push_str("</p>\r\n</td></tr>\r\n");
+            let _ = write!(
+                raw,
+                "</p>\r\n<a href=\"https://app.example/l/{:016x}\" \
+                 style=\"color:#1a73e8;text-decoration:underline\">",
+                self.rng.u64(..)
+            );
+            self.word(raw);
+            raw.push_str("</a></td>\r\n</tr></table>\r\n</td></tr>\r\n");
         }
         raw.push_str("</table></body></html>\r\n");
     }
 
-    /// One word of the vocabulary. Low word numbers come up far more often than high ones,
-    /// and the number spells the word, one syllable for every five bits.
+    /// One word of the vocabulary. Word number n comes up about 1/n as often as the first
+    /// one, and the number spells the word, one syllable for every five bits.
     fn word(&mut self, raw: &mut String) {
-        let skewed = self.rng.f64().powi(3);
-        let mut number = (skewed * VOCABULARY as f64) as usize;
+        // A rank spread evenly on a log scale has a frequency of 1 over the rank.
+        let rank = (VOCABULARY as f64).powf(self.rng.f64());
+        let mut number = rank as usize - 1;
         loop {
             raw.push_str(SYLLABLES[number % SYLLABLES.len()]);
             number /= SYLLABLES.len();

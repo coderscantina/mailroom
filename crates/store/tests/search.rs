@@ -66,16 +66,15 @@ async fn corpus(dir: &std::path::Path) -> Store {
         store.commit(message).await.unwrap();
     }
     // Extraction is milestone 05 and the read flag milestone 04, so these are set directly.
-    execute(
-        dir,
-        "UPDATE messages SET link_count = 1, code_count = 1 WHERE subject = 'Reset'",
-    )
-    .await;
-    execute(
-        dir,
-        "UPDATE messages SET code_count = 1, read = 1 WHERE subject = 'Verify'",
-    )
-    .await;
+    let update = async |set: &str, subject: &str| {
+        let statement = format!(
+            "UPDATE messages SET {set} WHERE rowid = \
+             (SELECT message FROM message_text WHERE subject = '{subject}')"
+        );
+        execute(dir, &statement).await;
+    };
+    update("link_count = 1, code_count = 1", "Reset").await;
+    update("code_count = 1, read = 1", "Verify").await;
     store
 }
 

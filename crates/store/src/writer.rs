@@ -12,7 +12,7 @@ use sqlx::sqlite::SqliteConnection;
 use sqlx::{Connection as _, Row as _};
 use tokio::sync::{OwnedSemaphorePermit, mpsc, oneshot};
 
-use crate::query::AddressesRef;
+use crate::query::{AddressesRef, inbox_token};
 use crate::{Committed, Envelope, IngestedMessage, Purged, Result, Retention, StoreError, Tuning};
 
 /// Most messages one retention pass deletes per inbox and transaction. Measured in
@@ -121,6 +121,18 @@ impl Writer {
             Some(bytes) => crate::query::id(&bytes)?.as_ulid(),
             None => ulid::Ulid::nil(),
         };
+        // FTS5 keeps these in the database, so they are set on every start.
+        for (option, value) in [
+            ("automerge", i64::from(tuning.fts_automerge)),
+            ("deletemerge", i64::from(tuning.fts_deletemerge)),
+            ("hashsize", i64::from(tuning.fts_hash_kib) * 1024),
+        ] {
+            sqlx::query("INSERT INTO search (search, rank) VALUES (?, ?)")
+                .bind(option)
+                .bind(value)
+                .execute(&mut conn)
+                .await?;
+        }
         let mut writer = Self {
             conn,
             inboxes: HashMap::new(),
@@ -135,51 +147,53 @@ impl Writer {
     /// Serves jobs until [`Job::Close`], then closes the connection, which checkpoints the
     /// write-ahead log.
     pub async fn run(mut self, mut jobs: mpsc::Receiver<Job>) {
-        let mut closed = None;
-        while let Some(job) = jobs.recv().await {
-            let mut next = Some(job);
-            while let Some(job) = next.take() {
-                match job {
-                    Job::Commit(first) => {
-                        // Everything already queued behind the first message commits with it.
-                        let mut batch = vec![*first];
-                        while batch.len() < self.tuning.max_batch {
-                            match jobs.try_recv() {
-                                Ok(Job::Commit(job)) => batch.push(*job),
-                                Ok(other) => {
-                                    next = Some(other);
-                                    break;
-                                }
-                                Err(_) => break,
+        // A job that was taken off the queue while a batch was collected.
+        let mut held = None;
+        let closed = loop {
+            let job = match held.take() {
+                Some(job) => job,
+                None => match jobs.recv().await {
+                    Some(job) => job,
+                    None => break None,
+                },
+            };
+            match job {
+                Job::Commit(first) => {
+                    // Everything already queued behind the first message commits with it.
+                    let mut batch = vec![*first];
+                    while batch.len() < self.tuning.max_batch {
+                        match jobs.try_recv() {
+                            Ok(Job::Commit(job)) => batch.push(*job),
+                            Ok(other) => {
+                                held = Some(other);
+                                break;
                             }
+                            Err(_) => break,
                         }
-                        self.commit_batch(batch).await;
                     }
-                    Job::Retain { now, reply } => {
-                        let step = self.retain(now).await;
-                        if step.is_err() {
-                            // A rolled back purge leaves the counts in memory too low.
-                            if let Err(reload) = self.load_inboxes().await {
-                                tracing::error!("reloading inboxes failed: {reload}");
-                            }
-                        }
-                        let _ = reply.send(step);
-                    }
-                    Job::SetRetention {
-                        inbox,
-                        retention,
-                        now,
-                        reply,
-                    } => {
-                        let _ = reply.send(self.set_retention(inbox, retention, now).await);
-                    }
-                    Job::Close(reply) => closed = Some(reply),
+                    self.commit_batch(batch).await;
                 }
+                Job::Retain { now, reply } => {
+                    let step = self.retain(now).await;
+                    if step.is_err() {
+                        // A rolled back purge leaves the counts in memory too low.
+                        if let Err(reload) = self.load_inboxes().await {
+                            tracing::error!("reloading inboxes failed: {reload}");
+                        }
+                    }
+                    let _ = reply.send(step);
+                }
+                Job::SetRetention {
+                    inbox,
+                    retention,
+                    now,
+                    reply,
+                } => {
+                    let _ = reply.send(self.set_retention(inbox, retention, now).await);
+                }
+                Job::Close(reply) => break Some(reply),
             }
-            if closed.is_some() {
-                break;
-            }
-        }
+        };
         if let Err(error) = self.conn.close().await {
             tracing::warn!("closing the database failed: {error}");
         }
@@ -243,48 +257,58 @@ impl Writer {
         }
     }
 
-    /// Stores the messages in one transaction and applies the count cap of each inbox they
-    /// went to.
+    /// Stores the messages in one transaction and keeps each inbox they go to within its
+    /// count cap.
     async fn write_batch(&mut self, messages: Vec<Prepared>) -> Result<Vec<Committed>> {
         let mut tx = self.conn.begin_with("BEGIN IMMEDIATE").await?;
+        // How many messages each inbox gets, and which inboxes are new.
+        let mut incoming: HashMap<InboxName, u32> = HashMap::new();
+        let mut created: Vec<InboxName> = Vec::new();
+        for message in &messages {
+            if !self.inboxes.contains_key(&message.inbox) {
+                let inbox = create_inbox(&mut tx, &message.inbox, message.received_at).await?;
+                self.inboxes.insert(message.inbox.clone(), inbox);
+                created.push(message.inbox.clone());
+            }
+            *incoming.entry(message.inbox.clone()).or_default() += 1;
+        }
+
+        // Room is made before the new mail goes in. A delete makes the search index write
+        // out what it holds in memory, and at this point that is nothing.
+        let mut deleted: HashMap<InboxName, Vec<Id>> = HashMap::new();
+        for (name, count) in &incoming {
+            let inbox = self.inboxes.get_mut(name).expect("created above");
+            let over = inbox
+                .max_messages
+                .map_or(0, |max| (inbox.total + count).saturating_sub(max));
+            let victims = oldest(&mut tx, inbox.id, over.min(inbox.total).min(PURGE_BATCH)).await?;
+            deleted.insert(name.clone(), purge(&mut tx, inbox, victims).await?);
+        }
+
         let mut stored: Vec<(MessageSummary, bool)> = Vec::with_capacity(messages.len());
         for message in messages {
-            let (inbox, created) = match self.inboxes.get_mut(&message.inbox) {
-                Some(inbox) => (inbox, false),
-                None => {
-                    let inbox = create_inbox(&mut tx, &message.inbox, message.received_at).await?;
-                    (
-                        self.inboxes.entry(message.inbox.clone()).or_insert(inbox),
-                        true,
-                    )
-                }
-            };
+            let inbox = self.inboxes.get_mut(&message.inbox).expect("created above");
             self.last_id = next_id(self.last_id, message.received_at);
             let id = Id::from_ulid(self.last_id);
             let summary = insert_message(&mut tx, inbox, id, message).await?;
             inbox.total += 1;
             inbox.unread += 1;
             inbox.latest_at = inbox.latest_at.max(Some(summary.received_at.as_millis()));
-            stored.push((summary, created));
+            // The first message of a new inbox reports that it created it.
+            let first = created.iter().position(|name| name == &summary.inbox);
+            stored.push((summary, first.map(|at| created.swap_remove(at)).is_some()));
         }
 
-        // One counter update and one retention check per inbox, however many messages it got.
-        let mut deleted: HashMap<InboxName, Vec<Id>> = HashMap::new();
-        for (summary, _) in &stored {
-            if deleted.contains_key(&summary.inbox) {
-                continue;
-            }
-            let inbox = self
-                .inboxes
-                .get_mut(&summary.inbox)
-                .expect("inserted above");
+        for name in incoming.keys() {
+            let inbox = self.inboxes.get_mut(name).expect("created above");
+            // Only a cap smaller than what this commit brought is still exceeded here.
             let over = inbox
                 .max_messages
                 .map_or(0, |max| inbox.total.saturating_sub(max));
             let victims = oldest(&mut tx, inbox.id, over.min(PURGE_BATCH)).await?;
             let ids = purge(&mut tx, inbox, victims).await?;
+            deleted.entry(name.clone()).or_default().extend(ids);
             save_counts(&mut tx, inbox).await?;
-            deleted.insert(summary.inbox.clone(), ids);
         }
         tx.commit().await?;
 
@@ -440,37 +464,37 @@ async fn insert_message(
         bcc: &parsed.bcc,
         reply_to: &parsed.reply_to,
     };
-    let rowid = sqlx::query(
-        "INSERT INTO messages (id, inbox_id, received_at, date, message_id, subject, addresses, \
-         snippet, size, attachment_count, has_html, mail_from, rcpt_to, smtp_username, \
-         client_addr, helo, parse_error) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    // One round trip to the connection's thread for the four rows of a message. The later
+    // statements find the row the first one made.
+    sqlx::query(
+        "INSERT INTO messages (id, inbox_id, received_at, size, attachment_count, has_html) \
+         VALUES (?, ?, ?, ?, ?, ?); \
+         INSERT INTO message_text (message, date, message_id, subject, addresses, snippet, \
+         mail_from, rcpt_to, smtp_username, client_addr, helo, parse_error) \
+         VALUES ((SELECT max(rowid) FROM messages), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?); \
+         INSERT INTO search (rowid, inbox, subject, sender, recipients, cc, bcc, body, \
+         html_text, headers) \
+         VALUES ((SELECT max(rowid) FROM messages), ?, ?, ?, ?, ?, ?, ?, ?, ?); \
+         INSERT INTO raw (message, zstd) VALUES ((SELECT max(rowid) FROM messages), ?)",
     )
     .bind(&id.as_ulid().to_bytes()[..])
     .bind(inbox.id)
     .bind(message.received_at.as_millis())
+    .bind(message.size)
+    .bind(parsed.attachment_count)
+    .bind(parsed.has_html)
     .bind(parsed.date.map(Timestamp::as_millis))
     .bind(parsed.message_id.as_deref())
     .bind(&parsed.subject)
     .bind(serde_json::to_string(&addresses).map_err(StoreError::database)?)
     .bind(&parsed.snippet)
-    .bind(message.size)
-    .bind(parsed.attachment_count)
-    .bind(parsed.has_html)
     .bind(&message.envelope.mail_from)
     .bind(serde_json::to_string(&message.envelope.rcpt_to).map_err(StoreError::database)?)
     .bind(message.smtp_username.as_deref())
     .bind(message.client_addr.map(|addr| addr.to_string()))
     .bind(message.helo.as_deref())
     .bind(parsed.parse_error.map(|error| error.code()))
-    .execute(&mut *conn)
-    .await?
-    .last_insert_rowid();
-
-    sqlx::query(
-        "INSERT INTO search (rowid, subject, sender, recipients, cc, bcc, body, html_text, headers) \
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-    )
-    .bind(rowid)
+    .bind(inbox_token(inbox.id))
     .bind(&parsed.subject)
     .bind(addresses.from.map(address_text).unwrap_or_default())
     .bind(addresses_text(addresses.to))
@@ -479,22 +503,19 @@ async fn insert_message(
     .bind(&parsed.text)
     .bind(&parsed.html_text)
     .bind(&parsed.headers)
+    .bind(&message.zstd[..])
     .execute(&mut *conn)
     .await?;
 
-    sqlx::query("INSERT INTO raw (message, zstd) VALUES (?, ?)")
-        .bind(rowid)
-        .bind(&message.zstd[..])
+    for (position, tag) in tags.iter().enumerate() {
+        sqlx::query(
+            "INSERT INTO message_tags (message, position, tag) \
+             VALUES ((SELECT max(rowid) FROM messages), ?, ?)",
+        )
+        .bind(position as u32)
+        .bind(tag)
         .execute(&mut *conn)
         .await?;
-
-    for (position, tag) in tags.iter().enumerate() {
-        sqlx::query("INSERT INTO message_tags (message, position, tag) VALUES (?, ?, ?)")
-            .bind(rowid)
-            .bind(position as u32)
-            .bind(tag)
-            .execute(&mut *conn)
-            .await?;
     }
 
     Ok(MessageSummary {
@@ -540,16 +561,17 @@ async fn oldest(conn: &mut SqliteConnection, inbox_id: i64, limit: u32) -> Resul
     if limit == 0 {
         return Ok(Vec::new());
     }
-    let rows =
-        sqlx::query("SELECT rowid, id, read FROM messages WHERE inbox_id = ? ORDER BY id LIMIT ?")
-            .bind(inbox_id)
-            .bind(limit)
-            .fetch_all(conn)
-            .await?;
+    let rows = sqlx::query(
+        "SELECT rowid, id, read FROM messages WHERE inbox_id = ? ORDER BY rowid LIMIT ?",
+    )
+    .bind(inbox_id)
+    .bind(limit)
+    .fetch_all(conn)
+    .await?;
     rows.iter().map(victim).collect()
 }
 
-/// The oldest messages of an inbox received before `cutoff`, at most `limit`. Ids follow
+/// The oldest messages of an inbox received before `cutoff`, at most `limit`. Rowids follow
 /// arrival, so the scan stops at the first message that is young enough.
 async fn expired(
     conn: &mut SqliteConnection,
@@ -558,7 +580,7 @@ async fn expired(
     limit: u32,
 ) -> Result<Vec<Victim>> {
     let rows = sqlx::query(
-        "SELECT rowid, id, read, received_at FROM messages WHERE inbox_id = ? ORDER BY id LIMIT ?",
+        "SELECT rowid, id, read, received_at FROM messages WHERE inbox_id = ? ORDER BY rowid LIMIT ?",
     )
     .bind(inbox_id)
     .bind(limit)
@@ -596,6 +618,7 @@ async fn purge(
     let rowids = serde_json::to_string(&rowids).map_err(StoreError::database)?;
     for statement in [
         "DELETE FROM messages WHERE rowid IN (SELECT value FROM json_each(?))",
+        "DELETE FROM message_text WHERE message IN (SELECT value FROM json_each(?))",
         "DELETE FROM search WHERE rowid IN (SELECT value FROM json_each(?))",
         "DELETE FROM raw WHERE message IN (SELECT value FROM json_each(?))",
         "DELETE FROM message_tags WHERE message IN (SELECT value FROM json_each(?))",

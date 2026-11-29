@@ -24,7 +24,6 @@ use sqlx::sqlite::{
 };
 use tokio::sync::{Semaphore, mpsc, oneshot};
 
-use crate::query::Filter;
 use crate::writer::{CommitJob, Job, Prepared, Writer};
 
 /// The database file in the data dir.
@@ -78,6 +77,18 @@ pub struct Tuning {
     /// `synchronous = FULL`: sync the log on every commit, which also survives power loss.
     /// Off, a commit survives the process being killed, which is what the contract asks.
     pub full_sync: bool,
+    /// SQLite page size in bytes, for a database this open creates.
+    pub page_size: u32,
+    /// FTS5 `automerge`: how many index segments of one size may pile up before commits
+    /// start merging them, a little with each commit. 0 turns that off, and FTS5 then merges
+    /// 16 segments in one go, which stalls ingest for up to seconds.
+    pub fts_automerge: u32,
+    /// FTS5 `deletemerge`: the share of deleted entries, in percent, from which a segment
+    /// is merged to drop them.
+    pub fts_deletemerge: u32,
+    /// FTS5 `hashsize`: index data a transaction holds in memory before it writes a
+    /// segment, in KiB.
+    pub fts_hash_kib: u32,
 }
 
 impl Default for Tuning {
@@ -92,6 +103,10 @@ impl Default for Tuning {
             queue_bytes: 64 * 1024 * 1024,
             wal_autocheckpoint_pages: 4000,
             full_sync: false,
+            page_size: 4096,
+            fts_automerge: 8,
+            fts_deletemerge: 50,
+            fts_hash_kib: 4096,
         }
     }
 }
@@ -266,6 +281,7 @@ impl Store {
         let mut writer = connect
             .clone()
             .create_if_missing(true)
+            .page_size(tuning.page_size)
             // Incremental vacuum has to be chosen before the first table exists.
             .auto_vacuum(SqliteAutoVacuum::Incremental)
             .journal_mode(SqliteJournalMode::Wal)
@@ -317,11 +333,12 @@ impl Store {
     /// Stops the writer after the jobs it already has and closes every connection, which
     /// checkpoints the write-ahead log. Later calls fail with [`StoreError::Closed`].
     pub async fn close(&self) {
+        // Readers go first: the writer has to be the last connection to checkpoint the log.
+        self.inner.read.close().await;
         let (reply, closed) = oneshot::channel();
         if self.inner.jobs.send(Job::Close(reply)).await.is_ok() {
             let _ = closed.await;
         }
-        self.inner.read.close().await;
     }
 
     pub fn data_dir(&self) -> &Path {
@@ -362,8 +379,8 @@ impl Store {
         limit: u32,
     ) -> Result<Page<MessageSummary>> {
         let query = mailroom_mail::search::parse(&search.q)?;
-        let filter = Filter::compile(&query, &search.tz, search.now);
-        query::page(&self.inner.read, filter, inbox, before, limit).await
+        let (tz, now) = (&search.tz, search.now);
+        query::page(&self.inner.read, &query, inbox, tz, now, before, limit).await
     }
 
     /// The stored bytes of a message, unchanged. `None` for an unknown id.

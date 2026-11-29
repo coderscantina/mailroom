@@ -19,26 +19,37 @@ CREATE TABLE inboxes (
     latest_at INTEGER
 ) STRICT;
 
--- The summary a list shows, plus what only the SMTP session knows. Bodies and parts are cut
--- from the raw message on read.
+-- What lists sort and filter by. The table is kept narrow, about 50 bytes a row, so a
+-- search that checks a flag or a date for every match reads few pages. A message's rowid
+-- rises with its id, so the newest message has the highest rowid.
 CREATE TABLE messages (
     rowid INTEGER PRIMARY KEY,
     id BLOB NOT NULL,
     inbox_id INTEGER NOT NULL REFERENCES inboxes (id),
     received_at INTEGER NOT NULL,
-    date INTEGER,
-    message_id TEXT,
-    subject TEXT NOT NULL,
-    -- JSON: { from, to, cc, bcc, reply_to }, each address { name, address }.
-    addresses TEXT NOT NULL,
-    snippet TEXT NOT NULL,
     size INTEGER NOT NULL,
     attachment_count INTEGER NOT NULL,
     -- Filled by extraction in milestone 05.
     link_count INTEGER NOT NULL DEFAULT 0,
     code_count INTEGER NOT NULL DEFAULT 0,
     has_html INTEGER NOT NULL,
-    read INTEGER NOT NULL DEFAULT 0,
+    read INTEGER NOT NULL DEFAULT 0
+) STRICT;
+
+CREATE UNIQUE INDEX messages_id ON messages (id);
+-- Index entries end in the rowid, so this lists an inbox in arrival order.
+CREATE INDEX messages_inbox ON messages (inbox_id);
+
+-- The rest of the summary a list shows, plus what only the SMTP session knows, keyed by
+-- messages.rowid. Bodies and parts are cut from the raw message on read.
+CREATE TABLE message_text (
+    message INTEGER PRIMARY KEY,
+    date INTEGER,
+    message_id TEXT,
+    subject TEXT NOT NULL,
+    -- JSON: { from, to, cc, bcc, reply_to }, each address { name, address }.
+    addresses TEXT NOT NULL,
+    snippet TEXT NOT NULL,
     mail_from TEXT NOT NULL,
     -- JSON array of the envelope recipients.
     rcpt_to TEXT NOT NULL,
@@ -48,9 +59,7 @@ CREATE TABLE messages (
     parse_error TEXT
 ) STRICT;
 
-CREATE UNIQUE INDEX messages_id ON messages (id);
-CREATE INDEX messages_inbox ON messages (inbox_id, id);
-CREATE INDEX messages_message_id ON messages (message_id);
+CREATE INDEX message_text_message_id ON message_text (message_id);
 
 CREATE TABLE message_tags (
     message INTEGER NOT NULL,
@@ -68,8 +77,10 @@ CREATE TABLE raw (
     zstd BLOB NOT NULL
 ) STRICT;
 
--- Keyed by messages.rowid. Contentless: only the index is stored, the text is not.
+-- Keyed by messages.rowid. Contentless: only the index is stored, the text is not. `inbox`
+-- holds one token, `i` and the inbox id, so a search inside an inbox is one index query.
 CREATE VIRTUAL TABLE search USING fts5 (
+    inbox,
     subject,
     sender,
     recipients,

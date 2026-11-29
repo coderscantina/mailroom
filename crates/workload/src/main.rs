@@ -14,14 +14,14 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use anyhow::Context as _;
-use clap::{Args, Parser, Subcommand};
+use clap::{Args, Parser, Subcommand, ValueEnum};
 use jiff::tz::TimeZone;
 use lettre::transport::smtp::authentication::{Credentials, Mechanism};
 use lettre::transport::smtp::client::AsyncSmtpConnection;
 use lettre::transport::smtp::extension::ClientId;
 use mailroom_api::{InboxName, Timestamp};
 use mailroom_store::{Envelope, IngestedMessage, Retention, Search, Store, StoreOptions, Tuning};
-use mailroom_workload::Generator;
+use mailroom_workload::{Generator, Message, Shape};
 use tokio::task::JoinSet;
 
 #[derive(Debug, Parser)]
@@ -35,7 +35,7 @@ struct Cli {
 enum Command {
     /// Sends generated mail over SMTP from concurrent clients.
     Send(SendArgs),
-    /// Writes generated mail straight into a data dir, with retention off.
+    /// Writes generated mail straight into a data dir, with retention off unless `--capped`.
     Load(LoadArgs),
     /// Times inbox lists and searches against a data dir.
     Query(QueryArgs),
@@ -62,6 +62,8 @@ struct SendArgs {
     inboxes: usize,
     #[arg(long, default_value_t = 1)]
     seed: u64,
+    #[arg(long, value_enum, default_value_t = Mix::Mixed)]
+    shape: Mix,
     /// The server's process id. Its resident memory is sampled while sending.
     #[arg(long)]
     watch_pid: Option<u32>,
@@ -86,8 +88,36 @@ struct LoadArgs {
     days: i64,
     #[arg(long, default_value_t = 1)]
     seed: u64,
+    #[arg(long, value_enum, default_value_t = Mix::Mixed)]
+    shape: Mix,
+    /// Keep the default retention caps, so each inbox stays at 1,000 messages and every
+    /// commit past that deletes as much as it stores.
+    #[arg(long)]
+    capped: bool,
     #[command(flatten)]
     tuning: TuningArgs,
+}
+
+/// Which messages a run generates.
+#[derive(Debug, Clone, Copy, ValueEnum)]
+enum Mix {
+    /// Six in ten HTML, three in ten with an attachment, one in ten plain text.
+    Mixed,
+    Html,
+    Attachment,
+    Text,
+}
+
+impl Mix {
+    fn message(self, generator: &mut Generator, app: &str, size: usize) -> Message {
+        let shape = match self {
+            Self::Mixed => return generator.message(app, size),
+            Self::Html => Shape::Html,
+            Self::Attachment => Shape::Attachment,
+            Self::Text => Shape::Text,
+        };
+        generator.message_of(shape, app, size)
+    }
 }
 
 #[derive(Debug, Args)]
@@ -130,6 +160,14 @@ struct TuningArgs {
     wal_pages: Option<u32>,
     #[arg(long)]
     full_sync: bool,
+    #[arg(long)]
+    page_size: Option<u32>,
+    #[arg(long)]
+    fts_automerge: Option<u32>,
+    #[arg(long)]
+    fts_deletemerge: Option<u32>,
+    #[arg(long)]
+    fts_hash_kib: Option<u32>,
 }
 
 impl TuningArgs {
@@ -146,6 +184,10 @@ impl TuningArgs {
                     .wal_pages
                     .unwrap_or(defaults.wal_autocheckpoint_pages),
                 full_sync: self.full_sync,
+                page_size: self.page_size.unwrap_or(defaults.page_size),
+                fts_automerge: self.fts_automerge.unwrap_or(defaults.fts_automerge),
+                fts_deletemerge: self.fts_deletemerge.unwrap_or(defaults.fts_deletemerge),
+                fts_hash_kib: self.fts_hash_kib.unwrap_or(defaults.fts_hash_kib),
                 ..defaults
             },
             ..StoreOptions::default()
@@ -216,12 +258,58 @@ fn rss_kib(pid: u32) -> Option<u64> {
     String::from_utf8(output.stdout).ok()?.trim().parse().ok()
 }
 
+/// The CPU time a process has used so far, in seconds, as `ps` reports it. Unlike the wall
+/// clock it does not depend on what else the machine is doing.
+fn cpu_seconds(pid: u32) -> Option<f64> {
+    let output = std::process::Command::new("ps")
+        .args(["-o", "time=", "-p", &pid.to_string()])
+        .output()
+        .ok()?;
+    // [[days-]hours:]minutes:seconds.hundredths
+    let text = String::from_utf8(output.stdout).ok()?;
+    let (days, clock) = match text.trim().split_once('-') {
+        Some((days, clock)) => (days.parse::<f64>().ok()?, clock),
+        None => (0.0, text.trim()),
+    };
+    let mut seconds = days * 86_400.0;
+    for (index, field) in clock.rsplit(':').enumerate() {
+        seconds += field.parse::<f64>().ok()? * 60f64.powi(index as i32);
+    }
+    Some(seconds)
+}
+
+/// The CPU time of the busiest thread of a process, in seconds. In a store under load that
+/// is the writer thread, the one part of ingest that cannot spread over cores, so its time
+/// per message bounds the rate whatever else the machine is doing. Reads `ps -M`, which
+/// only macOS has.
+fn busiest_thread_seconds(pid: u32) -> Option<f64> {
+    let output = std::process::Command::new("ps")
+        .args(["-M", "-p", &pid.to_string()])
+        .output()
+        .ok()?;
+    let clock = |field: &str| {
+        let (minutes, seconds) = field.split_once(':')?;
+        Some(minutes.parse::<f64>().ok()? * 60.0 + seconds.parse::<f64>().ok()?)
+    };
+    String::from_utf8(output.stdout)
+        .ok()?
+        .lines()
+        .filter_map(|line| {
+            // System and user time are the two clock fields next to each other.
+            let times: Vec<f64> = line.split_whitespace().filter_map(clock).collect();
+            (times.len() >= 2).then(|| times[0] + times[1])
+        })
+        .max_by(f64::total_cmp)
+}
+
 fn mib(kib: u64) -> f64 {
     kib as f64 / 1024.0
 }
 
 async fn send(args: SendArgs) -> anyhow::Result<()> {
     let remaining = Arc::new(AtomicU64::new(args.count));
+    let cpu_before = args.watch_pid.and_then(cpu_seconds);
+    let writer_before = args.watch_pid.and_then(busiest_thread_seconds);
     let started = Instant::now();
     let mut senders = JoinSet::new();
     for sender in 0..args.senders {
@@ -240,7 +328,7 @@ async fn send(args: SendArgs) -> anyhow::Result<()> {
                 })
                 .is_ok()
             {
-                let message = generator.message(&inbox, args.size);
+                let message = args.shape.message(&mut generator, &inbox, args.size);
                 let envelope = lettre::address::Envelope::new(
                     Some(message.mail_from.parse()?),
                     vec![message.rcpt_to.parse()?],
@@ -322,6 +410,25 @@ async fn send(args: SendArgs) -> anyhow::Result<()> {
         );
     }
     println!("acknowledgement latency: {}", latencies.summary());
+    if let (Some(before), Some(after)) = (cpu_before, args.watch_pid.and_then(cpu_seconds)) {
+        let cpu = after - before;
+        println!(
+            "server CPU {cpu:.2} s, {:.2} ms per message, {:.0}% of one core",
+            cpu * 1000.0 / sent.max(1) as f64,
+            cpu / elapsed * 100.0
+        );
+    }
+    if let (Some(before), Some(after)) = (
+        writer_before,
+        args.watch_pid.and_then(busiest_thread_seconds),
+    ) {
+        let per_message = (after - before) / sent.max(1) as f64;
+        println!(
+            "server writer thread {:.2} ms per message, room for {:.0} msgs/s",
+            per_message * 1000.0,
+            1.0 / per_message
+        );
+    }
     if let Some(sampler) = sampler {
         let samples = sampler.await?;
         if let (Some(peak), Some(last)) = (samples.iter().max(), samples.last()) {
@@ -371,8 +478,10 @@ async fn load(args: LoadArgs) -> anyhow::Result<()> {
         max_messages: None,
         max_age_hours: None,
     };
-    for inbox in &inboxes {
-        store.set_retention(inbox, unlimited, now).await?;
+    if !args.capped {
+        for inbox in &inboxes {
+            store.set_retention(inbox, unlimited, now).await?;
+        }
     }
 
     let span_ms = args.days * 86_400_000;
@@ -390,7 +499,9 @@ async fn load(args: LoadArgs) -> anyhow::Result<()> {
                     return anyhow::Ok(latencies);
                 }
                 let inbox = &inboxes[weighted_inbox(n, inboxes.len())];
-                let message = generator.message(inbox.as_str(), args.size);
+                let message = args
+                    .shape
+                    .message(&mut generator, inbox.as_str(), args.size);
                 // Arrival times rise with n from `days` ago to now.
                 let age_ms = span_ms - (span_ms as i128 * n as i128 / args.count as i128) as i64;
                 let incoming = IngestedMessage {
@@ -416,6 +527,8 @@ async fn load(args: LoadArgs) -> anyhow::Result<()> {
         latencies.0.extend(worker??.0);
     }
     let elapsed = started.elapsed().as_secs_f64();
+    let cpu = cpu_seconds(std::process::id()).unwrap_or_default();
+    let writer = busiest_thread_seconds(std::process::id());
     let stats = store.stats().await?;
     store.close().await;
     let database = std::fs::metadata(args.data_dir.join("mailroom.db"))?.len();
@@ -426,7 +539,19 @@ async fn load(args: LoadArgs) -> anyhow::Result<()> {
         args.inboxes,
         args.count as f64 / elapsed
     );
-    println!("commit latency: {}", latencies.summary());
+    println!(
+        "commit latency: {}; CPU {:.2} ms per message with generating",
+        latencies.summary(),
+        cpu * 1000.0 / args.count.max(1) as f64
+    );
+    if let Some(writer) = writer {
+        let per_message = writer / args.count.max(1) as f64;
+        println!(
+            "writer thread {:.2} ms per message, room for {:.0} msgs/s",
+            per_message * 1000.0,
+            1.0 / per_message
+        );
+    }
     println!(
         "store now holds {} messages, database {:.1} MiB after checkpoint ({:.1} KiB per message)",
         stats.message_count,

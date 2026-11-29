@@ -1,4 +1,11 @@
 //! Reads: the search language compiled to SQL, and message lists.
+//!
+//! A list is newest first, which is `messages.rowid` descending. A query with text runs
+//! from the FTS5 index: SQLite walks the matches from the highest rowid down and stops at
+//! the page size, and the total is counted in the index alone when nothing else filters.
+//! Flags, dates and sizes are checked in the narrow `messages` table.
+
+use std::collections::HashMap;
 
 use jiff::tz::TimeZone;
 use mailroom_api::{Address, Id, InboxName, InboxSummary, MessageSummary, Page, Timestamp};
@@ -9,12 +16,19 @@ use sqlx::{AssertSqlSafe, Row as _};
 
 use crate::{Result, StoreError};
 
-/// The columns of a message row, in the order [`summary`] reads them. `m` is `messages`.
+/// The columns of a list row, in the order [`summary`] reads them: `m` is `messages` and
+/// `t` is `message_text`.
 const SUMMARY_COLUMNS: &str = "m.id, (SELECT name FROM inboxes WHERE id = m.inbox_id) AS inbox, \
-    m.received_at, m.date, m.message_id, m.subject, m.addresses, m.snippet, m.size, \
+    m.received_at, t.date, t.message_id, t.subject, t.addresses, t.snippet, m.size, \
     m.attachment_count, m.link_count, m.code_count, m.has_html, m.read, \
     (SELECT json_group_array(tag) FROM (SELECT tag FROM message_tags \
      WHERE message = m.rowid ORDER BY position)) AS tags";
+
+/// Free words search every text column: all but the headers and the inbox token.
+const TEXT_COLUMNS: &str = "-{inbox headers}";
+
+/// A page cursor as a rowid bound: the newest message older than the cursor id.
+const BEFORE: &str = "(SELECT rowid FROM messages WHERE id < ? ORDER BY id DESC LIMIT 1)";
 
 /// The addresses of a message as the `addresses` column stores them.
 #[derive(Serialize)]
@@ -35,9 +49,18 @@ struct Addresses {
     reply_to: Vec<Address>,
 }
 
-/// A `WHERE` condition over `messages m` with its bound values.
+/// The token the `inbox` column of the search index holds for an inbox.
+pub(crate) fn inbox_token(inbox_id: i64) -> String {
+    format!("i{inbox_id}")
+}
+
+/// A compiled query: an FTS5 query for the part of it that is text, and a condition over
+/// `messages m` for the rest.
 #[derive(Debug, Default)]
-pub(crate) struct Filter {
+struct Filter {
+    /// Runs as `search MATCH ?`. `None` when the query has no text at its top level.
+    fts: Option<String>,
+    /// Empty when nothing but `fts` filters.
     sql: String,
     binds: Vec<Bind>,
 }
@@ -46,75 +69,162 @@ pub(crate) struct Filter {
 enum Bind {
     Text(String),
     Int(i64),
-    Blob(Vec<u8>),
+}
+
+/// What compiling needs to know besides the query.
+struct Context<'a> {
+    tz: &'a TimeZone,
+    now: Timestamp,
+    /// Every inbox by name. An unknown one gets id 0, which no message has.
+    inboxes: &'a HashMap<String, i64>,
+}
+
+impl Context<'_> {
+    fn inbox_id(&self, inbox: &InboxName) -> i64 {
+        self.inboxes.get(inbox.as_str()).copied().unwrap_or(0)
+    }
+
+    /// The FTS5 query of a subtree made only of text terms and inboxes. `None` when it has
+    /// another kind of term, a term without a token, or nothing positive to start from.
+    fn fts(&self, expr: &Expr) -> Option<String> {
+        match expr {
+            Expr::And(items) => {
+                // FTS5 only knows `a NOT b`, so a negation needs a positive term beside it.
+                let (negative, positive): (Vec<&Expr>, Vec<&Expr>) =
+                    items.iter().partition(|item| matches!(item, Expr::Not(_)));
+                let positive: Option<Vec<String>> =
+                    positive.into_iter().map(|item| self.fts(item)).collect();
+                let positive = positive.filter(|terms| !terms.is_empty())?.join(" AND ");
+                let negative: Option<Vec<String>> = negative
+                    .into_iter()
+                    .map(|item| match item {
+                        Expr::Not(inner) => self.fts(inner),
+                        _ => None,
+                    })
+                    .collect();
+                let negative = negative?;
+                if negative.is_empty() {
+                    Some(format!("({positive})"))
+                } else {
+                    Some(format!("(({positive}) NOT ({}))", negative.join(" OR ")))
+                }
+            }
+            Expr::Or(items) => {
+                let terms: Option<Vec<String>> = items.iter().map(|item| self.fts(item)).collect();
+                Some(format!("({})", terms?.join(" OR ")))
+            }
+            Expr::Not(_) => None,
+            Expr::Term(Term::Text {
+                field,
+                text,
+                prefix,
+            }) => {
+                let columns = match field {
+                    TextField::Any => TEXT_COLUMNS,
+                    TextField::From => "sender",
+                    TextField::To => "{recipients cc bcc}",
+                    TextField::Cc => "cc",
+                    TextField::Bcc => "bcc",
+                    TextField::Subject => "subject",
+                };
+                let star = if *prefix { " *" } else { "" };
+                has_token(text).then(|| format!("{columns} : {}{star}", phrase(text)))
+            }
+            Expr::Term(Term::Header { name, value }) => {
+                let text = match value {
+                    Some(value) => format!("{name} {value}"),
+                    None => name.clone(),
+                };
+                has_token(&text).then(|| format!("headers : {}", phrase(&text)))
+            }
+            Expr::Term(Term::Inbox(inbox)) => Some(format!(
+                "inbox : {}",
+                phrase(&inbox_token(self.inbox_id(inbox)))
+            )),
+            Expr::Term(_) => None,
+        }
+    }
 }
 
 impl Filter {
-    /// Compiles a parsed query. `tz` and `now` settle its dates.
-    pub fn compile(query: &Query, tz: &TimeZone, now: Timestamp) -> Self {
+    /// Compiles a parsed query, limited to `inbox` when given.
+    fn compile(query: &Query, inbox: Option<&InboxName>, context: &Context<'_>) -> Self {
+        // The top level is a list of conditions that all have to hold.
+        let scope = inbox.map(|inbox| Expr::Term(Term::Inbox(inbox.clone())));
+        let mut items: Vec<&Expr> = match &query.root {
+            Some(Expr::And(items)) => items.iter().collect(),
+            Some(root) => vec![root],
+            None => Vec::new(),
+        };
+        items.extend(&scope);
+
+        // Text conditions share one index query: `(a AND b) NOT (c OR d)`. Inboxes join it
+        // when there is text, and stay a plain comparison when there is none.
+        let is_inbox = |item: &Expr| matches!(item, Expr::Term(Term::Inbox(_)));
+        let has_text = items
+            .iter()
+            .any(|item| !is_inbox(item) && context.fts(item).is_some());
+        let (mut positive, mut negative, mut rest) = (Vec::new(), Vec::new(), Vec::new());
+        for item in items {
+            let negated = match item {
+                Expr::Not(inner) => context.fts(inner),
+                _ => None,
+            };
+            match (has_text, negated, context.fts(item)) {
+                (true, Some(fts), _) => negative.push(fts),
+                (true, None, Some(fts)) => positive.push(fts),
+                _ => rest.push(item),
+            }
+        }
         let mut filter = Self::default();
-        match &query.root {
-            Some(root) => filter.expr(root, tz, now),
-            None => filter.sql.push('1'),
+        if has_text {
+            let positive = positive.join(" AND ");
+            filter.fts = Some(if negative.is_empty() {
+                positive
+            } else {
+                format!("({positive}) NOT ({})", negative.join(" OR "))
+            });
+        }
+        for (index, item) in rest.into_iter().enumerate() {
+            if index > 0 {
+                filter.sql.push_str(" AND ");
+            }
+            filter.expr(item, context);
         }
         filter
     }
 
-    fn is_match_all(&self) -> bool {
-        self.sql == "1"
-    }
-
-    fn and(&mut self, condition: &str, bind: Bind) {
-        self.sql.push_str(" AND ");
-        self.sql.push_str(condition);
-        self.binds.push(bind);
-    }
-
-    fn expr(&mut self, expr: &Expr, tz: &TimeZone, now: Timestamp) {
-        // A subtree of text terms runs as one full-text query.
-        if let Some(fts) = fts(expr) {
+    fn expr(&mut self, expr: &Expr, context: &Context<'_>) {
+        // A nested subtree of text terms runs as one index query.
+        if let Some(fts) = context
+            .fts(expr)
+            .filter(|_| !matches!(expr, Expr::Term(Term::Inbox(_))))
+        {
             return self.push(
                 "m.rowid IN (SELECT rowid FROM search WHERE search MATCH ?)",
                 Bind::Text(fts),
             );
         }
         match expr {
-            Expr::And(items) => {
-                // The text terms of an AND group share one MATCH. The rest stays SQL.
-                let (text, rest): (Vec<&Expr>, Vec<&Expr>) =
-                    items.iter().partition(|item| fts(item).is_some());
-                self.sql.push('(');
-                if !text.is_empty() {
-                    let joined: Vec<String> = text.into_iter().filter_map(fts).collect();
-                    self.push(
-                        "m.rowid IN (SELECT rowid FROM search WHERE search MATCH ?)",
-                        Bind::Text(joined.join(" AND ")),
-                    );
-                    self.sql.push_str(" AND ");
-                }
-                self.joined(&rest, " AND ", tz, now);
-                self.sql.push(')');
-            }
-            Expr::Or(items) => {
-                self.sql.push('(');
-                self.joined(&items.iter().collect::<Vec<_>>(), " OR ", tz, now);
-                self.sql.push(')');
-            }
+            Expr::And(items) => self.joined(items, " AND ", context),
+            Expr::Or(items) => self.joined(items, " OR ", context),
             Expr::Not(inner) => {
                 self.sql.push_str("NOT ");
-                self.expr(inner, tz, now);
+                self.expr(inner, context);
             }
-            Expr::Term(term) => self.term(term, tz, now),
+            Expr::Term(term) => self.term(term, context),
         }
     }
 
-    fn joined(&mut self, items: &[&Expr], separator: &str, tz: &TimeZone, now: Timestamp) {
+    fn joined(&mut self, items: &[Expr], separator: &str, context: &Context<'_>) {
+        self.sql.push('(');
         for (index, item) in items.iter().enumerate() {
             if index > 0 {
                 self.sql.push_str(separator);
             }
-            self.expr(item, tz, now);
+            self.expr(item, context);
         }
+        self.sql.push(')');
     }
 
     fn push(&mut self, condition: &str, bind: Bind) {
@@ -122,19 +232,22 @@ impl Filter {
         self.binds.push(bind);
     }
 
-    fn term(&mut self, term: &Term, tz: &TimeZone, now: Timestamp) {
+    fn term(&mut self, term: &Term, context: &Context<'_>) {
+        let when = |when: &mailroom_mail::search::When| {
+            Bind::Int(when.resolve(context.tz, context.now).as_millis())
+        };
         match term {
             // Text without a single token, such as `&`, limits nothing.
             Term::Text { .. } | Term::Header { .. } => self.sql.push('1'),
-            Term::Inbox(inbox) => self.push(
-                "m.inbox_id IS (SELECT id FROM inboxes WHERE name = ?)",
-                Bind::Text(inbox.as_str().to_owned()),
-            ),
+            Term::Inbox(inbox) => self.push("m.inbox_id = ?", Bind::Int(context.inbox_id(inbox))),
             Term::Tag(tag) => self.push(
-                "EXISTS (SELECT 1 FROM message_tags WHERE tag = ? AND message = m.rowid)",
+                "m.rowid IN (SELECT message FROM message_tags WHERE tag = ?)",
                 Bind::Text(tag.clone()),
             ),
-            Term::MessageId(id) => self.push("m.message_id IS ?", Bind::Text(id.clone())),
+            Term::MessageId(id) => self.push(
+                "m.rowid IN (SELECT message FROM message_text WHERE message_id = ?)",
+                Bind::Text(id.clone()),
+            ),
             Term::Read(read) => self.push("m.read = ?", Bind::Int(i64::from(*read))),
             Term::Has(has) => self.sql.push_str(match has {
                 Has::Attachment => "m.attachment_count > 0",
@@ -142,28 +255,58 @@ impl Filter {
                 Has::Code => "m.code_count > 0",
                 Has::Html => "m.has_html = 1",
             }),
-            Term::After(when) => self.push(
-                "m.received_at >= ?",
-                Bind::Int(when.resolve(tz, now).as_millis()),
-            ),
-            Term::Before(when) => self.push(
-                "m.received_at < ?",
-                Bind::Int(when.resolve(tz, now).as_millis()),
-            ),
+            Term::After(at) => self.push("m.received_at >= ?", when(at)),
+            Term::Before(at) => self.push("m.received_at < ?", when(at)),
             Term::Larger(bytes) => self.push("m.size > ?", Bind::Int(clamp(*bytes))),
             Term::Smaller(bytes) => self.push("m.size < ?", Bind::Int(clamp(*bytes))),
         }
+    }
+
+    /// The alias of the table the rows come ordered by: the index when there is text.
+    fn driver(&self) -> &'static str {
+        match self.fts {
+            Some(_) => "s",
+            None => "m",
+        }
+    }
+
+    /// `FROM ... WHERE ...` for the messages this filter selects. `extra` is one more
+    /// condition, and `text` joins `message_text`.
+    fn source(&self, extra: Option<&str>, text: bool) -> String {
+        let mut conditions: Vec<&str> = Vec::new();
+        let mut sql = match &self.fts {
+            // CROSS JOIN keeps the index query in the outer loop, whatever the planner thinks.
+            Some(_) => {
+                conditions.push("s.search MATCH ?");
+                "FROM search s CROSS JOIN messages m ON m.rowid = s.rowid".to_owned()
+            }
+            None => "FROM messages m".to_owned(),
+        };
+        if text {
+            sql.push_str(" CROSS JOIN message_text t ON t.message = m.rowid");
+        }
+        if !self.sql.is_empty() {
+            conditions.push(&self.sql);
+        }
+        conditions.extend(extra);
+        if !conditions.is_empty() {
+            sql.push_str(" WHERE ");
+            sql.push_str(&conditions.join(" AND "));
+        }
+        sql
     }
 
     fn bind<'q>(
         &'q self,
         mut query: sqlx::query::Query<'q, sqlx::Sqlite, SqliteArguments>,
     ) -> sqlx::query::Query<'q, sqlx::Sqlite, SqliteArguments> {
+        if let Some(fts) = &self.fts {
+            query = query.bind(fts.as_str());
+        }
         for bind in &self.binds {
             query = match bind {
                 Bind::Text(text) => query.bind(text.as_str()),
                 Bind::Int(int) => query.bind(*int),
-                Bind::Blob(bytes) => query.bind(bytes.as_slice()),
             };
         }
         query
@@ -172,44 +315,6 @@ impl Filter {
 
 fn clamp(bytes: u64) -> i64 {
     i64::try_from(bytes).unwrap_or(i64::MAX)
-}
-
-/// The FTS5 query of a subtree made only of text terms joined by AND and OR. `None` when
-/// the subtree has another kind of term, a negation, or a term without a token.
-fn fts(expr: &Expr) -> Option<String> {
-    let group = |items: &[Expr], operator: &str| {
-        let parts: Option<Vec<String>> = items.iter().map(fts).collect();
-        Some(format!("({})", parts?.join(operator)))
-    };
-    match expr {
-        Expr::And(items) => group(items, " AND "),
-        Expr::Or(items) => group(items, " OR "),
-        Expr::Not(_) => None,
-        Expr::Term(Term::Text {
-            field,
-            text,
-            prefix,
-        }) => {
-            let columns = match field {
-                TextField::Any => "{subject sender recipients cc bcc body html_text}",
-                TextField::From => "sender",
-                TextField::To => "{recipients cc bcc}",
-                TextField::Cc => "cc",
-                TextField::Bcc => "bcc",
-                TextField::Subject => "subject",
-            };
-            let star = if *prefix { " *" } else { "" };
-            has_token(text).then(|| format!("{columns} : {}{star}", phrase(text)))
-        }
-        Expr::Term(Term::Header { name, value }) => {
-            let text = match value {
-                Some(value) => format!("{name} {value}"),
-                None => name.clone(),
-            };
-            has_token(&text).then(|| format!("headers : {}", phrase(&text)))
-        }
-        Expr::Term(_) => None,
-    }
 }
 
 /// Whether the tokenizer finds a token in `text`: it splits at everything but letters and
@@ -223,36 +328,40 @@ fn phrase(text: &str) -> String {
     format!("\"{}\"", text.replace('"', "\"\""))
 }
 
-/// One page of messages matching `filter`, newest first.
+/// One page of the messages matching `query`, newest first, limited to `inbox` when given.
 pub(crate) async fn page(
     pool: &SqlitePool,
-    mut filter: Filter,
+    query: &Query,
     inbox: Option<&InboxName>,
+    tz: &TimeZone,
+    now: Timestamp,
     before: Option<Id>,
     limit: u32,
 ) -> Result<Page<MessageSummary>> {
-    let count_all = filter.is_match_all();
-    if let Some(inbox) = inbox {
-        filter.and(
-            "m.inbox_id IS (SELECT id FROM inboxes WHERE name = ?)",
-            Bind::Text(inbox.as_str().to_owned()),
-        );
-    }
+    let inboxes: HashMap<String, i64> = sqlx::query_as("SELECT name, id FROM inboxes")
+        .fetch_all(pool)
+        .await?
+        .into_iter()
+        .collect();
+    let context = Context {
+        tz,
+        now,
+        inboxes: &inboxes,
+    };
+    let filter = Filter::compile(query, inbox, &context);
+
     let total = async {
-        if count_all {
-            // Without a query the inbox counters have the answer.
-            let sql = match inbox {
-                Some(_) => "SELECT coalesce(sum(total), 0) FROM inboxes WHERE name = ?",
-                None => "SELECT coalesce(sum(total), 0) FROM inboxes",
-            };
-            let query = sqlx::query_scalar::<_, u32>(sql);
-            let query = match inbox {
-                Some(inbox) => query.bind(inbox.as_str()),
-                None => query,
-            };
-            return query.fetch_one(pool).await;
-        }
-        let sql = format!("SELECT count(*) FROM messages m WHERE {}", filter.sql);
+        let source = filter.source(None, false);
+        let sql = match (&filter.fts, filter.sql.is_empty(), inbox) {
+            // Nothing filters, or only the inbox does: the inbox counters have the answer.
+            (None, true, _) => "SELECT coalesce(sum(total), 0) FROM inboxes".to_owned(),
+            (None, false, Some(_)) if query.root.is_none() => {
+                "SELECT coalesce(sum(total), 0) FROM inboxes WHERE id = ?".to_owned()
+            }
+            // Only text filters: the index counts its matches without a look at the rows.
+            (Some(_), true, _) => "SELECT count(*) FROM search WHERE search MATCH ?".to_owned(),
+            _ => format!("SELECT count(*) {source}"),
+        };
         let row = filter
             .bind(sqlx::query(AssertSqlSafe(sql)))
             .fetch_one(pool)
@@ -260,22 +369,17 @@ pub(crate) async fn page(
         row.try_get::<u32, _>(0)
     };
 
-    let mut paged = Filter {
-        sql: filter.sql.clone(),
-        binds: filter.binds.clone(),
-    };
-    if let Some(before) = before {
-        paged.and("m.id < ?", Bind::Blob(before.as_ulid().to_bytes().to_vec()));
+    let order = filter.driver();
+    let cursor = before.map(|_| format!("{order}.rowid <= {BEFORE}"));
+    let source = filter.source(cursor.as_deref(), true);
+    let sql = format!("SELECT {SUMMARY_COLUMNS} {source} ORDER BY {order}.rowid DESC LIMIT ?");
+    let before = before.map(|id| id.as_ulid().to_bytes());
+    let mut rows = filter.bind(sqlx::query(AssertSqlSafe(sql)));
+    if let Some(before) = &before {
+        rows = rows.bind(&before[..]);
     }
-    let sql = format!(
-        "SELECT {SUMMARY_COLUMNS} FROM messages m WHERE {} ORDER BY m.id DESC LIMIT ?",
-        paged.sql
-    );
     // One row more than asked tells whether another page follows.
-    let rows = paged
-        .bind(sqlx::query(AssertSqlSafe(sql)))
-        .bind(i64::from(limit) + 1)
-        .fetch_all(pool);
+    let rows = rows.bind(i64::from(limit) + 1).fetch_all(pool);
 
     // The two reads are independent, so they run on two connections at once.
     let (total, rows) = tokio::try_join!(total, rows)?;
