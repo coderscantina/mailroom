@@ -27,6 +27,7 @@
     "emptyAllHint": "Point your app's SMTP at {smtp}. The SMTP username picks the inbox.",
     "emptyOne": "No mail in {inbox} yet",
     "guide": {
+      "beside": "The settings to send mail here are on the right.",
       "intro": "Point your app's SMTP at this server. The SMTP username names the inbox.",
       "host": "Host",
       "port": "Port",

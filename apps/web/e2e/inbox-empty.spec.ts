@@ -7,7 +7,8 @@ test.use({ permissions: ['clipboard-read', 'clipboard-write'] })
 
 test('an empty inbox shows how to send to it, with the server real SMTP bind', async ({ page }) => {
   await page.goto('/inboxes/ghost')
-  const guide = page.locator('[data-demo="list-empty"]')
+  await expect(page.locator('[data-demo="list-empty"]')).toContainText('No mail in ghost yet')
+  const guide = page.locator('[data-demo="inbox-guide"]')
   await expect(guide).toContainText('No mail in ghost yet')
   await expect(guide.locator('[data-value="host"]')).toHaveText('127.0.0.1')
   await expect(guide.locator('[data-value="port"]')).toHaveText(String(SMTP_PORT))

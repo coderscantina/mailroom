@@ -10,6 +10,7 @@ import ReaderTabs from '~/components/mail/ReaderTabs.vue'
 import { primaryFacts } from '~/components/mail/extracted'
 import { checkFacts, type ReaderFacts } from '~/components/mail/facts'
 import { Button } from '~/components/ui/button'
+import InboxEmpty from '~/components/mail/InboxEmpty.vue'
 import { EmptyState } from '~/components/ui/empty-state'
 import { Spinner } from '~/components/ui/spinner'
 import { useInfo } from '~/composables/useInboxes'
@@ -20,7 +21,8 @@ import { useNow } from '~/composables/useNow'
 import { useTagEditor } from '~/composables/useTags'
 import { useI18n } from '~/plugins/i18n'
 
-const props = defineProps<{ message: string | null }>()
+/** `guide` names an empty inbox whose sending guide fills the pane while no message is open. */
+const props = defineProps<{ message: string | null; guide?: string | null }>()
 const emit = defineEmits<{ back: []; delete: [id: string] }>()
 
 const { t } = useI18n()
@@ -123,9 +125,15 @@ const remove = () => {
     </div>
     <div
       v-else
-      class="flex min-h-0 flex-1 flex-col px-6 max-md:px-4"
+      class="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 scrollbar-thin max-md:px-4"
     >
+      <InboxEmpty
+        v-if="!message && guide"
+        :inbox="guide"
+        class="my-auto"
+      />
       <EmptyState
+        v-else
         data-demo="reader-empty"
         :icon="message ? 'lucide:mail-x' : 'lucide:mail-open'"
         class="my-auto border-0 select-none"

@@ -1,12 +1,15 @@
 <script setup lang="ts">
 // The inbox: message list and reader inside the frame's canvas. The list is resizable above
 // 768px; below it, the route's message picks which of the two steps shows.
+import { useMediaQuery } from '@vueuse/core'
+
 import ConfirmDialog from '~/components/mail/ConfirmDialog.vue'
 import ListPane from '~/components/mail/ListPane.vue'
 import ReaderPane from '~/components/mail/ReaderPane.vue'
 import TagEditor from '~/components/mail/TagEditor.vue'
 import RulesDialog from '~/components/rules/RulesDialog.vue'
 import PaneResizer from '~/components/shell/PaneResizer.vue'
+import { useInboxes } from '~/composables/useInboxes'
 import { useShell } from '~/composables/useShell'
 import { useI18n } from '~/plugins/i18n'
 
@@ -20,6 +23,16 @@ const message = computed(() => (typeof route.params.message === 'string' ? route
 
 watchEffect(() => {
   document.title = inbox.value ? `${inbox.value} · Mailroom` : `${t('shell.allInboxes')} · Mailroom`
+})
+
+const inboxes = useInboxes()
+const wide = useMediaQuery('(min-width: 768px)')
+/** On wide screens an empty inbox shows how to send to it in the reader, not in the narrow list. */
+const guide = computed(() => {
+  const items = inboxes.data.value?.items
+  if (!wide.value || !inbox.value || !items) return null
+  const total = items.find((item) => item.name === inbox.value)?.total ?? 0
+  return total === 0 ? inbox.value : null
 })
 
 const list = useTemplateRef<InstanceType<typeof ListPane>>('list')
@@ -49,6 +62,7 @@ const back = () =>
     </div>
     <ReaderPane
       :message="message"
+      :guide="guide"
       :class="!message && 'max-md:hidden'"
       @back="back"
       @delete="(id) => list?.removeIds([id])"

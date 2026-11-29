@@ -71,7 +71,7 @@ const snippets = computed(() => {
 
 <template>
   <div
-    data-demo="list-empty"
+    data-demo="inbox-guide"
     class="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 py-10 @md:px-6 @md:py-14 select-text"
   >
     <div class="flex flex-col items-center gap-3 text-center">

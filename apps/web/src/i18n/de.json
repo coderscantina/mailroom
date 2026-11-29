@@ -27,6 +27,7 @@
     "emptyAllHint": "Richte den SMTP-Server deiner App auf {smtp}. Der SMTP-Benutzername wählt die Inbox.",
     "emptyOne": "Noch keine Mail in {inbox}",
     "guide": {
+      "beside": "Die Einstellungen zum Senden stehen rechts.",
       "intro": "Richte den SMTP-Server deiner App auf diesen Server. Der SMTP-Benutzername nennt die Inbox.",
       "host": "Host",
       "port": "Port",

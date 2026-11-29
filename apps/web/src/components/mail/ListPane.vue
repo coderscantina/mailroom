@@ -372,8 +372,16 @@ const demoAttr = (id: string) => (id === props.message ? 'row-selected' : id ===
         :description="t('inbox.noMatchHint')"
       />
       <InboxEmpty
-        v-else-if="messages.length === 0 && !queryError && inbox"
+        v-else-if="messages.length === 0 && !queryError && inbox && !wide"
         :inbox="inbox"
+      />
+      <EmptyState
+        v-else-if="messages.length === 0 && !queryError && inbox"
+        data-demo="list-empty"
+        icon="lucide:inbox"
+        class="mx-3 my-auto border-0"
+        :title="t('inbox.emptyOne', { inbox })"
+        :description="t('inbox.guide.beside')"
       />
       <EmptyState
         v-else-if="messages.length === 0 && !queryError"
