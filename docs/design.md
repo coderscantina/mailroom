@@ -67,3 +67,14 @@ Settled on 2026-11-29 in round 3, with reader header 8 and reader pane 8.
   - C's facts strip in a bordered box with label-over-value cells (round 1, 7, note "Integrate in mail client"). The same strip under A's meta in round 2 scored 5, with the note "Ugly, make it better".
   - Code and Link as more rows of the From and To grid (round 3, 5).
   - Code and link as large figures with labels below, under a hairline (round 3, 5).
+
+### Sidebar, empty inbox and logo
+
+Settled on 2026-11-29 over two rating rounds (wave 2, then wave 4 with sidebar 9, empty phone 9, logo C 9).
+
+- Sidebar rows are 28px high (26px in compact density), with 14px text. Wave 2 rated the taller rows 7 with the note "make it more compact".
+- An empty inbox shows how to send mail to it: host, port and the inbox name as username with copy buttons, the password rule, then Laravel, Node and SMTP snippets. On wide screens the guide fills the reader area and the list keeps a short "No mail in X yet" note. On a phone the guide is the list step. In the narrow list pane it scored 6, note "show it in the message big area".
+- The mark is C, a stack of mail with a flap, in the favicon, the sidebar brand and the README.
+- Rejected:
+  - B, an unread dot with message lines (6).
+  - A, an M with an envelope flap (9, tied with C). Too close to Gmail's M.
