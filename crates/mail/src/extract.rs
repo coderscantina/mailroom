@@ -619,13 +619,19 @@ fn line_words(line: usize, chars: &[char]) -> Vec<Word> {
     words
 }
 
+/// The longest code, in characters.
+const MAX_CODE_CHARS: usize = 10;
+
 /// The first alternative that matches at `at`: two groups of 3 or 4 digits joined by one
 /// space or hyphen, 4 to 10 digits, or 4 to 10 of `A-Z0-9` or of `a-z0-9` with a letter and
 /// a digit.
 fn candidate(chars: &[char], at: usize, line: usize) -> Option<Candidate> {
+    // No alternative reads past 10 characters, so a run is counted no further. Counting it
+    // to its end made a 50 KB line of letters cost a second (milestone 05's stalled sender).
     let run = |from: usize, accept: fn(&char) -> bool| {
         chars[from.min(chars.len())..]
             .iter()
+            .take(MAX_CODE_CHARS)
             .take_while(|c| accept(c))
             .count()
     };
@@ -650,7 +656,7 @@ fn candidate(chars: &[char], at: usize, line: usize) -> Option<Candidate> {
         }
     }
     if digits >= 4 {
-        let end = at + digits.min(10);
+        let end = at + digits;
         return Some(make(end, chars[at..end].iter().collect(), true));
     }
     type Accept = fn(&char) -> bool;
@@ -660,7 +666,7 @@ fn candidate(chars: &[char], at: usize, line: usize) -> Option<Candidate> {
         (upper, char::is_ascii_uppercase as Accept, false),
         (lower, char::is_ascii_lowercase, true),
     ] {
-        let len = run(at, accept).min(10);
+        let len = run(at, accept);
         let token = &chars[at..at + len];
         if len >= 4 && token.iter().any(letter) && token.iter().any(char::is_ascii_digit) {
             return Some(Candidate {
