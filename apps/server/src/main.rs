@@ -16,16 +16,10 @@ async fn main() -> ExitCode {
         .with_ansi(std::io::IsTerminal::is_terminal(&std::io::stderr()))
         .init();
 
-    // Installed or linked as `sendmail`, the binary is sendmail.
-    let called_as_sendmail = std::env::args_os()
+    if std::env::args_os()
         .next()
-        .and_then(|program| {
-            std::path::Path::new(&program)
-                .file_stem()
-                .map(|stem| stem == "sendmail")
-        })
-        .unwrap_or(false);
-    if called_as_sendmail {
+        .is_some_and(|program| called_as_sendmail(&program))
+    {
         return cli::sendmail(std::env::args().skip(1).collect()).await;
     }
     let result = match Cli::load() {
@@ -41,5 +35,26 @@ async fn main() -> ExitCode {
             tracing::error!("{error:#}");
             ExitCode::FAILURE
         }
+    }
+}
+
+/// Installed or linked as `sendmail`, or as `mailroom-sendmail` (the name the Homebrew formula
+/// links), the binary is sendmail.
+fn called_as_sendmail(program: &std::ffi::OsStr) -> bool {
+    std::path::Path::new(program)
+        .file_stem()
+        .is_some_and(|stem| stem == "sendmail" || stem == "mailroom-sendmail")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::called_as_sendmail;
+
+    #[test]
+    fn sendmail_mode_answers_to_both_link_names() {
+        for program in ["/usr/sbin/sendmail", "/opt/homebrew/bin/mailroom-sendmail"] {
+            assert!(called_as_sendmail(program.as_ref()), "{program}");
+        }
+        assert!(!called_as_sendmail("/opt/homebrew/bin/mailroom".as_ref()));
     }
 }
