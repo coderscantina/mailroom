@@ -1,5 +1,5 @@
-//! The HTTP server: the `/api` resources, SSE, `/healthz` and the web app, behind the access
-//! guard. Routes and their OpenAPI entries are declared together with utoipa-axum.
+//! The HTTP server: the `/api` resources, SSE, MCP at `/mcp`, `/healthz` and the web app,
+//! behind the access guard. Routes and their OpenAPI entries are declared together with utoipa-axum.
 
 mod access;
 mod api;
@@ -90,6 +90,7 @@ fn api_routes() -> OpenApiRouter<Ctx> {
 pub fn router(ctx: Ctx) -> Router {
     let (routes, _) = api_routes().split_for_parts();
     routes
+        .route_service("/mcp", crate::mcp::service(Arc::clone(&ctx.state)))
         .route("/api", any(api::not_found))
         .route("/api/{*rest}", any(api::not_found))
         .method_not_allowed_fallback(api::method_not_allowed)

@@ -1,5 +1,6 @@
 use std::process::ExitCode;
 
+use mailroom_server::cli;
 use mailroom_server::config::{Cli, Command};
 use tracing_subscriber::EnvFilter;
 
@@ -15,10 +16,23 @@ async fn main() -> ExitCode {
         .with_ansi(std::io::IsTerminal::is_terminal(&std::io::stderr()))
         .init();
 
+    // Installed or linked as `sendmail`, the binary is sendmail.
+    let called_as_sendmail = std::env::args_os()
+        .next()
+        .and_then(|program| {
+            std::path::Path::new(&program)
+                .file_stem()
+                .map(|stem| stem == "sendmail")
+        })
+        .unwrap_or(false);
+    if called_as_sendmail {
+        return cli::sendmail(std::env::args().skip(1).collect()).await;
+    }
     let result = match Cli::load() {
         Ok(Cli {
             command: Command::Serve(args),
         }) => mailroom_server::serve(args).await,
+        Ok(Cli { command }) => return cli::run(command).await,
         Err(error) => Err(error),
     };
     match result {

@@ -30,7 +30,10 @@ async fn app(access: Access, web: WebSource) -> App {
     let dir = data.path().to_str().unwrap().to_owned();
     let Command::Serve(args) = Cli::try_parse_from(["mailroom", "serve", "--data-dir", &dir])
         .unwrap()
-        .command;
+        .command
+    else {
+        unreachable!("parsed serve")
+    };
     let state = State::new(args, Clock::system()).await.unwrap();
     let ctx = Ctx {
         state: Arc::clone(&state),
