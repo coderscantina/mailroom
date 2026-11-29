@@ -1,6 +1,6 @@
 # Implementation milestones
 
-Milestones 01, 02 and 03 are complete. 04 and 05 are next (wave 3). Mark a milestone complete only after its acceptance criteria pass and an evidence report is linked here. The [technical briefing](../technical-briefing.md) owns scope, and the [workflow](../development-workflow.md) owns ownership and handoffs.
+Milestones 01, 02, 03 and 05 are complete. 04 closes wave 3. Mark a milestone complete only after its acceptance criteria pass and an evidence report is linked here. The [technical briefing](../technical-briefing.md) owns scope, and the [workflow](../development-workflow.md) owns ownership and handoffs.
 
 ## Sequence and gates
 
@@ -10,7 +10,7 @@ Milestones 01, 02 and 03 are complete. 04 and 05 are next (wave 3). Mark a miles
 | 02 | [Workspace, storage and ingest](02-workspace-storage-and-ingest.md) | 01 | Storage and mail | Complete: [evidence](../evidence/m02-workspace-storage-and-ingest.md) |
 | 03 | [Web shell and API export](03-web-shell-and-api-export.md) | 01 | Frontend and integration | Complete: [evidence](../evidence/m03-web-shell-and-api-export.md) |
 | 04 | [Inbox and reader](04-inbox-and-reader.md) | 02, 03 | Frontend and integration | Pending |
-| 05 | [Extraction, wait and assert](05-extraction-wait-and-assert.md) | 02, 03 | Mail and integration | Pending |
+| 05 | [Extraction, wait and assert](05-extraction-wait-and-assert.md) | 02, 03 | Mail and integration | Complete: [evidence](../evidence/m05-extraction-wait-and-assert.md) |
 | 06 | [MCP and CLI](06-mcp-and-cli.md) | 05 | Integration | Pending |
 | 07 | [SMTP auth, TLS and chaos](07-smtp-auth-tls-and-chaos.md) | 02; 04 for the settings UI | Mail and frontend | Pending |
 | 08 | [Tags, rules and release](08-tags-rules-and-release.md) | 04 | Mail and frontend | Pending |
