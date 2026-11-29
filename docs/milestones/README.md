@@ -1,14 +1,14 @@
 # Implementation milestones
 
-Milestone 01 is complete. 02 and 03 are next (wave 2). Mark a milestone complete only after its acceptance criteria pass and an evidence report is linked here. The [technical briefing](../technical-briefing.md) owns scope, and the [workflow](../development-workflow.md) owns ownership and handoffs.
+Milestones 01, 02 and 03 are complete. 04 and 05 are next (wave 3). Mark a milestone complete only after its acceptance criteria pass and an evidence report is linked here. The [technical briefing](../technical-briefing.md) owns scope, and the [workflow](../development-workflow.md) owns ownership and handoffs.
 
 ## Sequence and gates
 
 | ID | Milestone | Dependencies | Owner | Status |
 | --- | --- | --- | --- | --- |
 | 01 | [Contracts, fixtures and sources](01-contracts-fixtures-and-sources.md) | None | Integration with all owners | Complete: [evidence](../evidence/m01-contracts-fixtures-and-sources.md) |
-| 02 | [Workspace, storage and ingest](02-workspace-storage-and-ingest.md) | 01 | Storage and mail | Pending |
-| 03 | [Web shell and API export](03-web-shell-and-api-export.md) | 01 | Frontend and integration | Pending |
+| 02 | [Workspace, storage and ingest](02-workspace-storage-and-ingest.md) | 01 | Storage and mail | Complete: [evidence](../evidence/m02-workspace-storage-and-ingest.md) |
+| 03 | [Web shell and API export](03-web-shell-and-api-export.md) | 01 | Frontend and integration | Complete: [evidence](../evidence/m03-web-shell-and-api-export.md) |
 | 04 | [Inbox and reader](04-inbox-and-reader.md) | 02, 03 | Frontend and integration | Pending |
 | 05 | [Extraction, wait and assert](05-extraction-wait-and-assert.md) | 02, 03 | Mail and integration | Pending |
 | 06 | [MCP and CLI](06-mcp-and-cli.md) | 05 | Integration | Pending |
@@ -32,7 +32,8 @@ None.
 
 Found by agents and waiting for a task. Remove a line when it's fixed.
 
-- The fixture expectations come from a Python reference of the mail model, not from `mail-parser`. Milestone 02 adapts the code to the contract where the crate differs ([m01 corpus report](../evidence/m01/t2-corpus.md)).
 - Codes in the subject only, lowercase codes and codes in languages other than English and German are not extracted. Revisit in 05 against real mail.
-- `mail-parser` 1.0 needs Rust 1.98 or newer. Milestone 02 pins the toolchain in `rust-toolchain.toml`.
 - The V1Per pin `fc5aadc4` is a local commit not yet pushed to its remote.
+- Ingest meets 1,000 msgs/s by 7% on average, with single seconds down to 591. FTS5 on the single writer is the bound. Milestone 11 repeats it with the UI and MCP connected ([m02 report](../evidence/m02-workspace-storage-and-ingest.md#the-ingest-rate)).
+- The server stops on ctrl-c only, not on SIGTERM.
+- The FTS index holds every header line, including `Received` chains. Measure its size with real mail.

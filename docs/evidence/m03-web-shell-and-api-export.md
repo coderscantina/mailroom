@@ -71,7 +71,7 @@ After reverting the change the check passes again.
 
 ## Not verified
 
-- SMTP to sidebar, end to end, and `/healthz` answering 200: both need the store from milestone 02. Today `/healthz` is 503 and `/api/info` and `/api/inboxes` are 500.
+- SMTP to sidebar, end to end: verified after the merge with milestone 02 on 2026-11-29. `e2e/live.spec.ts` ran and passed with the other 19 journeys, and `/api/inboxes` answers with real counts.
 - `inbox.counts` throttling at 250 ms is the publisher's job (02).
 - Ring sizes are a first guess; decision 0007 leaves the memory measurement to 02 and 11.
 

@@ -4,11 +4,9 @@ Done on 2026-11-29 on branch `task/w2-m02`, on top of `f2ee1f9`. Scope: the seve
 
 Every storage and ingest target is met. The ingest rate has the least room: 1,065 to 1,072 msgs/s against 1,000.
 
-## Needs a decision
+## Integration
 
-**Three fixture expectations have a wrong `date`.** `django-allauth-login-code-de`, `django-allauth-verify-de` and `django-password-reset` use the zone `-0000` in their `Date` header. RFC 5322 defines that as UTC, and the mail model says "the `Date` header converted to UTC". The expectations are one hour early (`21:10:00 -0000` is expected as `20:10:00Z`): the Python reference of milestone 01 read `-0000` as the local zone of the machine it ran on. The parser follows the RFC. I did not edit the expectations and did not teach the parser the wrong hour. The two corpus tests check these three dates against the header and say so in a comment.
-
-Fix: change the three `date` values in `fixtures/mail/*.expect.json` to `21:10:00Z`, `21:05:00Z` and `21:00:00Z`, then delete `DATES_READ_AS_LOCAL_TIME` from `crates/mail/tests/corpus.rs` and `apps/server/tests/smtp.rs`.
+Resolved at the wave 2 merge on 2026-11-29: the three Django expectations now read `-0000` as UTC, `DATES_READ_AS_LOCAL_TIME` is gone from both corpus tests, and a closed stderr no longer panics the server (`log_internal_errors(false)` in `main.rs`).
 
 ## Targets
 
@@ -182,9 +180,7 @@ Not touched: `crates/api`, `apps/server/src/http/`, `apps/server/src/hub.rs`, `a
 
 ## Follow-ups I noticed and did not do
 
-- A closed stderr kills the server on its next log line: `tracing-subscriber` reports the failed write with `eprintln!`, which panics. `main.rs` could turn that off with `log_internal_errors(false)`.
 - `docs/contracts/mail-model.md` still says milestone 02 "measures how big the batches should be": 500, see above. Decision 0003 can name zstd level 3.
-- `docs/STATUS.md` and the milestone index are not updated. Both are shared with milestone 03, so the integrator should write them.
 - The FTS5 index holds every header line, including `Received` chains and signatures of real mail. Those are many unique words per message. Worth measuring with captured mail once there is some.
 
 ## Not verified
