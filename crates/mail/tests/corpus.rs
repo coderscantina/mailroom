@@ -1,5 +1,5 @@
 //! Parses every fixture in `fixtures/mail` as a file would be ingested (no SMTP session) and
-//! compares the result with its `.expect.json`. Links and codes belong to milestone 05.
+//! compares the result with its `.expect.json`, extraction included.
 
 use std::path::{Path, PathBuf};
 
@@ -44,17 +44,14 @@ fn attachment_json(attachment: &Attachment) -> Value {
     })
 }
 
-/// The expectation without the fields extraction owns.
+/// The expectation without its schema version and description.
 fn expected(path: &Path) -> Value {
     let text = std::fs::read_to_string(path.with_extension("expect.json")).unwrap();
     let mut expect: Value = serde_json::from_str(&text).unwrap();
     let fields = expect.as_object_mut().unwrap();
-    for key in ["schema", "description", "links", "codes"] {
+    for key in ["schema", "description"] {
         fields.remove(key);
     }
-    let summary = fields["summary"].as_object_mut().unwrap();
-    summary.remove("link_count");
-    summary.remove("code_count");
     expect
 }
 
@@ -84,10 +81,14 @@ fn actual(raw: &[u8]) -> Value {
             "attachment_count": ingest.attachment_count,
             "has_html": ingest.has_html,
             "tags": tags,
+            "link_count": ingest.extracted.links.len(),
+            "code_count": ingest.extracted.codes.len(),
         },
         "body": { "text_part": mail.text_part(), "html_part": mail.html_part() },
         "parts": part_json(&parts),
         "attachments": attachments.iter().map(attachment_json).collect::<Vec<_>>(),
+        "links": ingest.extracted.links,
+        "codes": ingest.extracted.codes,
         "parse_error": mail.parse_error().map(|error| error.code()),
     })
 }
@@ -100,7 +101,15 @@ fn every_fixture_parses_to_its_expectation() {
         let (actual, expected) = (actual(&raw), expected(&path));
         if actual != expected {
             let name = path.file_stem().unwrap().to_string_lossy().into_owned();
-            for key in ["summary", "body", "parts", "attachments", "parse_error"] {
+            for key in [
+                "summary",
+                "body",
+                "parts",
+                "attachments",
+                "links",
+                "codes",
+                "parse_error",
+            ] {
                 if actual[key] != expected[key] {
                     failures.push(format!(
                         "{name}: {key}\n  expected {}\n  actual   {}",
@@ -111,4 +120,32 @@ fn every_fixture_parses_to_its_expectation() {
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// Code precision and recall over the corpus, by value per fixture, printed for the
+/// milestone 05 report. Every expected code found and nothing else is 1.0 and 1.0.
+#[test]
+fn code_precision_and_recall() {
+    let (mut found, mut expected_total, mut correct) = (0usize, 0usize, 0usize);
+    for path in fixtures() {
+        let raw = std::fs::read(&path).unwrap();
+        let actual = Mail::parse(&raw).ingest(&[]).extracted.codes;
+        let expect = expected(&path)["codes"].as_array().unwrap().clone();
+        let expected: Vec<&str> = expect
+            .iter()
+            .map(|code| code["value"].as_str().unwrap())
+            .collect();
+        found += actual.len();
+        expected_total += expected.len();
+        correct += actual
+            .iter()
+            .filter(|code| expected.contains(&code.value.as_str()))
+            .count();
+    }
+    let precision = correct as f64 / found.max(1) as f64;
+    let recall = correct as f64 / expected_total.max(1) as f64;
+    println!(
+        "codes: {found} found, {expected_total} expected, {correct} correct, precision {precision:.2}, recall {recall:.2}"
+    );
+    assert_eq!((precision, recall), (1.0, 1.0));
 }

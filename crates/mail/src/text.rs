@@ -4,7 +4,7 @@
 use memchr::{memchr, memmem};
 
 /// Elements removed together with their content.
-const DROPPED: [&str; 4] = ["head", "title", "style", "script"];
+pub(crate) const DROPPED: [&str; 4] = ["head", "title", "style", "script"];
 
 /// Elements whose start and end tags break the line.
 const BLOCKS: [&str; 37] = [
@@ -134,17 +134,17 @@ fn push_text(line: &mut String, text: &str) {
 }
 
 /// A tag, comment or declaration at the start of the input.
-struct Markup<'a> {
+pub(crate) struct Markup<'a> {
     /// Empty for comments, declarations and processing instructions.
-    name: &'a str,
-    closing: bool,
+    pub name: &'a str,
+    pub closing: bool,
     /// Bytes up to and including the closing `>`, or the rest of the input without one.
-    len: usize,
+    pub len: usize,
 }
 
 impl<'a> Markup<'a> {
     /// `input` starts with `<`. `None` when that `<` is plain text.
-    fn read(input: &'a str) -> Option<Self> {
+    pub fn read(input: &'a str) -> Option<Self> {
         let bytes = input.as_bytes();
         if input.starts_with("<!--") {
             let len = memmem::find(&bytes[4..], b"-->").map_or(bytes.len(), |end| end + 7);
@@ -198,8 +198,64 @@ impl<'a> Markup<'a> {
     }
 }
 
+/// The value of attribute `name` (lowercase) in a start tag, as written: character references
+/// are not decoded. `tag` is the tag from its `<` to its `>`. `None` when the tag lacks it.
+pub(crate) fn attribute<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
+    let bytes = tag.as_bytes();
+    // Past `<` and the element name.
+    let mut at = 1 + bytes[1..]
+        .iter()
+        .take_while(|b| b.is_ascii_alphanumeric())
+        .count();
+    loop {
+        while at < bytes.len() && (bytes[at].is_ascii_whitespace() || bytes[at] == b'/') {
+            at += 1;
+        }
+        if at >= bytes.len() || bytes[at] == b'>' {
+            return None;
+        }
+        let start = at;
+        while at < bytes.len()
+            && !matches!(bytes[at], b'=' | b'>' | b'/')
+            && !bytes[at].is_ascii_whitespace()
+        {
+            at += 1;
+        }
+        let key = &tag[start..at];
+        while at < bytes.len() && bytes[at].is_ascii_whitespace() {
+            at += 1;
+        }
+        let mut value = "";
+        if bytes.get(at) == Some(&b'=') {
+            at += 1;
+            while at < bytes.len() && bytes[at].is_ascii_whitespace() {
+                at += 1;
+            }
+            match bytes.get(at) {
+                Some(&quote @ (b'"' | b'\'')) => {
+                    let end =
+                        memchr(quote, &bytes[at + 1..]).map_or(bytes.len(), |end| at + 1 + end);
+                    value = &tag[at + 1..end];
+                    at = (end + 1).min(bytes.len());
+                }
+                _ => {
+                    let start = at;
+                    while at < bytes.len() && bytes[at] != b'>' && !bytes[at].is_ascii_whitespace()
+                    {
+                        at += 1;
+                    }
+                    value = &tag[start..at];
+                }
+            }
+        }
+        if key.eq_ignore_ascii_case(name) {
+            return Some(value);
+        }
+    }
+}
+
 /// Skips to after the end tag of `name` (lowercase), or to the end of the input without one.
-fn skip_element<'a>(input: &'a str, name: &str) -> &'a str {
+pub(crate) fn skip_element<'a>(input: &'a str, name: &str) -> &'a str {
     let bytes = input.as_bytes();
     let mut from = 0;
     while let Some(found) = memmem::find(&bytes[from..], b"</") {

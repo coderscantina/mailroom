@@ -15,6 +15,7 @@ use mailroom_api::{Address, InboxName, Timestamp};
 use sha2::{Digest, Sha256};
 
 use crate::decode::{self, Base64};
+use crate::extract::{Extracted, extract};
 use crate::params::extended_filename;
 use crate::tags::{normalize_tag, plus_tags};
 use crate::text::{html_lines, snippet, text_lines};
@@ -128,6 +129,8 @@ pub struct Ingest {
     pub html_text: String,
     /// Every header as a `Name: value` line, decoded, for the `headers` search column.
     pub headers: String,
+    /// Links and codes.
+    pub extracted: Extracted,
 }
 
 /// A parsed message. Borrows the raw bytes and decodes bodies on demand.
@@ -257,10 +260,8 @@ impl<'a> Mail<'a> {
 
         let text = self.text().unwrap_or_default();
         let lines = text_lines(&text);
-        let html_text = self
-            .html()
-            .map(|html| html_lines(&html))
-            .unwrap_or_default();
+        let html = self.html();
+        let html_text = html.as_deref().map(html_lines).unwrap_or_default();
         let snippet = snippet(
             if lines.is_empty() { &html_text } else { &lines },
             SNIPPET_CHARS,
@@ -269,15 +270,24 @@ impl<'a> Mail<'a> {
         let mut header_lines = String::new();
         let mut header_tags = Vec::new();
         let mut x_inbox = None;
+        let mut unsubscribe = Vec::new();
         for (name, value) in self.headers() {
             if name.eq_ignore_ascii_case("x-tags") {
                 header_tags.extend(value.split(',').filter_map(normalize_tag));
             } else if name.eq_ignore_ascii_case("x-inbox") && x_inbox.is_none() {
                 x_inbox = InboxName::normalize(&value);
+            } else if name.eq_ignore_ascii_case("list-unsubscribe") {
+                unsubscribe.push(value.clone());
             }
             let _ = writeln!(header_lines, "{name}: {value}");
         }
 
+        let extracted = extract(
+            &lines,
+            &html_text,
+            html.as_deref(),
+            unsubscribe.iter().map(String::as_str),
+        );
         Ingest {
             date: headers
                 .date()
@@ -308,6 +318,7 @@ impl<'a> Mail<'a> {
             text: text.into_owned(),
             html_text,
             headers: header_lines,
+            extracted,
         }
     }
 

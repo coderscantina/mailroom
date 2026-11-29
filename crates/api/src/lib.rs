@@ -5,6 +5,7 @@
 mod error;
 pub mod events;
 pub mod export;
+pub mod extract;
 mod resources;
 mod scalar;
 mod server;
