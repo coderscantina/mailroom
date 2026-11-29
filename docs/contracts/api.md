@@ -174,7 +174,7 @@ The store has one FTS5 table (tokenizer `unicode61 remove_diacritics 2`) with th
 - Every user word reaches FTS5 as a quoted string with `"` doubled, so FTS5 syntax in a query is always literal.
 - A value that tokenizes into several tokens becomes a phrase: `from:alice@shop.test` is the phrase `alice shop test`.
 - Each term compiles to a SQL condition (`rowid IN (SELECT rowid FROM fts WHERE fts MATCH ?)` for FTS terms) and the boolean tree to `AND`, `OR` and `NOT`. Merging positive FTS terms of one AND group into a single `MATCH` is an allowed optimization.
-- `header` lines are indexed as `Name: value`, decoded. `header:` with a quoted value takes spaces: `header:"List-Id=Shop news"`.
+- `header` lines are indexed as `Name: value`, decoded, except the trace headers `Received`, `X-Received`, `DKIM-Signature`, `X-Google-DKIM-Signature`, `Authentication-Results` and `ARC-*`, so `header:Received` matches nothing (Mike, 2026-11-29). `header:` with a quoted value takes spaces: `header:"List-Id=Shop news"`.
 
 ### Dates and times
 

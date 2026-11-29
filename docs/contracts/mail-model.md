@@ -38,7 +38,7 @@ The summary each list shows: id (ULID, sortable by arrival), inbox, received at,
 
 The detail adds the text and HTML bodies, the full header list, the parts tree with attachments, the envelope, the SMTP username, the client address, the extraction results and `parse_error`. Parts are cut from the raw message on read. Nothing beyond the summary, the search text and the extraction results is stored twice.
 
-The search index (FTS5) has the columns `subject`, `from`, `to`, `cc`, `bcc`, `text` (the text body), `html_text` (the text lines of the HTML body) and `headers` (each header as `Name: value`, decoded). The [search language](api.md#search-language) says which term reads which column.
+The search index (FTS5) has the columns `subject`, `from`, `to`, `cc`, `bcc`, `text` (the text body), `html_text` (the text lines of the HTML body) and `headers` (each header but the trace headers as `Name: value`, decoded). The [search language](api.md#search-language) says which term reads which column.
 
 ### Parts and part ids
 

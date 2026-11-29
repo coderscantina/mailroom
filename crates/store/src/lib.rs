@@ -27,7 +27,7 @@ use sqlx::sqlite::{
 use tokio::sync::{Semaphore, mpsc, oneshot};
 
 pub use crate::detail::PartContent;
-use crate::writer::{CommitJob, Job, Prepared, Writer};
+use crate::writer::{CommitJob, Job, Prepared, Writer, reindex_search};
 pub use crate::writer::{InboxChange, Select};
 
 /// The database file in the data dir.
@@ -304,6 +304,7 @@ impl Store {
             }
             Err(error) => return Err(StoreError::database(error)),
         }
+        reindex_search(&mut writer).await?;
 
         // Read connections open on first use and close again when idle.
         let read = SqlitePoolOptions::new()

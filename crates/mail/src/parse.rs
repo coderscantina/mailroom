@@ -136,7 +136,8 @@ pub struct Ingest {
     pub text: String,
     /// The text lines of the HTML body, for the `html_text` search column.
     pub html_text: String,
-    /// Every header as a `Name: value` line, decoded, for the `headers` search column.
+    /// Every header but the trace headers as a `Name: value` line, decoded, for the
+    /// `headers` search column.
     pub headers: String,
 }
 
@@ -301,7 +302,9 @@ impl<'a> Mail<'a> {
             } else if name.eq_ignore_ascii_case("x-inbox") && x_inbox.is_none() {
                 x_inbox = InboxName::normalize(&value);
             }
-            let _ = writeln!(header_lines, "{name}: {value}");
+            if !is_trace_header(name) {
+                let _ = writeln!(header_lines, "{name}: {value}");
+            }
         }
 
         Ingest {
@@ -591,6 +594,23 @@ fn decoded(part: MessagePart<'_>) -> Cow<'_, [u8]> {
         Encoding::Base64 => Cow::Owned(Base64::decode(raw_body(part)).0),
         encoding => encoding.decode(raw_body(part)),
     }
+}
+
+/// Headers relays and filters add on the way. They make up most of a real message's header
+/// block, nobody searches them, and leaving them out keeps the index small. The Headers tab
+/// still shows them.
+fn is_trace_header(name: &str) -> bool {
+    const TRACE: [&str; 5] = [
+        "received",
+        "x-received",
+        "dkim-signature",
+        "authentication-results",
+        "x-google-dkim-signature",
+    ];
+    TRACE.iter().any(|trace| name.eq_ignore_ascii_case(trace))
+        || name
+            .get(..4)
+            .is_some_and(|prefix| prefix.eq_ignore_ascii_case("arc-"))
 }
 
 /// Every mailbox of the given headers that has an address, groups flattened.

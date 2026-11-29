@@ -2,7 +2,7 @@
 
 mod common;
 
-use common::{eml, execute, inbox, message, open, search};
+use common::{eml, execute, inbox, message, open, search, subjects};
 use mailroom_store::{Envelope, Store, StoreError};
 
 /// Four messages, named by their subjects: Reset, Order, News and Verify.
@@ -211,4 +211,45 @@ async fn a_search_can_be_limited_to_one_inbox() {
     // Text without a token limits nothing, and FTS5 syntax in a query is literal.
     assert_eq!(in_inbox("shop", "& reset").await, ["Reset"]);
     assert_eq!(in_inbox("shop", "\"reset NOT password\"").await, [""; 0]);
+}
+
+#[tokio::test]
+async fn trace_headers_stay_out_of_the_index_and_an_older_index_is_rebuilt() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = open(dir.path()).await;
+    let raw = eml(
+        &[
+            "Received: from relay.test by mx.test",
+            "DKIM-Signature: v=1; d=shop.test",
+            "ARC-Seal: i=1; a=rsa-sha256",
+            "From: alice@shop.test",
+            "Subject: Traced",
+            "X-Mailer: Laravel",
+        ],
+        "Hi",
+    );
+    store
+        .commit(message("default", "2026-11-29T09:00:00Z", raw))
+        .await
+        .unwrap();
+    assert_eq!(subjects(&store, None, "header:X-Mailer").await, ["Traced"]);
+    assert_eq!(subjects(&store, None, "header:Received").await, [""; 0]);
+    assert_eq!(subjects(&store, None, "header:ARC-Seal").await, [""; 0]);
+
+    // An index from before the change: the row still holds its Received line.
+    execute(
+        dir.path(),
+        "DELETE FROM search WHERE rowid = 1; \
+         INSERT INTO search (rowid, inbox, subject, headers) \
+         VALUES (1, 'i1', 'Traced', 'Received: from relay.test'); \
+         PRAGMA user_version = 0",
+    )
+    .await;
+    assert_eq!(subjects(&store, None, "header:Received").await, ["Traced"]);
+    store.close().await;
+
+    let store = open(dir.path()).await;
+    assert_eq!(subjects(&store, None, "header:Received").await, [""; 0]);
+    assert_eq!(subjects(&store, None, "header:X-Mailer").await, ["Traced"]);
+    assert_eq!(subjects(&store, None, "from:alice").await, ["Traced"]);
 }

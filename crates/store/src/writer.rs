@@ -542,7 +542,7 @@ impl Row {
             reply_to: &parsed.reply_to,
         };
         let rcpt_to = serde_json::to_string(&message.envelope.rcpt_to);
-        Ok(query
+        let query = query
             .bind(self.id.as_ulid().to_bytes().to_vec())
             .bind(self.inbox_id)
             .bind(message.received_at.as_millis())
@@ -559,17 +559,8 @@ impl Row {
             .bind(message.smtp_username.as_deref())
             .bind(message.client_addr.map(|addr| addr.to_string()))
             .bind(message.helo.as_deref())
-            .bind(parsed.parse_error.map(|error| error.code()))
-            .bind(inbox_token(self.inbox_id))
-            .bind(&parsed.subject)
-            .bind(addresses.from.map(address_text).unwrap_or_default())
-            .bind(addresses_text(addresses.to))
-            .bind(addresses_text(addresses.cc))
-            .bind(addresses_text(addresses.bcc))
-            .bind(&parsed.text)
-            .bind(&parsed.html_text)
-            .bind(&parsed.headers)
-            .bind(&message.zstd[..]))
+            .bind(parsed.parse_error.map(|error| error.code()));
+        Ok(bind_search(query, self.inbox_id, parsed).bind(&message.zstd[..]))
     }
 
     fn into_summary(self) -> MessageSummary {
@@ -623,6 +614,95 @@ async fn insert_messages(conn: &mut SqliteConnection, mut rows: &[Row]) -> Resul
             .await?;
         }
         rows = rest;
+    }
+    Ok(())
+}
+
+/// Adds the nine `search` columns after the rowid, in table order.
+fn bind_search<'q>(query: Insert<'q>, inbox_id: i64, parsed: &'q Ingest) -> Insert<'q> {
+    query
+        .bind(inbox_token(inbox_id))
+        .bind(&parsed.subject)
+        .bind(parsed.from.as_ref().map(address_text).unwrap_or_default())
+        .bind(addresses_text(&parsed.to))
+        .bind(addresses_text(&parsed.cc))
+        .bind(addresses_text(&parsed.bcc))
+        .bind(&parsed.text)
+        .bind(&parsed.html_text)
+        .bind(&parsed.headers)
+}
+
+/// Bump when what [`Ingest`] puts into the search columns changes. A database with a lower
+/// `user_version` has its search rows rebuilt from the raw messages on start.
+/// 1: trace headers left out of `headers`.
+const SEARCH_VERSION: i64 = 1;
+
+/// Messages one transaction of the rebuild parses and writes.
+const REINDEX_BATCH: i64 = 500;
+
+/// Rebuilds every search row from its raw message when the index is older than
+/// [`SEARCH_VERSION`]. Runs once, on start, before the writer takes jobs.
+pub(crate) async fn reindex_search(conn: &mut SqliteConnection) -> Result<()> {
+    let version: i64 = sqlx::query_scalar("PRAGMA user_version")
+        .fetch_one(&mut *conn)
+        .await?;
+    if version >= SEARCH_VERSION {
+        return Ok(());
+    }
+    let started = std::time::Instant::now();
+    let mut after = 0_i64;
+    let mut count = 0_usize;
+    loop {
+        let rows = sqlx::query(
+            "SELECT messages.rowid, messages.inbox_id, raw.zstd, message_text.rcpt_to \
+             FROM messages JOIN raw ON raw.message = messages.rowid \
+             JOIN message_text ON message_text.message = messages.rowid \
+             WHERE messages.rowid > ? ORDER BY messages.rowid LIMIT ?",
+        )
+        .bind(after)
+        .bind(REINDEX_BATCH)
+        .fetch_all(&mut *conn)
+        .await?;
+        let Some(last) = rows.last() else { break };
+        after = last.get(0);
+
+        let mut parsed = Vec::with_capacity(rows.len());
+        for row in &rows {
+            let raw = zstd::decode_all(row.get::<&[u8], _>(2))?;
+            let rcpt_to: Vec<String> =
+                serde_json::from_str(row.get(3)).map_err(StoreError::database)?;
+            let ingest = Mail::parse(&raw).ingest(&rcpt_to);
+            parsed.push((row.get::<i64, _>(0), row.get::<i64, _>(1), ingest));
+        }
+
+        let mut tx = conn.begin().await?;
+        for (rowid, inbox_id, ingest) in &parsed {
+            sqlx::query("DELETE FROM search WHERE rowid = ?")
+                .bind(rowid)
+                .execute(&mut *tx)
+                .await?;
+            let insert = sqlx::query(
+                "INSERT INTO search (rowid, inbox, subject, sender, recipients, cc, bcc, body, \
+                 html_text, headers) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            )
+            .bind(rowid);
+            bind_search(insert, *inbox_id, ingest)
+                .execute(&mut *tx)
+                .await?;
+        }
+        tx.commit().await?;
+        count += parsed.len();
+    }
+    sqlx::query(AssertSqlSafe(format!(
+        "PRAGMA user_version = {SEARCH_VERSION}"
+    )))
+    .execute(&mut *conn)
+    .await?;
+    if count > 0 {
+        tracing::info!(
+            "rebuilt the search index for {count} messages in {:.1?}",
+            started.elapsed()
+        );
     }
     Ok(())
 }
