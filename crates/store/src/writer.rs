@@ -15,17 +15,15 @@ use tokio::sync::{OwnedSemaphorePermit, mpsc, oneshot};
 use crate::query::{AddressesRef, inbox_token};
 use crate::{Committed, Envelope, IngestedMessage, Purged, Result, Retention, StoreError, Tuning};
 
-/// Most messages one retention pass deletes per inbox and transaction. Measured in
-/// milestone 02: 500 deletes take about 5 ms, so ingest never waits long behind a purge.
-const PURGE_BATCH: u32 = 500;
-
 /// Index data FTS5 holds in memory before it writes a segment. A full batch of text-heavy
 /// mail stays below it, so a commit writes one segment.
 const FTS_HASH_BYTES: i64 = 4 * 1024 * 1024;
 
-/// Gives up to 4,096 free pages (16 MiB) back to the file system. Run once per idle
-/// retention pass, so a large purge shrinks the file over a few minutes without a long lock.
-const VACUUM: &str = "PRAGMA incremental_vacuum(4096)";
+/// Gives up to 256 free pages (1 MiB) back to the file system, which takes 20 to 60 ms.
+/// The writer repeats it while no job is waiting, so mail never waits longer than one step.
+const VACUUM: &str = "PRAGMA incremental_vacuum(256)";
+
+const CHECKPOINT: &str = "PRAGMA wal_checkpoint(PASSIVE)";
 
 pub(crate) enum Job {
     Commit(Box<CommitJob>),
@@ -178,6 +176,7 @@ impl Writer {
                     self.commit_batch(batch).await;
                 }
                 Job::Retain { now, reply } => {
+                    let idle = std::mem::take(&mut self.commits_since_retain) == 0;
                     let step = self.retain(now).await;
                     if step.is_err() {
                         // A rolled back purge leaves the counts in memory too low.
@@ -185,7 +184,16 @@ impl Writer {
                             tracing::error!("reloading inboxes failed: {reload}");
                         }
                     }
+                    let settled = matches!(&step, Ok(step) if step.purged.is_empty());
                     let _ = reply.send(step);
+                    // No mail since the last pass and nothing left to delete: the file
+                    // can shrink.
+                    if idle
+                        && settled
+                        && let Err(error) = self.vacuum_while_idle(&jobs).await
+                    {
+                        tracing::warn!("vacuum failed: {error}");
+                    }
                 }
                 Job::SetRetention {
                     inbox,
@@ -285,7 +293,8 @@ impl Writer {
             let over = inbox
                 .max_messages
                 .map_or(0, |max| (inbox.total + count).saturating_sub(max));
-            let victims = oldest(&mut tx, inbox.id, over.min(inbox.total).min(PURGE_BATCH)).await?;
+            let limit = over.min(inbox.total).min(self.tuning.purge_batch);
+            let victims = oldest(&mut tx, inbox.id, limit).await?;
             deleted.insert(name.clone(), purge(&mut tx, inbox, victims).await?);
         }
 
@@ -309,7 +318,7 @@ impl Writer {
             let over = inbox
                 .max_messages
                 .map_or(0, |max| inbox.total.saturating_sub(max));
-            let victims = oldest(&mut tx, inbox.id, over.min(PURGE_BATCH)).await?;
+            let victims = oldest(&mut tx, inbox.id, over.min(self.tuning.purge_batch)).await?;
             let ids = purge(&mut tx, inbox, victims).await?;
             deleted.entry(name.clone()).or_default().extend(ids);
             save_counts(&mut tx, inbox).await?;
@@ -340,7 +349,6 @@ impl Writer {
 
     /// One retention transaction over every inbox: the count cap, then the age cap.
     async fn retain(&mut self, now: Timestamp) -> Result<RetainStep> {
-        let idle = std::mem::take(&mut self.commits_since_retain) == 0;
         let mut step = RetainStep {
             purged: Vec::new(),
             more: false,
@@ -350,10 +358,11 @@ impl Writer {
             let over = inbox
                 .max_messages
                 .map_or(0, |max| inbox.total.saturating_sub(max));
-            let mut victims = oldest(&mut tx, inbox.id, over.min(PURGE_BATCH)).await?;
+            let batch = self.tuning.purge_batch;
+            let mut victims = oldest(&mut tx, inbox.id, over.min(batch)).await?;
             if let Some(hours) = inbox.max_age_hours {
                 let cutoff = now.as_millis() - i64::from(hours) * 3_600_000;
-                let room = PURGE_BATCH - victims.len() as u32;
+                let room = batch - victims.len() as u32;
                 let known: Vec<i64> = victims.iter().map(|victim| victim.rowid).collect();
                 let expired = expired(&mut tx, inbox.id, cutoff, room + known.len() as u32).await?;
                 victims.extend(
@@ -366,7 +375,7 @@ impl Writer {
             if victims.is_empty() {
                 continue;
             }
-            step.more |= victims.len() as u32 >= PURGE_BATCH;
+            step.more |= victims.len() as u32 >= batch;
             let ids = purge(&mut tx, inbox, victims).await?;
             save_counts(&mut tx, inbox).await?;
             step.purged.push(Purged {
@@ -377,11 +386,32 @@ impl Writer {
             });
         }
         tx.commit().await?;
-        if idle && step.purged.is_empty() {
-            // Nothing is arriving and nothing is left to delete: hand free pages back.
-            sqlx::query(VACUUM).execute(&mut self.conn).await?;
-        }
         Ok(step)
+    }
+
+    /// Hands the pages deleted mail left free back to the file system, a step at a time,
+    /// until none is left or a job arrives.
+    async fn vacuum_while_idle(&mut self, jobs: &mpsc::Receiver<Job>) -> Result<()> {
+        let mut steps = 0u32;
+        while jobs.is_empty() {
+            let free: i64 = sqlx::query_scalar("PRAGMA freelist_count")
+                .fetch_one(&mut self.conn)
+                .await?;
+            if free == 0 {
+                break;
+            }
+            sqlx::query(VACUUM).execute(&mut self.conn).await?;
+            steps += 1;
+            // The file only shrinks when the log is checkpointed, so that happens every
+            // 4 MiB rather than whenever the log fills up.
+            if steps.is_multiple_of(16) {
+                sqlx::query(CHECKPOINT).execute(&mut self.conn).await?;
+            }
+        }
+        if !steps.is_multiple_of(16) {
+            sqlx::query(CHECKPOINT).execute(&mut self.conn).await?;
+        }
+        Ok(())
     }
 
     async fn set_retention(

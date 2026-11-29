@@ -41,6 +41,8 @@ enum Command {
     Query(QueryArgs),
     /// Times `mailroom serve` from spawn to accepting SMTP and HTTP.
     Start(StartArgs),
+    /// Caps one inbox of a data dir and times the purge and the vacuum that follow.
+    Purge(PurgeArgs),
 }
 
 #[derive(Debug, Args)]
@@ -103,6 +105,9 @@ struct LoadArgs {
 enum Mix {
     /// Six in ten HTML, three in ten with an attachment, one in ten plain text.
     Mixed,
+    /// Seven in ten HTML, three in ten with an attachment, and no message that is plain
+    /// text alone.
+    Rich,
     Html,
     Attachment,
     Text,
@@ -112,6 +117,7 @@ impl Mix {
     fn message(self, generator: &mut Generator, app: &str, size: usize) -> Message {
         let shape = match self {
             Self::Mixed => return generator.message(app, size),
+            Self::Rich => generator.pick([7, 3, 0]),
             Self::Html => Shape::Html,
             Self::Attachment => Shape::Attachment,
             Self::Text => Shape::Text,
@@ -143,6 +149,20 @@ struct StartArgs {
     data_dir: Option<PathBuf>,
 }
 
+#[derive(Debug, Args)]
+struct PurgeArgs {
+    #[arg(long)]
+    data_dir: PathBuf,
+    /// The inbox to cap.
+    #[arg(long)]
+    inbox: String,
+    /// Messages the inbox keeps.
+    #[arg(long, default_value_t = 1000)]
+    keep: u32,
+    #[command(flatten)]
+    tuning: TuningArgs,
+}
+
 /// The store settings milestone 02 tunes. Each defaults to the store's default.
 #[derive(Debug, Args)]
 struct TuningArgs {
@@ -156,6 +176,8 @@ struct TuningArgs {
     mmap_mib: Option<u64>,
     #[arg(long)]
     max_batch: Option<usize>,
+    #[arg(long)]
+    purge_batch: Option<u32>,
     #[arg(long)]
     wal_pages: Option<u32>,
     #[arg(long)]
@@ -176,6 +198,7 @@ impl TuningArgs {
                 reader_cache_kib: self.reader_cache_kib.unwrap_or(defaults.reader_cache_kib),
                 mmap_bytes: self.mmap_mib.map_or(defaults.mmap_bytes, |mib| mib << 20),
                 max_batch: self.max_batch.unwrap_or(defaults.max_batch),
+                purge_batch: self.purge_batch.unwrap_or(defaults.purge_batch),
                 wal_autocheckpoint_pages: self
                     .wal_pages
                     .unwrap_or(defaults.wal_autocheckpoint_pages),
@@ -211,6 +234,7 @@ async fn main() -> anyhow::Result<()> {
         Command::Load(args) => load(args).await,
         Command::Query(args) => query(args).await,
         Command::Start(args) => start(args),
+        Command::Purge(args) => purge(args).await,
     }
 }
 
@@ -724,6 +748,54 @@ fn start(args: StartArgs) -> anyhow::Result<()> {
             mib(*high)
         );
     }
+    Ok(())
+}
+
+async fn purge(args: PurgeArgs) -> anyhow::Result<()> {
+    let options = args.tuning.options();
+    let batch = options.tuning.purge_batch;
+    let store = Store::open(&args.data_dir, options).await?;
+    let inbox = InboxName::normalize(&args.inbox).context("not an inbox name")?;
+    let now: Timestamp = jiff::Timestamp::now().into();
+    let capped = Retention {
+        max_messages: Some(args.keep),
+        max_age_hours: None,
+    };
+    store.set_retention(&inbox, capped, now).await?;
+    let size =
+        |store: &Store| std::fs::metadata(store.data_dir().join("mailroom.db")).map(|m| m.len());
+
+    let started = Instant::now();
+    let purged = store.retain(now).await?;
+    let elapsed = started.elapsed();
+    let deleted: usize = purged.iter().map(|inbox| inbox.ids.len()).sum();
+    let batches = deleted.div_ceil(batch as usize).max(1);
+    println!(
+        "purged {deleted} messages in {batches} batches of {batch} in {:.0} ms: {:.1} ms per batch, {:.0} µs per message",
+        elapsed.as_secs_f64() * 1000.0,
+        elapsed.as_secs_f64() * 1000.0 / batches as f64,
+        elapsed.as_secs_f64() * 1_000_000.0 / deleted.max(1) as f64
+    );
+
+    // With nothing to delete and no mail arriving, the next pass starts the vacuum. It runs
+    // in the writer after the pass has answered, so the file is watched until it is still.
+    let before = size(&store)?;
+    let started = Instant::now();
+    store.retain(now).await?;
+    let mut shrunk = (size(&store)?, Instant::now());
+    while shrunk.1.elapsed() < Duration::from_secs(5) {
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        let now_size = size(&store)?;
+        if now_size != shrunk.0 {
+            shrunk = (now_size, Instant::now());
+        }
+    }
+    println!(
+        "vacuum gave back {:.1} MiB in about {:.1} s",
+        (before - shrunk.0) as f64 / 1_048_576.0,
+        shrunk.1.duration_since(started).as_secs_f64()
+    );
+    store.close().await;
     Ok(())
 }
 

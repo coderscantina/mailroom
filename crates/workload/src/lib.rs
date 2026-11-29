@@ -72,12 +72,20 @@ impl Generator {
     /// in ten with an attachment, one in ten plain text. `app` names the sending app, which
     /// shows in the addresses and the `Message-ID`.
     pub fn message(&mut self, app: &str, size: usize) -> Message {
-        let shape = match self.rng.u32(0..10) {
-            0..6 => Shape::Html,
-            6..9 => Shape::Attachment,
-            _ => Shape::Text,
-        };
+        let shape = self.pick([6, 3, 1]);
         self.message_of(shape, app, size)
+    }
+
+    /// Draws a shape with the given weights for HTML, attachment and text.
+    pub fn pick(&mut self, [html, attachment, text]: [u32; 3]) -> Shape {
+        let draw = self.rng.u32(0..html + attachment + text);
+        if draw < html {
+            Shape::Html
+        } else if draw < html + attachment {
+            Shape::Attachment
+        } else {
+            Shape::Text
+        }
     }
 
     /// A message of about `size` bytes in the given shape. It is never shorter than its

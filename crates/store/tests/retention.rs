@@ -164,3 +164,61 @@ async fn a_large_purge_runs_in_batches_until_the_inbox_fits() {
             .all(|item| !purged[0].ids.contains(&item.id))
     );
 }
+
+#[tokio::test]
+async fn an_idle_store_gives_the_space_of_deleted_mail_back() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = open(dir.path()).await;
+    // Bodies that do not compress, 40 KB each.
+    let mut noise = fastrand::Rng::with_seed(1);
+    for n in 0..100 {
+        let body: String = std::iter::repeat_with(|| noise.alphanumeric())
+            .take(40_000)
+            .collect();
+        let raw = eml(&[&format!("Subject: Big {n}")], &body);
+        store
+            .commit(message("bulk", common::NOW, raw))
+            .await
+            .unwrap();
+    }
+    let capped = Retention {
+        max_messages: Some(5),
+        max_age_hours: None,
+    };
+    store
+        .set_retention(&inbox("bulk"), capped, at(common::NOW))
+        .await
+        .unwrap();
+    assert_eq!(
+        store.retain(at(common::NOW)).await.unwrap()[0].ids.len(),
+        95
+    );
+    // A restart writes everything into the database file, free pages included.
+    store.close().await;
+    let size = || {
+        std::fs::metadata(dir.path().join("mailroom.db"))
+            .unwrap()
+            .len()
+    };
+    let full = size();
+    assert!(full > 3_000_000, "the database is {full} bytes");
+
+    // A pass that finds nothing to delete and no new mail starts the vacuum. It runs in
+    // steps after the pass has answered, until the free list is empty.
+    let store = open(dir.path()).await;
+    assert_eq!(store.retain(at(common::NOW)).await.unwrap(), []);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    while common::scalar(dir.path(), "PRAGMA freelist_count").await > 0 {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "the vacuum did not finish"
+        );
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    store.close().await;
+    assert!(
+        size() < full / 4,
+        "the database shrank from {full} to {} bytes",
+        size()
+    );
+}

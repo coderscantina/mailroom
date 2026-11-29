@@ -85,3 +85,18 @@ pub async fn execute(dir: &Path, statement: &str) {
         .unwrap();
     conn.close().await.unwrap();
 }
+
+/// Reads one number from the database behind the store's back.
+pub async fn scalar(dir: &Path, statement: &str) -> i64 {
+    let mut conn = sqlx::sqlite::SqliteConnectOptions::new()
+        .filename(dir.join("mailroom.db"))
+        .connect()
+        .await
+        .unwrap();
+    let value = sqlx::query_scalar(AssertSqlSafe(statement.to_owned()))
+        .fetch_one(&mut conn)
+        .await
+        .unwrap();
+    conn.close().await.unwrap();
+    value
+}

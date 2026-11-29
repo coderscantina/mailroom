@@ -1181,6 +1181,7 @@ dependencies = [
 name = "mailroom-store"
 version = "0.0.0"
 dependencies = [
+ "fastrand",
  "fs4",
  "jiff",
  "mailroom-api",

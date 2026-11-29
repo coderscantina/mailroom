@@ -70,6 +70,8 @@ pub struct Tuning {
     pub readers: u32,
     /// Most messages one transaction commits.
     pub max_batch: usize,
+    /// Most messages retention deletes from one inbox in one transaction.
+    pub purge_batch: u32,
     /// Raw bytes of messages that may wait for their commit. Past it, `commit` is
     /// [`StoreError::Busy`]. One message larger than this still passes on its own.
     pub queue_bytes: usize,
@@ -96,6 +98,7 @@ impl Default for Tuning {
             mmap_bytes: 0,
             readers: 4,
             max_batch: 64,
+            purge_batch: 500,
             queue_bytes: 64 * 1024 * 1024,
             wal_autocheckpoint_pages: 4000,
             full_sync: false,
