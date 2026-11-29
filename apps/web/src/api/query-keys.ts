@@ -9,4 +9,7 @@ export const queryKeys = {
   list: (scope: MessageScope) => ['messages', scope.inbox, scope.q] as const,
   message: (id: string) => ['message', id] as const,
   source: (id: string) => ['message', id, 'source'] as const,
+  /** Under their own root, so updates to cached messages pass them by. */
+  htmlCheck: (id: string) => ['checks', id, 'html'] as const,
+  linkCheck: (id: string) => ['checks', id, 'links'] as const,
 }

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 // The reader's tabs, ported from prototypes/inbox/src/mail/ReaderBody.vue. A tab with nothing
-// to show is disabled, not hidden, so positions hold between messages. Checks come with 09. `1` to `7` switch tabs; the last one picked is kept.
+// to show is disabled, not hidden, so positions hold between messages. `1` to `7` switch tabs;
+// the last one picked is kept.
 import AttachmentsPanel from '~/components/mail/AttachmentsPanel.vue'
+import ChecksTab from '~/components/mail/ChecksTab.vue'
 import HeadersPanel from '~/components/mail/HeadersPanel.vue'
 import HtmlPanel from '~/components/mail/HtmlPanel.vue'
 import LinksAndCodesTab from '~/components/mail/LinksAndCodesTab.vue'
@@ -50,7 +52,7 @@ const tabs = computed(() => {
     headers: true,
     attachments: attachments > 0,
     links: message.links.length + message.codes.length > 0,
-    checks: false,
+    checks: message.has_html || message.links.length > 0,
   }
   return tabIds.map((id) => ({
     id,
@@ -167,6 +169,15 @@ const panel = 'h-full overflow-auto rounded-panel border border-hairline bg-card
         class="mt-2 h-[calc(100%-0.5rem)]"
       >
         <LinksAndCodesTab
+          :message="message"
+          :class="panel"
+        />
+      </TabsContent>
+      <TabsContent
+        value="checks"
+        class="mt-2 h-[calc(100%-0.5rem)]"
+      >
+        <ChecksTab
           :message="message"
           :class="panel"
         />
