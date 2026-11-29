@@ -11,14 +11,6 @@ use mailroom_server::clock::Clock;
 use mailroom_server::hub::Event;
 use serde_json::{Value, json};
 
-/// See `crates/mail/tests/corpus.rs`: these three expectations read the zone `-0000` as the
-/// local zone of the machine that wrote them. The header's UTC time is checked instead.
-const DATES_READ_AS_LOCAL_TIME: [(&str, &str); 3] = [
-    ("django-allauth-login-code-de", "2026-11-25T21:10:00Z"),
-    ("django-allauth-verify-de", "2026-11-25T21:05:00Z"),
-    ("django-password-reset", "2026-11-25T21:00:00Z"),
-];
-
 fn fixtures() -> Vec<PathBuf> {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/mail");
     let mut files: Vec<PathBuf> = std::fs::read_dir(dir)
@@ -74,9 +66,6 @@ async fn every_fixture_ingests_over_smtp_to_its_expected_summary() {
             Some(date) => json!(date.replace(".000Z", "Z")),
             None => Value::Null,
         };
-        if let Some((_, date)) = DATES_READ_AS_LOCAL_TIME.iter().find(|(n, _)| *n == name) {
-            expected["date"] = json!(date);
-        }
         // SMTP carries lines, so a file that does not end in a line break arrives with one.
         if !raw.ends_with(b"\r\n") {
             expected["size"] = json!(expected["size"].as_u64().unwrap() + 2);

@@ -3,7 +3,7 @@
   "description": "django-allauth email confirmation in German, text only.",
   "summary": {
     "inbox": "default",
-    "date": "2026-11-25T20:05:00Z",
+    "date": "2026-11-25T21:05:00Z",
     "message_id": "179500030000.12346.1234567890123456789@web-01.example.test",
     "from": {
       "name": null,

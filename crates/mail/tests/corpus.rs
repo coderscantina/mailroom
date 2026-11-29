@@ -44,17 +44,6 @@ fn attachment_json(attachment: &Attachment) -> Value {
     })
 }
 
-/// Fixtures whose `Date` header uses the zone `-0000`, which RFC 5322 defines as UTC. Their
-/// expectations are one hour early: the Python reference of milestone 01 read `-0000` as the
-/// local zone of the machine it ran on (CET). The parser follows the RFC and the mail model
-/// ("the `Date` header converted to UTC"), so these three dates are checked against the
-/// header instead, until the expectation files are corrected.
-const DATES_READ_AS_LOCAL_TIME: [(&str, &str); 3] = [
-    ("django-allauth-login-code-de", "2026-11-25T21:10:00Z"),
-    ("django-allauth-verify-de", "2026-11-25T21:05:00Z"),
-    ("django-password-reset", "2026-11-25T21:00:00Z"),
-];
-
 /// The expectation without the fields extraction owns.
 fn expected(path: &Path) -> Value {
     let text = std::fs::read_to_string(path.with_extension("expect.json")).unwrap();
@@ -66,10 +55,6 @@ fn expected(path: &Path) -> Value {
     let summary = fields["summary"].as_object_mut().unwrap();
     summary.remove("link_count");
     summary.remove("code_count");
-    let name = path.file_stem().unwrap().to_string_lossy();
-    if let Some((_, date)) = DATES_READ_AS_LOCAL_TIME.iter().find(|(n, _)| *n == name) {
-        summary["date"] = json!(date);
-    }
     expect
 }
 
