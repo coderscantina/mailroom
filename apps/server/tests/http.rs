@@ -120,6 +120,29 @@ async fn foreign_hosts_and_origins_are_refused() {
 }
 
 #[tokio::test]
+async fn a_cross_site_request_to_the_api_is_refused_and_a_same_origin_one_passes() {
+    let app = open().await;
+    let cross = get("/api/messages")
+        .header("sec-fetch-site", "cross-site")
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(
+        error_code(&app, cross).await,
+        (StatusCode::FORBIDDEN, "forbidden_host".into())
+    );
+    let same = get("/api/messages")
+        .header("sec-fetch-site", "same-origin")
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(send(&app, same).await.0, StatusCode::OK);
+    let framed_ui = get("/")
+        .header("sec-fetch-site", "cross-site")
+        .body(Body::empty())
+        .unwrap();
+    assert_ne!(send(&app, framed_ui).await.0, StatusCode::FORBIDDEN);
+}
+
+#[tokio::test]
 async fn a_token_guards_the_api_and_the_session_cookie_carries_it() {
     let empty = tempfile::tempdir().unwrap().keep();
     let app = app(Access::with_token("s3cret"), WebSource::Dir(empty)).await;
