@@ -8,14 +8,14 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::Context as _;
-use mailroom_api::InboxName;
+use mailroom_api::{InboxName, TlsMode};
 use mailroom_smtp::{AuthFile, Chaos, Delivery, Dice, Handler, Rejection, Tls, Trigger};
 use mailroom_store::{Envelope, IngestedMessage, StoreError};
 use tokio::io::AsyncWriteExt;
 use tokio::net::TcpListener;
 use tokio::sync::Semaphore;
 
-use crate::config::{ServeArgs, SmtpTls};
+use crate::config::ServeArgs;
 use crate::ingest::ingest;
 use crate::state::State;
 
@@ -86,7 +86,7 @@ fn tls(args: &ServeArgs, data_dir: &Path) -> anyhow::Result<Tls> {
         (None, None) => None,
         _ => anyhow::bail!("--smtp-tls-cert and --smtp-tls-key go together"),
     };
-    if args.smtp_tls == SmtpTls::None {
+    if args.smtp_tls == TlsMode::None {
         if given.is_some() {
             anyhow::bail!(
                 "--smtp-tls-cert has no effect without --smtp-tls starttls or --smtp-tls implicit"
@@ -109,7 +109,7 @@ fn tls(args: &ServeArgs, data_dir: &Path) -> anyhow::Result<Tls> {
         )
     })?;
     Ok(match args.smtp_tls {
-        SmtpTls::Implicit => Tls::Implicit(acceptor),
+        TlsMode::Implicit => Tls::Implicit(acceptor),
         _ => Tls::StartTls(acceptor),
     })
 }

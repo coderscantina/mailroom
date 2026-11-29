@@ -7,13 +7,12 @@ use axum::extract::State;
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use mailroom_api::{
-    ErrorBody, Health, HealthStatus, HttpInfo, InboxList, Info, SessionRequest, SmtpInfo, TlsMode,
+    ErrorBody, Health, HealthStatus, HttpInfo, InboxList, Info, SessionRequest, SmtpInfo,
 };
 
 use super::Ctx;
 use super::access::COOKIE;
 use super::error::{Failure, JsonBody};
-use crate::config::SmtpTls;
 
 const VERSION: &str = env!("MAILROOM_VERSION");
 
@@ -41,11 +40,7 @@ pub async fn info(State(ctx): State<Ctx>) -> Result<Json<Info>, Failure> {
         smtp: SmtpInfo {
             addr: state.config.smtp_bind.to_string(),
             auth: state.smtp.auth.is_some(),
-            tls: match state.config.smtp_tls {
-                SmtpTls::None => TlsMode::None,
-                SmtpTls::Starttls => TlsMode::Starttls,
-                SmtpTls::Implicit => TlsMode::Implicit,
-            },
+            tls: state.config.smtp_tls,
         },
         http: HttpInfo {
             addr: ctx.http_addr.to_string(),
