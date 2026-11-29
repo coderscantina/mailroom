@@ -16,12 +16,14 @@ use crate::state::State;
 /// `mailroom serve`: builds the state, runs SMTP and HTTP until ctrl-c or until one of them
 /// fails, then stops both and waits for them to drain.
 pub async fn serve(args: ServeArgs) -> anyhow::Result<()> {
+    // Before anything binds: a public bind without a token refuses to start.
+    let access = http::Access::from_args(&args)?;
     let state = State::new(args, Clock::system()).await?;
     tracing::info!("data dir {}", state.store.data_dir().display());
 
     let mut tasks = JoinSet::new();
     tasks.spawn(smtp_listener::run(state.clone()));
-    tasks.spawn(http::serve(state.clone()));
+    tasks.spawn(http::serve(state.clone(), access));
 
     let mut result = tokio::select! {
         signal = tokio::signal::ctrl_c() => signal.map_err(anyhow::Error::from),

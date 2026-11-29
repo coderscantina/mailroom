@@ -1,0 +1,802 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Mailroom API",
+    "description": "Local mail testing. Generated from the route table in apps/server and the wire types in crates/api. When the server has an access token, every path except /healthz and POST /api/session needs it as a bearer token or the UI's session cookie.",
+    "version": "0.0.0"
+  },
+  "paths": {
+    "/api/events": {
+      "get": {
+        "tags": [
+          "events"
+        ],
+        "summary": "Live events for the given topics. Send `Last-Event-ID` to resume.",
+        "operationId": "events",
+        "parameters": [
+          {
+            "name": "topics",
+            "in": "query",
+            "description": "Comma-separated topics: `inboxes`, `inbox:<name>`, `message:<id>`. At most 32.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "inboxes,inbox:shop"
+          },
+          {
+            "name": "Last-Event-ID",
+            "in": "header",
+            "description": "The `id` of the last frame received, `<boot>:<seq>`",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A text/event-stream. The `data` of each event name is listed in the components as InboxRef, InboxCounts, MessageSummary, MessageIds, MessageRef, MessageReleased and Resync.",
+            "content": {
+              "text/event-stream": {}
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/inboxes": {
+      "get": {
+        "tags": [
+          "inboxes"
+        ],
+        "summary": "Every inbox, sorted by name.",
+        "operationId": "inboxes",
+        "responses": {
+          "200": {
+            "description": "All inboxes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboxList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/info": {
+      "get": {
+        "tags": [
+          "server"
+        ],
+        "summary": "What this server runs and holds.",
+        "operationId": "info",
+        "responses": {
+          "200": {
+            "description": "The server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Info"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/openapi.json": {
+      "get": {
+        "tags": [
+          "server"
+        ],
+        "summary": "The generated OpenAPI 3.1 document.",
+        "operationId": "openapi",
+        "responses": {
+          "200": {
+            "description": "The OpenAPI 3.1 document",
+            "content": {
+              "application/json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/session": {
+      "post": {
+        "tags": [
+          "server"
+        ],
+        "summary": "Exchanges the token for the UI's HttpOnly session cookie.",
+        "operationId": "sign_in",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Signed in; the response sets the session cookie"
+          },
+          "401": {
+            "description": "The token is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      },
+      "delete": {
+        "tags": [
+          "server"
+        ],
+        "summary": "Clears the session cookie.",
+        "operationId": "sign_out",
+        "responses": {
+          "204": {
+            "description": "Signed out"
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/healthz": {
+      "get": {
+        "tags": [
+          "server"
+        ],
+        "summary": "200 while SQLite answers reads, 503 otherwise. Needs no token.",
+        "operationId": "healthz",
+        "responses": {
+          "200": {
+            "description": "Healthy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A storage read failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Address": {
+        "type": "object",
+        "description": "One mail address. `name` is null when the header gives none; `address` is as written.",
+        "required": [
+          "address"
+        ],
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ApiError": {
+        "type": "object",
+        "description": "What went wrong. `message` is an English sentence for people and agents. `details` is null\nor the object the code's row in the contract names, such as `{ field }` for\n`invalid_request`.",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ErrorCode"
+          },
+          "details": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "ErrorBody": {
+        "type": "object",
+        "description": "Every error response body.",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ApiError"
+          }
+        }
+      },
+      "ErrorCode": {
+        "type": "string",
+        "description": "The stable error codes of the API contract, each with its HTTP status.",
+        "enum": [
+          "invalid_request",
+          "invalid_query",
+          "unauthorized",
+          "forbidden_host",
+          "not_found",
+          "method_not_allowed",
+          "wait_timeout",
+          "relay_not_configured",
+          "payload_too_large",
+          "unsupported_media_type",
+          "release_blocked",
+          "internal",
+          "relay_failed",
+          "ingest_busy",
+          "insufficient_storage"
+        ]
+      },
+      "Health": {
+        "type": "object",
+        "description": "`GET /healthz`.",
+        "required": [
+          "status",
+          "version"
+        ],
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/HealthStatus"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "HealthStatus": {
+        "type": "string",
+        "enum": [
+          "ok",
+          "unavailable"
+        ]
+      },
+      "HttpInfo": {
+        "type": "object",
+        "required": [
+          "addr"
+        ],
+        "properties": {
+          "addr": {
+            "type": "string"
+          }
+        }
+      },
+      "InboxCounts": {
+        "type": "object",
+        "description": "`inbox.counts`: an inbox's counts after a change.",
+        "required": [
+          "inbox",
+          "total",
+          "unread"
+        ],
+        "properties": {
+          "inbox": {
+            "$ref": "#/components/schemas/InboxName"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "unread": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "InboxList": {
+        "type": "object",
+        "description": "`GET /api/inboxes`: every inbox, sorted by name, not paginated.",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InboxSummary"
+            }
+          }
+        }
+      },
+      "InboxName": {
+        "type": "string",
+        "description": "A normalized inbox name: lowercase `[a-z0-9][a-z0-9-_.]{0,62}`, per the mail model's inbox\nrouting. Deserializing normalizes, so `\"Shop Frontend\"` reads as `shop-frontend`, and a\nname that normalizes to nothing is an error.",
+        "example": "shop"
+      },
+      "InboxRef": {
+        "type": "object",
+        "description": "`inbox.created`, `inbox.updated`, `inbox.deleted` and `inbox.changed`.",
+        "required": [
+          "inbox"
+        ],
+        "properties": {
+          "inbox": {
+            "$ref": "#/components/schemas/InboxName"
+          }
+        }
+      },
+      "InboxSummary": {
+        "type": "object",
+        "description": "An inbox in the sidebar list, `GET /api/inboxes`.",
+        "required": [
+          "name",
+          "total",
+          "unread",
+          "chaos",
+          "created_at"
+        ],
+        "properties": {
+          "chaos": {
+            "type": "boolean",
+            "description": "Any chaos trigger is on."
+          },
+          "created_at": {
+            "$ref": "#/components/schemas/Timestamp"
+          },
+          "latest_at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp",
+                "description": "When the newest message arrived, null for an empty inbox."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "$ref": "#/components/schemas/InboxName"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "unread": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "Info": {
+        "type": "object",
+        "description": "`GET /api/info`: what this server runs and holds. Never carries a secret.",
+        "required": [
+          "version",
+          "git_sha",
+          "smtp",
+          "http",
+          "data_dir",
+          "inbox_count",
+          "message_count",
+          "db_bytes",
+          "token_required"
+        ],
+        "properties": {
+          "data_dir": {
+            "type": "string"
+          },
+          "db_bytes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Bytes the database files take in the data dir.",
+            "minimum": 0
+          },
+          "git_sha": {
+            "type": "string",
+            "description": "Short git sha of the build, `unknown` outside a checkout."
+          },
+          "http": {
+            "$ref": "#/components/schemas/HttpInfo"
+          },
+          "inbox_count": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "message_count": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "relay": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RelayInfo",
+                "description": "The release relay without its password, null when none is configured."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "smtp": {
+            "$ref": "#/components/schemas/SmtpInfo"
+          },
+          "token_required": {
+            "type": "boolean",
+            "description": "The API needs a bearer token or the session cookie."
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "MessageIds": {
+        "type": "object",
+        "description": "`message.updated` and `message.deleted` on an `inbox:<name>` topic.",
+        "required": [
+          "inbox",
+          "ids"
+        ],
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Id"
+            }
+          },
+          "inbox": {
+            "$ref": "#/components/schemas/InboxName"
+          }
+        }
+      },
+      "MessageRef": {
+        "type": "object",
+        "description": "`message.updated`, `message.deleted` and `message.link_checked` on a `message:<id>` topic.",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          }
+        }
+      },
+      "MessageReleased": {
+        "type": "object",
+        "description": "`message.released`.",
+        "required": [
+          "id",
+          "release_id",
+          "ok"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "release_id": {
+            "$ref": "#/components/schemas/Id"
+          }
+        }
+      },
+      "MessageSummary": {
+        "type": "object",
+        "description": "A message in a list, and the data of the `message.added` event.",
+        "required": [
+          "id",
+          "inbox",
+          "received_at",
+          "to",
+          "cc",
+          "bcc",
+          "reply_to",
+          "subject",
+          "snippet",
+          "size",
+          "attachment_count",
+          "link_count",
+          "code_count",
+          "has_html",
+          "read",
+          "tags"
+        ],
+        "properties": {
+          "attachment_count": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "bcc": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Address"
+            },
+            "description": "The `Bcc` header, then envelope recipients in none of To, Cc and Bcc."
+          },
+          "cc": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Address"
+            }
+          },
+          "code_count": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "date": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Timestamp",
+                "description": "The `Date` header in UTC, null when missing or unparseable."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "from": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Address"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "has_html": {
+            "type": "boolean"
+          },
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "inbox": {
+            "$ref": "#/components/schemas/InboxName"
+          },
+          "link_count": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "message_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Without angle brackets."
+          },
+          "read": {
+            "type": "boolean"
+          },
+          "received_at": {
+            "$ref": "#/components/schemas/Timestamp"
+          },
+          "reply_to": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Address"
+            }
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The raw message in bytes.",
+            "minimum": 0
+          },
+          "snippet": {
+            "type": "string",
+            "description": "At most 200 characters of body text."
+          },
+          "subject": {
+            "type": "string",
+            "description": "Empty when the message has none."
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "to": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Address"
+            }
+          }
+        }
+      },
+      "RelayInfo": {
+        "type": "object",
+        "required": [
+          "host",
+          "port",
+          "tls"
+        ],
+        "properties": {
+          "host": {
+            "type": "string"
+          },
+          "port": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "tls": {
+            "$ref": "#/components/schemas/TlsMode"
+          },
+          "username": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "Resync": {
+        "type": "object",
+        "description": "`resync`: the stream could not replay this topic. Re-read it.",
+        "required": [
+          "topic"
+        ],
+        "properties": {
+          "topic": {
+            "type": "string"
+          }
+        }
+      },
+      "SessionRequest": {
+        "type": "object",
+        "description": "`POST /api/session`: the token the UI prompt asks for.",
+        "required": [
+          "token"
+        ],
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        }
+      },
+      "SmtpInfo": {
+        "type": "object",
+        "required": [
+          "addr",
+          "auth",
+          "tls"
+        ],
+        "properties": {
+          "addr": {
+            "type": "string",
+            "description": "The bound address, such as `127.0.0.1:1025`."
+          },
+          "auth": {
+            "type": "boolean",
+            "description": "An SMTP auth file is configured, so unknown credentials are refused."
+          },
+          "tls": {
+            "$ref": "#/components/schemas/TlsMode"
+          }
+        }
+      },
+      "Timestamp": {
+        "type": "string",
+        "format": "date-time",
+        "description": "A moment in time. On the wire it is RFC 3339 in UTC with millisecond precision, such as\n`2026-11-29T14:30:00.123Z`. Wraps `jiff::Timestamp` because ts-rs and utoipa only know\njiff 0.2. Construction truncates to whole milliseconds, so a value survives a round trip.",
+        "example": "2026-11-29T14:30:00.123Z"
+      },
+      "TlsMode": {
+        "type": "string",
+        "enum": [
+          "none",
+          "starttls",
+          "implicit"
+        ]
+      }
+    },
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer"
+      },
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "mailroom_session"
+      }
+    }
+  },
+  "security": [
+    {},
+    {
+      "bearer": []
+    },
+    {
+      "session": []
+    }
+  ]
+}

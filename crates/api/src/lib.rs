@@ -1,11 +1,17 @@
 //! Wire types of the REST API and live events, as `docs/contracts/api.md` defines them. Each
 //! type derives serde, `ts_rs::TS` and `utoipa::ToSchema`, so the TypeScript types and the
-//! OpenAPI document come from one source.
+//! OpenAPI document come from one source. [`export`] writes both.
 
 mod error;
+pub mod events;
+pub mod export;
 mod resources;
 mod scalar;
+mod server;
 
 pub use error::{ApiError, ErrorBody, ErrorCode};
-pub use resources::{Address, InboxSummary, MessageSummary, Page};
+pub use resources::{Address, InboxList, InboxSummary, MessageSummary, Page};
 pub use scalar::{Id, InboxName, InvalidId, Timestamp};
+pub use server::{
+    Health, HealthStatus, HttpInfo, Info, RelayInfo, SessionRequest, SmtpInfo, TlsMode,
+};
