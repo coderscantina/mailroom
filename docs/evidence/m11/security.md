@@ -4,7 +4,7 @@ Run on 2026-11-29 on branch `task/w5-security`, from `aaaee93`. Machine: Apple M
 
 ## Result
 
-Five findings, all fixed on this branch. Six open decisions for Mike, none of them a break of a rule the briefing states. The acceptance criterion "the security pass finds nothing open" holds for what the briefing promises. The open decisions are about rules it does not have yet.
+Five findings, all fixed on this branch. Six open decisions for Mike, all answered on 2026-11-29 (see below), none of them a break of a rule the briefing states. The acceptance criterion "the security pass finds nothing open" holds for what the briefing promises. The open decisions are about rules it does not have yet.
 
 | Severity | Finding | State |
 | --- | --- | --- |
@@ -110,11 +110,23 @@ Checked without a finding:
 Each of these changes who can reach Mailroom, what the token means, what is kept private or what is logged, so none is decided here.
 
 1. **Cross-site requests without an Origin.** A page on another site can frame or link `http://127.0.0.1:8025/api/messages/latest/html?remote=1`. The browser sends no Origin on such a `GET`, the checks pass, and on a server without a token the newest mail's remote images load with nobody clicking in Mailroom. The page cannot read the mail. It can also frame the UI itself and try to get clicks on Delete or Release. Recommendation: refuse requests to `/api` and `/mcp` that carry `Sec-Fetch-Site: cross-site`. Browsers send that header, scripts and agents do not, so they are unaffected, and the app's own frame is `same-origin`. Leave framing of the UI alone unless nobody opens Mailroom in an IDE preview pane, because `frame-ancestors` would blank it there.
+
+   **Decision:** Decided by Mike on 2026-11-29: refuse `Sec-Fetch-Site: cross-site` on `/api/*` and `/mcp`, leave UI framing alone. Also adds `--allow-host` for reverse proxies, which needs a token. Done in `552bc72`.
 2. **Token strength.** Any non-empty token is accepted and wrong tokens are not slowed down, so a short token on a network bind can be guessed. Recommendation: refuse a token under 16 characters at startup and have the guide show `openssl rand -hex 24`. No throttle.
+
+   **Decision:** Decided by Mike on 2026-11-29: refuse a token under 16 characters at startup, no throttle. Done in `552bc72`.
 3. **Plain HTTP on a network bind.** The token, the session cookie and the mail cross the network unencrypted. Mailroom serves no TLS and `--url` takes `http://` only. Recommendation: say so in the guide and point to a TLS proxy. No built-in TLS for the first release.
+
+   **Decision:** Decided by Mike on 2026-11-29: a guide note and an nginx example, no built-in TLS. Done in `0749466`.
 4. **SMTP on a network bind.** The token does not cover SMTP, so with `--smtp-bind 0.0.0.0:1025` anyone on the network can send mail into Mailroom unless an auth file is set. They cannot read any. Recommendation: keep it, log one warning line at startup for a non-loopback SMTP bind without an auth file, and say it in the guide.
+
+   **Decision:** Decided by Mike on 2026-11-29: one startup warning and a guide note, no behaviour change. Done in `b5353cc` and `0749466`.
 5. **Data dir permissions.** The data dir is created with the process umask, here `drwxr-xr-x` with `mailroom.db` as `rw-r--r--`. On a shared Linux machine with open home directories other users can read captured mail. Only the TLS key is written for the owner. Recommendation: create the data dir as 0700 on Unix when Mailroom makes it, and leave an existing one as it is.
+
+   **Decision:** Decided by Mike on 2026-11-29: 0700 when Mailroom creates the dir, an existing one is left alone. Done in `e0168b4`.
 6. **Mail text in debug logs.** At DEBUG, rmcp logs every tool call and its result, which holds mail text, codes and links. At the default level it logs three INFO lines per MCP request. Recommendation: make the default filter `info,rmcp=warn`, and say in the guide that DEBUG and TRACE logs contain mail.
+
+   **Decision:** Decided by Mike on 2026-11-29: default filter `info,rmcp=warn` and a guide note. Done in `b5353cc` and `0749466`.
 
 Accepted as designed, listed so nobody rediscovers them: the session cookie holds the token itself for 30 days and signing out does not end other sessions. The link check requests whatever the mail links to, loopback and private addresses included. `remote=1` is a plain query parameter. A client that pipelines without reading its replies stalls its own session until the idle timeout.
 
