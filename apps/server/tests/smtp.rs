@@ -54,12 +54,8 @@ async fn every_fixture_ingests_over_smtp_to_its_expected_summary() {
         let summary = stored.iter().find(|summary| summary.id == id).unwrap();
         let mut actual = serde_json::to_value(summary).unwrap();
 
-        // Links and codes are milestone 05. Id, arrival time and read flag are not in the
-        // expectation.
-        for field in ["link_count", "code_count"] {
-            expected.as_object_mut().unwrap().remove(field);
-        }
-        for field in ["link_count", "code_count", "id", "received_at", "read"] {
+        // Id, arrival time and read flag are not in the expectation.
+        for field in ["id", "received_at", "read"] {
             actual.as_object_mut().unwrap().remove(field);
         }
         actual["date"] = match actual["date"].as_str() {

@@ -17,7 +17,7 @@ async fn corpus(dir: &std::path::Path) -> Store {
             "X-Mailer: Laravel",
             "X-Tags: checkout",
         ],
-        "Hi Bob, reset your password here. Passwords expire.",
+        "Hi Bob, reset your password here: https://shop.test/r?t=1. Passwords expire. Code 482913.",
     );
     let order = eml(
         &[
@@ -48,7 +48,10 @@ async fn corpus(dir: &std::path::Path) -> Store {
             "Cc: Bob Cc <bob@cc.test>",
             "Subject: Verify",
         ],
-        &format!("Please verify. {}", "padding ".repeat(80_000)),
+        &format!(
+            "Please verify. Your code is 739104. {}",
+            "padding ".repeat(80_000)
+        ),
     );
 
     let mut news = message("default", "2026-11-28T23:30:00Z", news);
@@ -65,7 +68,7 @@ async fn corpus(dir: &std::path::Path) -> Store {
     ] {
         store.commit(message).await.unwrap();
     }
-    // Extraction is milestone 05 and the read flag milestone 04, so these are set directly.
+    // The read flag has no setter before milestone 04, so it is set directly.
     let update = async |set: &str, subject: &str| {
         let statement = format!(
             "UPDATE messages SET {set} WHERE rowid = \
@@ -73,8 +76,7 @@ async fn corpus(dir: &std::path::Path) -> Store {
         );
         execute(dir, &statement).await;
     };
-    update("link_count = 1, code_count = 1", "Reset").await;
-    update("code_count = 1, read = 1", "Verify").await;
+    update("read = 1", "Verify").await;
     store
 }
 

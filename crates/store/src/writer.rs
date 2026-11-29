@@ -25,16 +25,19 @@ const VACUUM: &str = "PRAGMA incremental_vacuum(256)";
 
 const CHECKPOINT: &str = "PRAGMA wal_checkpoint(PASSIVE)";
 
-/// The four rows of one message. The later statements find the row the first one made.
+/// The rows of one message. The later statements find the row the first one made. The
+/// extraction row is only written when the last bind is true.
 const INSERT_MESSAGE: &str = "\
-    INSERT INTO messages (id, inbox_id, received_at, size, attachment_count, has_html) \
-    VALUES (?, ?, ?, ?, ?, ?); \
+    INSERT INTO messages (id, inbox_id, received_at, size, attachment_count, link_count, \
+    code_count, has_html) VALUES (?, ?, ?, ?, ?, ?, ?, ?); \
     INSERT INTO message_text (message, date, message_id, subject, addresses, snippet, \
     mail_from, rcpt_to, smtp_username, client_addr, helo, parse_error) \
     VALUES ((SELECT max(rowid) FROM messages), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?); \
     INSERT INTO search (rowid, inbox, subject, sender, recipients, cc, bcc, body, html_text, \
     headers) VALUES ((SELECT max(rowid) FROM messages), ?, ?, ?, ?, ?, ?, ?, ?, ?); \
-    INSERT INTO raw (message, zstd) VALUES ((SELECT max(rowid) FROM messages), ?); ";
+    INSERT INTO raw (message, zstd) VALUES ((SELECT max(rowid) FROM messages), ?); \
+    INSERT INTO message_extract (message, links, codes, primary_link, primary_code) \
+    SELECT (SELECT max(rowid) FROM messages), ?, ?, ?, ? WHERE ?; ";
 
 /// Messages one round trip to the connection's thread inserts. Each round trip costs the
 /// writer about 50 µs of waiting, which is a twentieth of its time per message.
@@ -531,12 +534,17 @@ impl Row {
             reply_to: &parsed.reply_to,
         };
         let rcpt_to = serde_json::to_string(&message.envelope.rcpt_to);
+        let extracted = &parsed.extracted;
+        let links = serde_json::to_string(&extracted.links).map_err(StoreError::database)?;
+        let codes = serde_json::to_string(&extracted.codes).map_err(StoreError::database)?;
         Ok(query
             .bind(self.id.as_ulid().to_bytes().to_vec())
             .bind(self.inbox_id)
             .bind(message.received_at.as_millis())
             .bind(message.size)
             .bind(parsed.attachment_count)
+            .bind(extracted.links.len() as u32)
+            .bind(extracted.codes.len() as u32)
             .bind(parsed.has_html)
             .bind(parsed.date.map(Timestamp::as_millis))
             .bind(parsed.message_id.as_deref())
@@ -558,7 +566,12 @@ impl Row {
             .bind(&parsed.text)
             .bind(&parsed.html_text)
             .bind(&parsed.headers)
-            .bind(&message.zstd[..]))
+            .bind(&message.zstd[..])
+            .bind(links)
+            .bind(codes)
+            .bind(extracted.primary_link())
+            .bind(extracted.primary_code())
+            .bind(!extracted.links.is_empty() || !extracted.codes.is_empty()))
     }
 
     fn into_summary(self) -> MessageSummary {
@@ -578,8 +591,8 @@ impl Row {
             snippet: parsed.snippet,
             size: self.message.size,
             attachment_count: parsed.attachment_count,
-            link_count: 0,
-            code_count: 0,
+            link_count: parsed.extracted.links.len() as u32,
+            code_count: parsed.extracted.codes.len() as u32,
             has_html: parsed.has_html,
             read: false,
             tags: self.tags,

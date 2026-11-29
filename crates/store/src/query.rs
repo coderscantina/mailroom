@@ -18,7 +18,7 @@ use crate::{Result, StoreError};
 
 /// The columns of a list row, in the order [`summary`] reads them: `m` is `messages` and
 /// `t` is `message_text`.
-const SUMMARY_COLUMNS: &str = "m.id, (SELECT name FROM inboxes WHERE id = m.inbox_id) AS inbox, \
+pub(crate) const SUMMARY_COLUMNS: &str = "m.id, (SELECT name FROM inboxes WHERE id = m.inbox_id) AS inbox, \
     m.received_at, t.date, t.message_id, t.subject, t.addresses, t.snippet, m.size, \
     m.attachment_count, m.link_count, m.code_count, m.has_html, m.read, \
     (SELECT json_group_array(tag) FROM (SELECT tag FROM message_tags \
@@ -57,7 +57,7 @@ pub(crate) fn inbox_token(inbox_id: i64) -> String {
 /// A compiled query: an FTS5 query for the part of it that is text, and a condition over
 /// `messages m` for the rest.
 #[derive(Debug, Default)]
-struct Filter {
+pub(crate) struct Filter {
     /// Runs as `search MATCH ?`. `None` when the query has no text at its top level.
     fts: Option<String>,
     /// Empty when nothing but `fts` filters.
@@ -72,11 +72,11 @@ enum Bind {
 }
 
 /// What compiling needs to know besides the query.
-struct Context<'a> {
-    tz: &'a TimeZone,
-    now: Timestamp,
+pub(crate) struct Context<'a> {
+    pub tz: &'a TimeZone,
+    pub now: Timestamp,
     /// Every inbox by name. An unknown one gets id 0, which no message has.
-    inboxes: &'a HashMap<String, i64>,
+    pub inboxes: &'a HashMap<String, i64>,
 }
 
 impl Context<'_> {
@@ -148,7 +148,7 @@ impl Context<'_> {
 
 impl Filter {
     /// Compiles a parsed query, limited to `inbox` when given.
-    fn compile(query: &Query, inbox: Option<&InboxName>, context: &Context<'_>) -> Self {
+    pub(crate) fn compile(query: &Query, inbox: Option<&InboxName>, context: &Context<'_>) -> Self {
         // The top level is a list of conditions that all have to hold.
         let scope = inbox.map(|inbox| Expr::Term(Term::Inbox(inbox.clone())));
         let mut items: Vec<&Expr> = match &query.root {
@@ -263,7 +263,7 @@ impl Filter {
     }
 
     /// The alias of the table the rows come ordered by: the index when there is text.
-    fn driver(&self) -> &'static str {
+    pub(crate) fn driver(&self) -> &'static str {
         match self.fts {
             Some(_) => "s",
             None => "m",
@@ -272,7 +272,7 @@ impl Filter {
 
     /// `FROM ... WHERE ...` for the messages this filter selects. `extra` is one more
     /// condition, and `text` joins `message_text`.
-    fn source(&self, extra: Option<&str>, text: bool) -> String {
+    pub(crate) fn source(&self, extra: Option<&str>, text: bool) -> String {
         let mut conditions: Vec<&str> = Vec::new();
         let mut sql = match &self.fts {
             // CROSS JOIN keeps the index query in the outer loop, whatever the planner thinks.
@@ -296,7 +296,7 @@ impl Filter {
         sql
     }
 
-    fn bind<'q>(
+    pub(crate) fn bind<'q>(
         &'q self,
         mut query: sqlx::query::Query<'q, sqlx::Sqlite, SqliteArguments>,
     ) -> sqlx::query::Query<'q, sqlx::Sqlite, SqliteArguments> {
@@ -433,7 +433,7 @@ pub(crate) async fn raw(pool: &SqlitePool, id: Id) -> Result<Option<Vec<u8>>> {
     )?))
 }
 
-fn summary(row: &SqliteRow) -> Result<MessageSummary> {
+pub(crate) fn summary(row: &SqliteRow) -> Result<MessageSummary> {
     let addresses: Addresses =
         serde_json::from_str(row.try_get("addresses")?).map_err(StoreError::database)?;
     let tags: Vec<String> =
