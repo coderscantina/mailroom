@@ -15,7 +15,7 @@ async function openSettings(page: Page, inbox: string) {
 }
 
 const save = async (page: Page) => {
-  await page.getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByRole('status')).toHaveText('Saved')
 }
 
@@ -25,7 +25,7 @@ test('chaos switched on in the settings fails the next SMTP session of that inbo
   await openSettings(page, 'flaky')
   const marker = page.locator('[data-inbox="flaky"] [data-demo="chaos-marker"]')
   await expect(marker).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled()
 
   await page.getByRole('switch', { name: 'RCPT TO' }).click()
   await expect(page.getByLabel('Error code for RCPT TO')).toHaveValue('451')
@@ -53,7 +53,7 @@ test('retention caps and plus-address tags are checked, saved and read back', as
   await expect(keep).toHaveValue('1000')
 
   await keep.fill('0')
-  await page.getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByText('Enter a whole number, 1 or more.')).toBeVisible()
   await expect(keep).toHaveAttribute('aria-invalid', 'true')
 
@@ -72,6 +72,21 @@ test('retention caps and plus-address tags are checked, saved and read back', as
 
   await page.locator('[data-demo="settings-back"]').click()
   await expect(page).toHaveURL(/\/inboxes\/capped$/)
+})
+
+test('the tag rules save on their own in the settings', async ({ page }) => {
+  expect(await sendMail(mail('Invoice'), 'ruled')).toMatch(/^250/)
+  await openSettings(page, 'ruled')
+  const rules = page.locator('[data-demo="settings-rules"]')
+  await rules.locator('[data-demo="rule-add"]').click()
+  await rules.locator('[data-demo="rule-query"]').fill('subject:invoice')
+  await rules.locator('[data-demo="rule-tags"]').fill('billing')
+  await expect(page.locator('[data-demo="settings-save"]')).toBeDisabled()
+  await rules.locator('[data-demo="rules-save"]').click()
+  await expect(rules).toContainText('Saved')
+
+  await page.reload()
+  await expect(page.locator('[data-demo="settings-rules"] [data-demo="rule-query"]')).toHaveValue('subject:invoice')
 })
 
 test('the settings of an inbox that does not exist say so', async ({ page }) => {

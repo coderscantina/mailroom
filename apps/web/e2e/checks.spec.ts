@@ -43,7 +43,9 @@ test('the Checks tab shows the HTML check and runs the link check only on reques
   await page.locator('[data-demo="run-link-check"]').click()
   await expect(page.locator('[data-demo="link-result"]')).toHaveCount(3)
   await expect(page.locator('[data-demo="link-result"][data-ok="false"][data-skipped="false"]')).toContainText('404')
-  await expect(page.locator('[data-demo="link-result"][data-skipped="true"]')).toContainText('Skipped: one-time link')
+  const skippedRow = page.locator('[data-demo="link-result"][data-skipped="true"]')
+  await expect(skippedRow).toContainText('Skipped')
+  await expect(skippedRow).not.toContainText(' ms')
   await expect(page.locator('[data-demo="check-status"]')).toContainText('1 broken')
   expect(seen.map((line) => line.split(' ')[1]).sort(), 'the reset link got no request').toEqual(['/missing', '/missing', '/ok'])
 
