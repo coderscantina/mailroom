@@ -4,19 +4,21 @@ Updated 2026-11-29. Read by agents at the start of a thread; rewrite it before h
 
 ## Branches
 
-- `main`: milestones 01 to 10, the shell polish (logo C, 28px sidebar rows, the empty inbox guide in the reader area), the checks follow-up and the wave 4 decisions. No other branches or worktrees. No remote until milestone 11 passes.
+- `main`: milestones 01 to 10, the shell polish and the wave 4 decisions.
+- `integration/w4b`: the wave 4 follow-ups, checked together (180 Rust tests, 28 web unit tests, 53 e2e journeys): the copy-code accessible name, light `--destructive` at red-700 for AA, the skipped link row, tag rules inside inbox settings, the MCP `release_message` tool, one `TlsMode` for SMTP and the relay, `THIRD_PARTY_NOTICES` in release archives, and the testing guide for wait, sendmail and MCP. Waits for Mike's go to merge into `main`.
+- `integration/w5`: milestone 11, branched from `integration/w4b`. Task branches in `.claude/worktrees/<task>`: `task/w5-security` (Fable high, port offset 400) and `task/w5-docs` (Sonnet, the user guide and a test against `--help`). The performance targets and journeys run after both, alone on the machine, so builds don't skew the numbers.
 
 ## Uncommitted work
 
-None.
+Only in the milestone 11 worktrees, owned by their agents.
 
 ## Running
 
-None.
+- The milestone 11 security and guide agents.
 
 ## Waiting on Mike
 
-- The go to start wave 5 (milestone 11), with the wave 4 follow-ups below.
+- The go to merge `integration/w4b` (and later `integration/w5`) into `main`.
 - `HOMEBREW_TAP_TOKEN` once the repo exists.
 
 ## Settled on 2026-11-29
@@ -37,5 +39,6 @@ None.
 
 ## Next
 
-1. Wave 4 follow-ups: the copy-code button label (axe fails on any message with a code), `text-destructive` contrast in light (`TokenPrompt.vue`), the MCP `release_message` tool, one TLS mode enum for SMTP and relay, the rules editor inside inbox settings, the caniemail notice in release archives, the skipped link row's 0 ms and wrapping label, and the testing guide for `mailroom wait`, sendmail and MCP.
-2. Wave 5: milestone 11, the release gate. Then the GitHub remote and the first release on Mike's go.
+1. Merge the security and guide branches into `integration/w5`, then run the gate measurements and journeys alone (Opus): the targets on this M1 Pro with a release build and the workload, UI on SSE, two MCP sessions and ten waits; the journeys on macOS and Linux (Docker), WebKit for list and reader, a Firefox smoke run, a Linux ingest run for musl. Ingest under 1,000 msg/s gets one optimization pass, then the numbers go to Mike.
+2. README dark screenshots and the demo GIF, then the gate report `docs/evidence/m11-release-gate.md`.
+3. Mike decides on the first public release, the GitHub remote and the tap.
