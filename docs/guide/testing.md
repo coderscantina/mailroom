@@ -1,0 +1,143 @@
+# Testing with Mailroom
+
+Your app sends mail to Mailroom over SMTP. Your test then asks Mailroom's HTTP API for that mail: it waits for the next match, reads its code or link, or asserts on it. There are no helper packages. Every example below is a plain HTTP call, so it works from any language and test runner.
+
+The examples use the defaults: SMTP on `127.0.0.1:1025` and the API on `http://127.0.0.1:8025`. The [API contract](../contracts/api.md#wait-and-assert) holds every parameter and limit.
+
+## Point your app at Mailroom
+
+Set the SMTP host to `127.0.0.1`, the port to `1025`, and the SMTP username to the inbox your test reads, for example `shop`. Any password works unless Mailroom runs with an auth file. An unknown inbox is created by its first mail. A mail with an `X-Inbox: shop` header goes to `shop` whatever the username says.
+
+When Mailroom runs with `MAILROOM_TOKEN`, add `-H "Authorization: Bearer $MAILROOM_TOKEN"` to every call below.
+
+## The two calls you need
+
+`GET /api/wait` holds the request until a matching mail arrives, then answers with it. It never polls: it listens to the server's live events.
+
+- `inbox` is required. `q` narrows it down with the [search language](../contracts/api.md#search-language), for example `to:ada@example.com subject:reset`.
+- `since` says which mail counts. The default `now` counts only mail that arrives after the request. Start the wait first, then trigger the mail, or pass `since=2m` when the mail may already be there.
+- `extract=code` or `extract=link` waits for a mail that has a primary code or link, and puts it at the top level of the answer as `code` or `link`.
+- `timeout` defaults to `10s`, at most `120s`. When it runs out, the answer is 408 with `error.code` `wait_timeout`.
+
+`POST /api/assert` checks one expectation and always answers 200 with `{ pass, reason, matched, message_id }`. `reason` names what was expected and what was found, so a failing test explains itself. `expect` is one of `"none"`, `{ "count": 2 }`, `"has_code"`, `{ "has_link_kind": "reset" }`, `{ "subject_contains": "..." }` or `{ "body_contains": "..." }`. `within: "5s"` waits up to five seconds for the expectation to hold.
+
+## curl
+
+```sh
+# The sign-in code of the newest mail to ada in the last two minutes.
+curl -s "http://127.0.0.1:8025/api/wait?inbox=shop&q=to:ada@example.com&since=2m&extract=code" | jq -r .code
+
+# The reset link, waiting up to 30 seconds for it.
+curl -s "http://127.0.0.1:8025/api/wait?inbox=shop&extract=link&timeout=30s" | jq -r .link
+
+# Every link of the newest message in the inbox, with its kind.
+curl -s "http://127.0.0.1:8025/api/messages/latest/links?inbox=shop" | jq -r '.items[] | "\(.kind) \(.url)"'
+
+# Assert that no mail went to bob.
+curl -s -X POST http://127.0.0.1:8025/api/assert \
+  -H 'Content-Type: application/json' \
+  -d '{"inbox":"shop","q":"to:bob@example.com","expect":"none"}' | jq
+```
+
+`latest` works as the id on every `/api/messages/{id}` path and means the newest message, in `inbox` when given. `GET /api/messages/{id}/codes` lists the codes, primary first.
+
+## Playwright
+
+Start the wait before the click that sends the mail, so the default `since=now` cannot miss it.
+
+```ts
+import { expect, test } from '@playwright/test'
+
+const MAILROOM = 'http://127.0.0.1:8025'
+
+test('signs in with the emailed code', async ({ page, request }) => {
+  await page.goto('/login')
+  await page.getByLabel('Email').fill('ada@example.com')
+
+  const mail = request.get(`${MAILROOM}/api/wait`, {
+    params: { inbox: 'shop', q: 'to:ada@example.com', extract: 'code', timeout: '20s' },
+    timeout: 25_000,
+  })
+  await page.getByRole('button', { name: 'Send code' }).click()
+
+  const response = await mail
+  expect(response.ok()).toBe(true)
+  const { code } = (await response.json()) as { code: string }
+  await page.getByLabel('Code').fill(code)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page).toHaveURL('/dashboard')
+})
+```
+
+## Vitest
+
+Any `fetch` works. Here the mail has already been sent by the code under test, so the wait looks back two minutes.
+
+```ts
+import { expect, it } from 'vitest'
+
+import { sendPasswordReset } from '../src/auth'
+
+const MAILROOM = 'http://127.0.0.1:8025'
+
+it('mails a reset link', async () => {
+  await sendPasswordReset('ada@example.com')
+
+  const params = new URLSearchParams({ inbox: 'shop', q: 'to:ada@example.com', since: '2m', extract: 'link' })
+  const response = await fetch(`${MAILROOM}/api/wait?${params}`)
+  expect(response.status).toBe(200)
+  const { link } = (await response.json()) as { link: string }
+  expect(link).toMatch(/\/password\/reset\//)
+
+  const verdict = await fetch(`${MAILROOM}/api/assert`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ inbox: 'shop', q: 'to:ada@example.com', since: '2m', expect: { subject_contains: 'Reset' } }),
+  }).then((answer) => answer.json())
+  expect(verdict.pass, verdict.reason).toBe(true)
+})
+```
+
+## Pest
+
+Laravel's `Http` client calls the API. Set `MAIL_HOST=127.0.0.1`, `MAIL_PORT=1025` and `MAIL_USERNAME=shop` in `.env.testing`, and run the test against a real mailer, not `Mail::fake()`.
+
+```php
+use Illuminate\Support\Facades\Http;
+
+const MAILROOM = 'http://127.0.0.1:8025';
+
+it('mails a sign-in code', function () {
+    $this->post('/login/code', ['email' => 'ada@example.com'])->assertRedirect();
+
+    $code = Http::timeout(15)->get(MAILROOM.'/api/wait', [
+        'inbox' => 'shop',
+        'q' => 'to:ada@example.com',
+        'since' => '2m',
+        'extract' => 'code',
+    ])->throw()->json('code');
+
+    $this->post('/login/verify', ['email' => 'ada@example.com', 'code' => $code])
+        ->assertRedirect('/dashboard');
+});
+
+it('sends nothing to unverified users', function () {
+    $this->post('/newsletter/send')->assertOk();
+
+    $verdict = Http::post(MAILROOM.'/api/assert', [
+        'inbox' => 'shop',
+        'q' => 'to:unverified@example.com',
+        'since' => '2m',
+        'within' => '3s',
+        'expect' => 'none',
+    ])->json();
+
+    expect($verdict['pass'])->toBeTrue($verdict['reason']);
+});
+```
+
+## Keeping tests apart
+
+- Give each test run its own inbox name, or its own recipient, and put it in `q`. Waits in different inboxes never see each other's mail.
+- `count=3` waits for three matching mails and answers them oldest first.
+- `DELETE /api/inboxes/{inbox}` clears an inbox between runs.
