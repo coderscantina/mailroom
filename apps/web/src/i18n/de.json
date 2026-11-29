@@ -193,5 +193,46 @@
     "tab": "Reiter {tab} zeigen",
     "copyCode": "Hauptcode kopieren",
     "copyLink": "Hauptlink kopieren"
+  },
+  "settings": {
+    "title": "Postfach-Einstellungen",
+    "documentTitle": "Einstellungen von {inbox}",
+    "open": "Postfach-Einstellungen",
+    "back": "Zurück zu {inbox}",
+    "loadFailed": "Die Einstellungen wurden nicht geladen.",
+    "missing": "Es gibt kein Postfach {inbox}",
+    "missingHint": "Die erste Mail mit diesem SMTP-Benutzernamen legt es an.",
+    "save": "Speichern",
+    "saved": "Gespeichert",
+    "saveFailed": "Speichern fehlgeschlagen. Läuft Mailroom noch?",
+    "retention": {
+      "title": "Aufbewahrung",
+      "description": "Mail über einer Grenze wird endgültig gelöscht, die älteste zuerst.",
+      "maxMessages": "Höchstens behalten",
+      "messages": "Nachrichten",
+      "maxAge": "Löschen nach",
+      "hours": "Stunden"
+    },
+    "tags": {
+      "title": "Tags",
+      "description": "Mail an qa+smoke{'@'}example.test bekommt den Tag smoke.",
+      "plusAddress": "Nach Plus-Adresse taggen"
+    },
+    "chaos": {
+      "title": "Chaos",
+      "description": "Lässt SMTP-Befehle absichtlich scheitern, damit du siehst, wie deine App es erneut versucht. Gilt für Sitzungen, die sich als {inbox} anmelden.",
+      "descriptionDefault": "Lässt SMTP-Befehle absichtlich scheitern, damit du siehst, wie deine App es erneut versucht. Gilt für Sitzungen ohne Anmeldung.",
+      "command": "Befehl",
+      "code": "Code",
+      "rate": "Rate",
+      "codeOf": "Fehlercode für {command}",
+      "rateOf": "Fehlerrate für {command} in Prozent",
+      "on": "Chaos ist an. Manche Mail an dieses Postfach scheitert absichtlich."
+    },
+    "errors": {
+      "atLeastOne": "Gib eine ganze Zahl ab 1 ein.",
+      "code": "Gib einen SMTP-Fehlercode von 400 bis 599 ein.",
+      "rate": "Gib eine Rate von 1 bis 100 ein."
+    }
   }
 }

@@ -193,5 +193,46 @@
     "tab": "Show the {tab} tab",
     "copyCode": "Copy the primary code",
     "copyLink": "Copy the primary link"
+  },
+  "settings": {
+    "title": "Inbox settings",
+    "documentTitle": "{inbox} settings",
+    "open": "Inbox settings",
+    "back": "Back to {inbox}",
+    "loadFailed": "The settings did not load.",
+    "missing": "There is no inbox {inbox}",
+    "missingHint": "The first mail sent with this SMTP username creates it.",
+    "save": "Save",
+    "saved": "Saved",
+    "saveFailed": "Saving failed. Check that Mailroom is running.",
+    "retention": {
+      "title": "Retention",
+      "description": "Mail over a limit is deleted for good, oldest first.",
+      "maxMessages": "Keep at most",
+      "messages": "messages",
+      "maxAge": "Delete after",
+      "hours": "hours"
+    },
+    "tags": {
+      "title": "Tags",
+      "description": "Mail to qa+smoke{'@'}example.test gets the tag smoke.",
+      "plusAddress": "Tag by plus-address"
+    },
+    "chaos": {
+      "title": "Chaos",
+      "description": "Fail SMTP commands on purpose to see how your app retries. It applies to sessions that log in as {inbox}.",
+      "descriptionDefault": "Fail SMTP commands on purpose to see how your app retries. It applies to sessions that do not log in.",
+      "command": "Command",
+      "code": "Code",
+      "rate": "Rate",
+      "codeOf": "Error code for {command}",
+      "rateOf": "Failure rate for {command} in percent",
+      "on": "Chaos is on. Some mail sent to this inbox fails on purpose."
+    },
+    "errors": {
+      "atLeastOne": "Enter a whole number, 1 or more.",
+      "code": "Enter an SMTP error code from 400 to 599.",
+      "rate": "Enter a rate from 1 to 100."
+    }
   }
 }

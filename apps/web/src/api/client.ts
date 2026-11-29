@@ -3,7 +3,9 @@ import type {
   ErrorBody,
   ErrorCode,
   Info,
+  Inbox,
   InboxList,
+  InboxPatch,
   MessageDetail,
   MessagesPatch,
   MessageSummary,
@@ -198,6 +200,20 @@ export class ApiClient {
       if (selection.inbox) params.set('inbox', selection.inbox)
     }
     return this.json(`/api/messages?${params}`, { method: 'DELETE' })
+  }
+
+  /** One inbox with its settings. */
+  inbox(inbox: string, signal?: AbortSignal): Promise<Inbox> {
+    return this.json(`/api/inboxes/${encodeURIComponent(inbox)}`, { signal })
+  }
+
+  /** Replaces the settings the patch holds and returns the inbox. */
+  patchInbox(inbox: string, body: InboxPatch): Promise<Inbox> {
+    return this.json(`/api/inboxes/${encodeURIComponent(inbox)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
   }
 
   async deleteInbox(inbox: string): Promise<void> {

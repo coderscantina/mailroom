@@ -43,7 +43,10 @@ const actions = computed<Action[]>(() => [
   { id: 'mark-all-read', label: t('inbox.markAllRead'), icon: 'lucide:mail-check', run: inboxActions.markAllRead },
   { id: 'delete-all', label: t('inbox.deleteAll'), icon: 'lucide:trash-2', run: inboxActions.deleteAll },
   ...(currentInbox.value
-    ? [{ id: 'delete-inbox', label: t('inbox.deleteInbox'), icon: 'lucide:folder-x', run: inboxActions.deleteInbox }]
+    ? [
+        { id: 'inbox-settings', label: t('settings.open'), icon: 'lucide:settings', run: inboxActions.openSettings },
+        { id: 'delete-inbox', label: t('inbox.deleteInbox'), icon: 'lucide:folder-x', run: inboxActions.deleteInbox },
+      ]
     : []),
   {
     id: 'theme',

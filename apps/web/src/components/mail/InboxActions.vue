@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The list's inbox menu: mark all read, delete all, delete the inbox.
+// The list's inbox menu: mark all read, delete all, the inbox's settings, delete the inbox.
 import Icon from '~/components/Icon.vue'
 import {
   DropdownMenu,
@@ -49,6 +49,13 @@ const actions = useInboxActions(() => props.inbox)
       </DropdownMenuItem>
       <template v-if="inbox">
         <DropdownMenuSeparator />
+        <DropdownMenuItem
+          data-demo="settings-link"
+          @select="actions.openSettings"
+        >
+          <Icon name="lucide:settings" />
+          {{ t('settings.open') }}
+        </DropdownMenuItem>
         <DropdownMenuItem @select="actions.deleteInbox">
           <Icon name="lucide:folder-x" />
           {{ t('inbox.deleteInbox') }}
