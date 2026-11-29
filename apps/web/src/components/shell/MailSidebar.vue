@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Ported from prototypes/inbox/src/shell/MailSidebar.vue, after Holocron's AppSidebar and
 // AppSidebarNav: brand, jump field, the inbox rows with live unread counts, a quiet footer.
+import logo from '~/assets/logo.svg'
 import Icon from '~/components/Icon.vue'
 import AppearanceMenu from '~/components/shell/AppearanceMenu.vue'
 import SidebarRow from '~/components/shell/SidebarRow.vue'
@@ -38,13 +39,11 @@ const openPalette = (event: MouseEvent) => {
         class="flex h-8 min-w-0 items-center gap-2 rounded-md px-2.5 text-sm font-semibold text-sidebar-accent-foreground transition-colors duration-200 ease-butter hover:bg-sidebar-accent"
         @click="emit('navigate')"
       >
-        <span class="grid size-5 shrink-0 place-items-center rounded-[5px] bg-primary text-primary-foreground">
-          <Icon
-            name="lucide:inbox"
-            size="13"
-            aria-hidden="true"
-          />
-        </span>
+        <img
+          :src="logo"
+          alt=""
+          class="size-5 shrink-0"
+        >
         Mailroom
       </RouterLink>
     </div>
