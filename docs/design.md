@@ -36,6 +36,7 @@ The scoped shortcut registry from Holocron. The help dialog (`?`) lists every ke
 - A new message slides into the list with no flash or toast. The inbox count updates.
 - Color is reserved for what needs attention: a failed check, chaos switched on, a failed release, a parse error.
 - The HTML check shows a score and the failing features. A passing check is a check mark.
+- The HTML score is a hint, since caniemail weighs every client equally (2026-11-29). Only broken links take warning ink in the reader header; a low score shows there as quiet text such as "HTML 74".
 
 ## Settled rules
 

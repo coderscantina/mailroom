@@ -156,7 +156,21 @@ async fn no_request_leaves_until_the_link_check_runs() {
         .json(Method::POST, &format!("/api/messages/{id}/link-check"))
         .await;
     assert_eq!(checked["items"].as_array().unwrap().len(), 3);
-    assert_eq!(hits.load(Ordering::SeqCst), 3);
+    assert_eq!(checked["items"][0]["skipped"], true, "the verify link");
+    assert_eq!(
+        hits.load(Ordering::SeqCst),
+        2,
+        "the verify link got no request"
+    );
+
+    let all = app
+        .json(
+            Method::POST,
+            &format!("/api/messages/{id}/link-check?include_one_time=true"),
+        )
+        .await;
+    assert_eq!(all["items"][0]["skipped"], false);
+    assert_eq!(hits.load(Ordering::SeqCst), 5);
 }
 
 #[tokio::test]
@@ -167,7 +181,10 @@ async fn a_link_check_is_stored_and_announced() {
     let mut events = app.state.hub.subscribe();
 
     let ran = app
-        .json(Method::POST, &format!("/api/messages/{id}/link-check"))
+        .json(
+            Method::POST,
+            &format!("/api/messages/{id}/link-check?include_one_time=true"),
+        )
         .await;
     let items = ran["items"].as_array().unwrap();
     assert!(

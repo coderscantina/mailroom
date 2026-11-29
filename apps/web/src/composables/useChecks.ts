@@ -45,7 +45,7 @@ export function useLinkCheck(id: MaybeRefOrGetter<string | null>, hasLinks: Mayb
 /** Starts the link check of a message. Only a click calls this. */
 export function useRunLinkCheck() {
   return useMutation({
-    mutationFn: (id: string) => api.runLinkCheck(id),
-    onSuccess: (list: LinkCheckList, id) => queryClient.setQueryData(queryKeys.linkCheck(id), list),
+    mutationFn: ({ id, includeOneTime }: { id: string; includeOneTime?: boolean }) => api.runLinkCheck(id, includeOneTime),
+    onSuccess: (list: LinkCheckList, { id }) => queryClient.setQueryData(queryKeys.linkCheck(id), list),
   })
 }

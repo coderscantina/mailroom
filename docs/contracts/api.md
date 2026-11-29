@@ -78,7 +78,7 @@ Errors are `{ error: { code, message, details? } }`. `code` is stable and listed
 | `GET /api/messages/{id}/codes` | | `{ items: Code[] }` | Extracted codes, primary first |
 | `GET /api/messages/{id}/html-check` | | `HtmlCheck` | HTML check against caniemail, cached per message. 404 without an HTML part |
 | `GET /api/messages/{id}/link-check` | | `LinkCheckList` | The last link check. Sends no request: empty with `checked_at` null until it runs |
-| `POST /api/messages/{id}/link-check` | | `LinkCheckList` | Run the link check now and store it |
+| `POST /api/messages/{id}/link-check` | `?include_one_time=` (default false) | `LinkCheckList` | Run the link check now and store it. Verify, reset and magic links are skipped unless `include_one_time=true`, because some frameworks answer HEAD with their GET handler and use the link up |
 | `POST /api/messages/{id}/release` | `ReleaseRequest` | `Release` | Send the message to the relay |
 | `GET /api/tags` | `?inbox=` | `{ items: { name, count }[] }` | Tags with message counts, sorted by name |
 | `GET /api/wait` | see [wait](#wait) | `WaitResult` | Long poll for matching mail |
@@ -116,7 +116,7 @@ Field names and types. `?` marks a field that can be `null`. The OpenAPI documen
 | `Link` | `url`, `text: string`, `source: html \| text \| header` (`header` for a `List-Unsubscribe` URL found in no body), `kind: verify \| reset \| magic \| unsubscribe \| other`, `primary: bool` |
 | `Code` | `value`, `confidence: high \| low`, `primary: bool` |
 | `MessagesPatch` | `ids?: id[]` or `q?: string` with `inbox?`, `tz?`, then `read?: bool`, `add_tags?: string[]`, `remove_tags?: string[]` |
-| `LinkCheck` | `url`, `ok: bool` (final answer 2xx), `status?: int` (final answer), `final_url?: string` (after redirects), `redirects: { status: int, url }[]`, `error?: timeout \| dns \| connect \| tls \| too_many_redirects \| invalid_url \| protocol`, `ms: int` |
+| `LinkCheck` | `url`, `ok: bool` (final answer 2xx), `status?: int` (final answer), `final_url?: string` (after redirects), `redirects: { status: int, url }[]`, `error?: timeout \| dns \| connect \| tls \| too_many_redirects \| invalid_url \| protocol`, `skipped: bool` (a one-time link that got no request: `ok` false, no status, no error), `ms: int` |
 | `LinkCheckList` | `items: LinkCheck[]` (one per distinct http and https link, in document order), `checked_at?: time` |
 | `HtmlCheck` | `dataset_revision`, `score: int 0..100`, `pass: bool` (score at least 75), `features: int` (caniemail features found), `issues: { feature, title, severity: error \| warning, clients: string[], line?: int }[]`, `clients: { client, score: int, unsupported: string[], partial: string[] }[]`. An issue's `clients` lack the feature (`error`) or support it in part (`warning`), so one feature can give two issues. `score` is the share of supported feature and client pairs over every client caniemail tested, partial support counting half |
 | `ReleaseRequest` | `to?: string[]` (default: the envelope recipients), `from?: string`, `subject_prefix?: string` |

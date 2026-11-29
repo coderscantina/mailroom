@@ -11,6 +11,7 @@ const result = (patch: Partial<LinkCheck>): LinkCheck => ({
   final_url: null,
   redirects: [],
   error: null,
+  skipped: false,
   ms: 20,
   ...patch,
 })

@@ -72,6 +72,7 @@ async fn a_link_check_is_kept_until_the_next_one_or_the_message_goes() {
         final_url: None,
         redirects: Vec::new(),
         error: Some(LinkError::Dns),
+        skipped: false,
         ms: 3,
     };
     let when = at("2026-11-29T10:05:00Z");

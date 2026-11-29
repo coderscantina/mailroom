@@ -1012,7 +1012,7 @@
         "tags": [
           "checks"
         ],
-        "summary": "Runs the link check now: a HEAD request to each distinct http and https link, GET when\nHEAD fails, redirects followed. 200 links, 8 at a time, 5 s per link, 5 redirects and 30 s\nin total. Stores the result and sends `message.link_checked`.",
+        "summary": "Runs the link check now: a HEAD request to each distinct http and https link, GET when\nHEAD fails, redirects followed. 200 links, 8 at a time, 5 s per link, 5 redirects and 30 s\nin total. Verify, reset and magic links are one-time and some frameworks answer HEAD with\ntheir GET handler, so they are returned as skipped unless `include_one_time` is true.\nStores the result and sends `message.link_checked`.",
         "operationId": "run_link_check",
         "parameters": [
           {
@@ -1031,6 +1031,15 @@
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "include_one_time",
+            "in": "query",
+            "description": "Also request verify, reset and magic links. Default false.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
@@ -2499,6 +2508,10 @@
               "$ref": "#/components/schemas/Redirect"
             },
             "description": "The redirects followed, in order."
+          },
+          "skipped": {
+            "type": "boolean",
+            "description": "A one-time link (`verify`, `reset` or `magic`) that was not requested, because\nrequesting it can use it up. `ok` is false and nothing else is set. Ask with\n`include_one_time` to check it."
           },
           "status": {
             "type": [

@@ -2,6 +2,9 @@
 //! fails, redirects followed by hand so each one is shown. It runs only when someone starts
 //! it, never on ingest (technical briefing, Security and privacy).
 //!
+//! A verify, reset or magic link is one-time: some frameworks answer HEAD with their GET
+//! handler, so a request can use it up. Those links are skipped unless the caller asks.
+//!
 //! Requests go straight to the link's host: proxies from the environment are not used, so a
 //! link to `localhost` reaches the developer's app.
 
@@ -12,6 +15,7 @@ use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use mailroom_api::check::{LinkCheck, LinkError, Redirect};
+use mailroom_api::extract::LinkKind;
 use reqwest::dns::{Addrs, Name, Resolve, Resolving};
 use reqwest::{Method, StatusCode, Url};
 use tokio::sync::Semaphore;
@@ -44,6 +48,14 @@ impl Default for LinkLimits {
             redirects: 5,
         }
     }
+}
+
+/// A link the check answers for, and whether it gets a request.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LinkTarget {
+    pub url: String,
+    /// A one-time link that was not asked for: answered as skipped, never requested.
+    pub skip: bool,
 }
 
 /// The HTTP client could not be set up.
@@ -82,22 +94,36 @@ impl LinkChecker {
         }
     }
 
-    /// The distinct `http` and `https` URLs of `urls`, in order, up to the link limit.
-    pub fn select(&self, urls: impl IntoIterator<Item = String>) -> Vec<String> {
-        let mut seen = std::collections::HashSet::new();
-        urls.into_iter()
-            .filter(|url| {
-                let lower = url.get(..8).unwrap_or(url).to_ascii_lowercase();
-                lower.starts_with("http://") || lower.starts_with("https://")
-            })
-            .filter(|url| seen.insert(url.clone()))
-            .take(self.limits.links)
-            .collect()
+    /// The distinct `http` and `https` links of `links`, in order, up to the link limit. A URL
+    /// that is a one-time link anywhere in the message is skipped unless `include_one_time`.
+    pub fn select(
+        &self,
+        links: impl IntoIterator<Item = (String, LinkKind)>,
+        include_one_time: bool,
+    ) -> Vec<LinkTarget> {
+        let mut targets: Vec<LinkTarget> = Vec::new();
+        let mut index: HashMap<String, usize> = HashMap::new();
+        for (url, kind) in links {
+            let lower = url.get(..8).unwrap_or(&url).to_ascii_lowercase();
+            if !(lower.starts_with("http://") || lower.starts_with("https://")) {
+                continue;
+            }
+            let skip = kind.finishes_a_flow() && !include_one_time;
+            match index.get(&url) {
+                Some(&at) => targets[at].skip |= skip,
+                None if targets.len() < self.limits.links => {
+                    index.insert(url.clone(), targets.len());
+                    targets.push(LinkTarget { url, skip });
+                }
+                None => {}
+            }
+        }
+        targets
     }
 
-    /// Checks each URL, at most [`LinkLimits::concurrent`] at a time, and answers in the
-    /// order given. Pass the output of [`LinkChecker::select`].
-    pub async fn check(&self, urls: Vec<String>) -> Result<Vec<LinkCheck>, LinkCheckSetup> {
+    /// Requests each target that is not skipped, at most [`LinkLimits::concurrent`] at a
+    /// time, and answers in the order given. Pass the output of [`LinkChecker::select`].
+    pub async fn check(&self, targets: Vec<LinkTarget>) -> Result<Vec<LinkCheck>, LinkCheckSetup> {
         let client = self
             .client
             .get_or_init(|| build_client(Arc::clone(&self.resolver)))
@@ -107,7 +133,14 @@ impl LinkChecker {
         let all = Arc::new(Semaphore::new(self.limits.concurrent.max(1)));
         let mut hosts: HashMap<String, Arc<Semaphore>> = HashMap::new();
         let mut tasks = tokio::task::JoinSet::new();
-        for (index, url) in urls.iter().enumerate() {
+        let urls: Vec<String> = targets.iter().map(|target| target.url.clone()).collect();
+        let mut results: Vec<Option<LinkCheck>> = vec![None; urls.len()];
+        for (index, target) in targets.iter().enumerate() {
+            if target.skip {
+                results[index] = Some(skipped(&target.url));
+                continue;
+            }
+            let url = &target.url;
             let parsed = Url::parse(url)
                 .ok()
                 .filter(|u| matches!(u.scheme(), "http" | "https"));
@@ -151,7 +184,6 @@ impl LinkChecker {
                 (index, result)
             });
         }
-        let mut results: Vec<Option<LinkCheck>> = vec![None; urls.len()];
         while let Some(done) = tasks.join_next().await {
             if let Ok((index, result)) = done {
                 results[index] = Some(result);
@@ -185,8 +217,23 @@ impl Outcome {
             final_url: self.final_url,
             redirects: self.redirects,
             error: self.error,
+            skipped: false,
             ms: u32::try_from(elapsed.as_millis()).unwrap_or(u32::MAX),
         }
+    }
+}
+
+fn skipped(url: &str) -> LinkCheck {
+    LinkCheck {
+        skipped: true,
+        ..Outcome {
+            url: url.to_owned(),
+            status: None,
+            final_url: None,
+            redirects: Vec::new(),
+            error: None,
+        }
+        .finish(Duration::ZERO)
     }
 }
 

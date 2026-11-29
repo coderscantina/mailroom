@@ -51,9 +51,11 @@ const failingClients = computed(() => (html.data.value?.clients ?? []).filter((c
 const fineClients = computed(() => (html.data.value?.clients.length ?? 0) - failingClients.value.length)
 
 const checked = computed(() => (links.data.value?.checked_at ? links.data.value : null))
-const broken = computed(() => checked.value?.items.filter((item) => !item.ok).length ?? 0)
+const skipped = computed(() => checked.value?.items.filter((item) => item.skipped).length ?? 0)
+const broken = computed(() => checked.value?.items.filter((item) => !item.ok && !item.skipped).length ?? 0)
 const words = computed(() => ({ today: t('mail.today'), yesterday: t('mail.yesterday') }))
 const status = (item: LinkCheck) => {
+  if (item.skipped) return t('checks.skippedOneTime')
   const chain = statusChain(item)
   const error = item.error ? t(`checks.errors.${item.error}`) : null
   return [chain, error].filter(Boolean).join(' ')
@@ -224,7 +226,7 @@ const row = 'flex gap-3 border-t border-divider py-3'
           data-demo="link-summary"
           class="tabular-nums"
           :class="broken ? warningInk : 'text-muted'"
-        >{{ t('checks.summary', { checked: checked.items.length, broken }) }}</span>
+        >{{ t('checks.summary', { checked: checked.items.length - skipped, broken }) }}</span>
         <span
           v-if="checked?.checked_at"
           class="text-muted max-sm:hidden"
@@ -236,7 +238,7 @@ const row = 'flex gap-3 border-t border-divider py-3'
           class="ml-auto"
           data-demo="run-link-check"
           :disabled="run.isPending.value"
-          @click="run.mutate(message.id)"
+          @click="run.mutate({ id: message.id })"
         >
           <Spinner v-if="run.isPending.value" />
           <Icon
@@ -258,6 +260,22 @@ const row = 'flex gap-3 border-t border-divider py-3'
       >
         {{ t('checks.privacy') }}
       </p>
+      <div
+        v-if="skipped"
+        data-demo="one-time-skipped"
+        class="flex flex-wrap items-center gap-x-3 gap-y-1 pb-2 text-muted"
+      >
+        {{ t('checks.skippedNote', { count: skipped }, skipped) }}
+        <Button
+          variant="link"
+          size="sm"
+          data-demo="run-one-time"
+          :disabled="run.isPending.value"
+          @click="run.mutate({ id: message.id, includeOneTime: true })"
+        >
+          {{ t('checks.includeOneTime') }}
+        </Button>
+      </div>
       <p
         v-if="run.isError.value"
         class="pt-2 text-destructive"
@@ -270,11 +288,12 @@ const row = 'flex gap-3 border-t border-divider py-3'
           :key="item.url"
           data-demo="link-result"
           :data-ok="item.ok"
+          :data-skipped="item.skipped"
           :class="[row, 'items-center @max-[32rem]:flex-col @max-[32rem]:items-stretch @max-[32rem]:gap-0.5']"
         >
           <span
             class="w-36 shrink-0 tabular-nums @max-[32rem]:w-auto"
-            :class="item.ok ? 'text-muted' : warningInk"
+            :class="item.ok || item.skipped ? 'text-muted' : warningInk"
           >{{ status(item) }}</span>
           <span class="flex min-w-0 flex-1 flex-col gap-0.5">
             <span
