@@ -23,7 +23,7 @@ pub const MAX_RECIPIENTS: usize = 50;
 /// The longest subject prefix, in characters.
 const MAX_PREFIX_CHARS: usize = 200;
 
-/// How long the whole SMTP conversation with the relay may take.
+/// How long the whole SMTP conversation with the relay may take, the connect included.
 const RELAY_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// The env var a password comes from when the relay has no `password_file`.
@@ -33,6 +33,8 @@ pub const PASSWORD_ENV: &str = "MAILROOM_RELAY_PASSWORD";
 pub struct Relay {
     config: RelayConfig,
     password: Option<Secret>,
+    /// See [`RELAY_TIMEOUT`].
+    timeout: Duration,
 }
 
 /// A password that never prints.
@@ -77,7 +79,11 @@ impl Relay {
             }
             _ => {}
         }
-        Ok(Self { config, password })
+        Ok(Self {
+            config,
+            password,
+            timeout: RELAY_TIMEOUT,
+        })
     }
 
     /// The relay as `GET /api/info` shows it: everything but the password.
@@ -103,9 +109,8 @@ impl Relay {
             TlsMode::Starttls => AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(host)?,
             TlsMode::Implicit => AsyncSmtpTransport::<Tokio1Executor>::relay(host)?,
         };
-        let builder = builder
-            .port(self.config.port())
-            .timeout(Some(RELAY_TIMEOUT));
+        // lettre applies this to the connect only. `send` limits the rest.
+        let builder = builder.port(self.config.port()).timeout(Some(self.timeout));
         let builder = match (&self.config.username, &self.password) {
             (Some(username), Some(password)) => builder
                 .credentials(Credentials::new(username.clone(), password.0.clone()))
@@ -134,12 +139,18 @@ impl Relay {
             Ok(transport) => transport,
             Err(error) => return (false, error.to_string()),
         };
-        match transport.send_raw(&envelope, bytes).await {
-            Ok(response) => {
+        // A relay that takes the connection and then says nothing must not hold the request.
+        let sent = tokio::time::timeout(self.timeout, transport.send_raw(&envelope, bytes));
+        match sent.await {
+            Ok(Ok(response)) => {
                 let lines: Vec<&str> = response.message().collect();
                 (true, format!("{} {}", response.code(), lines.join(" ")))
             }
-            Err(error) => (false, error.to_string()),
+            Ok(Err(error)) => (false, error.to_string()),
+            Err(_) => (
+                false,
+                format!("the relay did not finish within {:?}", self.timeout),
+            ),
         }
     }
 }
@@ -291,4 +302,46 @@ pub async fn release(
         });
     }
     Ok(release)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_relay_that_stays_silent_is_given_up_on() {
+        // Takes the connection and never sends its greeting.
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let silent = tokio::spawn(async move {
+            let held = listener.accept().await;
+            std::future::pending::<()>().await;
+            drop(held);
+        });
+        let relay = Relay {
+            config: RelayConfig {
+                host: addr.ip().to_string(),
+                port: Some(addr.port()),
+                tls: TlsMode::None,
+                auth: RelayAuth::Plain,
+                username: None,
+                password_file: None,
+                allowed_recipients: Vec::new(),
+                from: None,
+                subject_prefix: None,
+            },
+            password: None,
+            timeout: Duration::from_millis(200),
+        };
+        let to = vec!["qa@example.test".parse().unwrap()];
+        let sending = relay.send(None, to, b"Subject: x\r\n\r\nx\r\n");
+        let (ok, reply) = tokio::time::timeout(Duration::from_secs(10), sending)
+            .await
+            .expect("the send gives up");
+        assert_eq!(
+            (ok, reply.as_str()),
+            (false, "the relay did not finish within 200ms")
+        );
+        silent.abort();
+    }
 }

@@ -183,6 +183,7 @@ Known limits, on purpose for the first release: codes in other languages without
 - Release sends the stored raw message unchanged to a relay, to recipients the user picks (default: the original envelope recipients). Options: override `From`, add a `Subject` prefix, and an allowlist of recipient patterns that a release must pass. An empty allowlist blocks every release; `*` allows any recipient (Mike, 2026-11-29).
 - The relay is configured in `config.toml` (host, port, TLS mode, auth method, username) with the password from env or a file. There is one relay per instance in the first release.
 - A release records when, to whom and the relay's answer on the message, and shows it in the reader. There are no user accounts, so there is no "who".
+- The whole conversation with the relay has 30 s, the connect included. A relay that does not finish in time counts as a failed release with that as its answer.
 
 ## Chaos
 
