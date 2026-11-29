@@ -1,15 +1,48 @@
 <script setup lang="ts">
-// The reader. Under 768px it is the second step after the list, with a back action.
-// Milestone 04 renders the message with ReaderHeader and the tabs.
+// The reader: the settled header, then the tabs. Under 768px it is the second step after the
+// list, with a back action. Opening a message marks it read.
+import { messageUrl } from '~/api/client'
 import Icon from '~/components/Icon.vue'
+import ReaderHeader from '~/components/mail/ReaderHeader.vue'
+import ReaderTabs from '~/components/mail/ReaderTabs.vue'
+import type { ReaderFacts } from '~/components/mail/facts'
 import { Button } from '~/components/ui/button'
 import { EmptyState } from '~/components/ui/empty-state'
+import { Spinner } from '~/components/ui/spinner'
+import { markRead } from '~/composables/useMessageActions'
+import { useMessage } from '~/composables/useMessages'
+import { useNow } from '~/composables/useNow'
 import { useI18n } from '~/plugins/i18n'
 
-defineProps<{ message: string | null }>()
-const emit = defineEmits<{ back: [] }>()
+const props = defineProps<{ message: string | null }>()
+const emit = defineEmits<{ back: []; delete: [id: string] }>()
 
 const { t } = useI18n()
+const now = useNow()
+const detail = useMessage(() => props.message)
+
+/** Filled by milestone 05 (code, link) and 09 (check) from the message detail. */
+const facts: ReaderFacts = { code: null, link: null, check: null }
+
+// Reading never changes the flag on the server; the reader marks a message read when it
+// opens. Only once per opening, so `u` can mark the open message unread again.
+let opened: string | null = null
+watch(
+  () => detail.data.value,
+  (message) => {
+    if (!message || message.id !== props.message || message.id === opened) return
+    opened = message.id
+    if (!message.read) void markRead([message.id], true)
+  }
+)
+
+const downloadRaw = () => {
+  if (props.message) window.location.assign(messageUrl(props.message, 'raw', { download: '1' }))
+}
+
+const remove = () => {
+  if (props.message) emit('delete', props.message)
+}
 </script>
 
 <template>
@@ -18,6 +51,7 @@ const { t } = useI18n()
     :aria-label="t('reader.label')"
     class="flex min-w-0 flex-1 flex-col"
   >
+    <h1 class="sr-only md:hidden">{{ t('reader.label') }}</h1>
     <div class="flex h-14 shrink-0 items-center gap-1 px-2 select-none md:hidden">
       <Button
         variant="ghost"
@@ -29,7 +63,35 @@ const { t } = useI18n()
         {{ t('reader.back') }}
       </Button>
     </div>
-    <div class="flex min-h-0 flex-1 flex-col px-6 max-md:px-4">
+    <div
+      v-if="message && detail.data.value && !detail.isError.value"
+      class="flex min-h-0 flex-1 flex-col"
+    >
+      <div
+        data-demo="reader-header"
+        class="shrink-0 px-6 pt-5 pb-5 max-md:px-4 max-md:pt-1"
+      >
+        <ReaderHeader
+          :message="detail.data.value"
+          :facts="facts"
+          :now="now"
+          :can-release="false"
+          @raw="downloadRaw"
+          @delete="remove"
+        />
+      </div>
+      <ReaderTabs :message="detail.data.value" />
+    </div>
+    <div
+      v-else-if="message && detail.isPending.value"
+      class="flex flex-1 items-center justify-center text-muted"
+    >
+      <Spinner />
+    </div>
+    <div
+      v-else
+      class="flex min-h-0 flex-1 flex-col px-6 max-md:px-4"
+    >
       <EmptyState
         data-demo="reader-empty"
         :icon="message ? 'lucide:mail-x' : 'lucide:mail-open'"

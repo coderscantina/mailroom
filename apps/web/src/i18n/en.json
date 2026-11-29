@@ -1,7 +1,8 @@
 {
   "actions": {
     "close": "Close",
-    "retry": "Retry"
+    "retry": "Retry",
+    "cancel": "Cancel"
   },
   "shell": {
     "skipToContent": "Skip to content",
@@ -26,7 +27,24 @@
     "emptyAllHint": "Point your app's SMTP at {smtp}. The SMTP username picks the inbox.",
     "emptyOne": "No mail in {inbox} yet",
     "emptyOneHint": "Send to SMTP {smtp} with the username {inbox}.",
-    "count": "{count} message in {scope} | {count} messages in {scope}"
+    "loadFailed": "The messages did not load.",
+    "noMatch": "No messages match",
+    "noMatchHint": "Try fewer words, or search every inbox with inbox:.",
+    "picked": "Picked",
+    "unread": "Unread",
+    "bulkActions": "Actions for the picked messages",
+    "selected": "{count} picked | {count} picked",
+    "markRead": "Mark read",
+    "markUnread": "Mark unread",
+    "clearSelection": "Clear the picked messages",
+    "actions": "Inbox actions",
+    "markAllRead": "Mark all read",
+    "deleteAll": "Delete all messages",
+    "deleteInbox": "Delete inbox",
+    "confirmDeleteAll": "Delete every message in {scope}?",
+    "confirmDeleteAllHint": "{count} message goes for good. There is no trash. | {count} messages go for good. There is no trash.",
+    "confirmDeleteInbox": "Delete the inbox {inbox}?",
+    "confirmDeleteInboxHint": "Its settings and {count} message go for good. The next mail to {inbox} creates it again. | Its settings and {count} messages go for good. The next mail to {inbox} creates it again."
   },
   "reader": {
     "label": "Message",
@@ -47,7 +65,34 @@
     "checkFailedBroken": "HTML {score}, {broken} broken",
     "release": "Release to a real address",
     "raw": "Download raw .eml",
-    "delete": "Delete"
+    "delete": "Delete",
+    "tabs": {
+      "html": "HTML",
+      "text": "Text",
+      "source": "Source",
+      "headers": "Headers",
+      "attachments": "Attachments",
+      "links": "Links and codes",
+      "checks": "Checks"
+    },
+    "desktop": "Desktop",
+    "phone": "Phone",
+    "width": "Preview width",
+    "remoteBlocked": "Remote images are blocked.",
+    "remoteImages": "Load remote images",
+    "htmlTitle": "HTML body of {subject}",
+    "sourceCut": "This shows the first {size}.",
+    "envelopeFrom": "Envelope from",
+    "envelopeTo": "Envelope to",
+    "smtpUser": "SMTP username",
+    "client": "Client",
+    "helo": "HELO",
+    "parseError": "Parse error",
+    "unnamedPart": "Part {part}",
+    "preview": "Preview of {name}",
+    "inline": "inline",
+    "download": "Download",
+    "downloadNamed": "Download {name}"
   },
   "mail": {
     "today": "Today",
@@ -113,6 +158,14 @@
     "jumpToInbox": "Jump to an inbox",
     "scopes": {
       "global": "Everywhere"
-    }
+    },
+    "next": "Next message",
+    "previous": "Previous message",
+    "open": "Open the message on a phone",
+    "select": "Pick or unpick the message",
+    "clearSelection": "Clear the picked messages",
+    "delete": "Delete the message, or the picked ones",
+    "toggleRead": "Mark read or unread",
+    "tab": "Show the {tab} tab"
   }
 }

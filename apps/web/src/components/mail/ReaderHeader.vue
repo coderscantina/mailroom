@@ -1,17 +1,17 @@
 <script setup lang="ts">
 // Ported from prototypes/inbox/src/mail/ReaderHeader.vue, the settled reader header rule in
 // docs/design.md: subject and actions, From and To in a label grid with the time, inbox and
-// tags on the right, then the copy controls. Milestone 04 renders it in the reader. The
-// subject is an h2: the list pane holds the page's h1.
+// tags on the right, then the copy controls. The subject is an h2: the list pane holds the
+// page's h1.
 import Icon from '~/components/Icon.vue'
 import ReaderActions from '~/components/mail/ReaderActions.vue'
 import ReaderFactsRow from '~/components/mail/ReaderFacts.vue'
-import type { ReaderFacts } from '~/components/mail/facts'
+import { hasFacts, type ReaderFacts } from '~/components/mail/facts'
 import { formatWhen } from '~/components/mail/format'
 import type { MessageSummary } from '~/generated'
 import { useI18n } from '~/plugins/i18n'
 
-defineProps<{ message: MessageSummary; facts: ReaderFacts; now: Date }>()
+defineProps<{ message: MessageSummary; facts: ReaderFacts; now: Date; canRelease: boolean }>()
 defineEmits<{ release: []; raw: []; delete: [] }>()
 
 const { t, locale } = useI18n()
@@ -25,6 +25,7 @@ const words = computed(() => ({ today: t('mail.today'), yesterday: t('mail.yeste
         {{ message.subject || t('mail.noSubject') }}
       </h2>
       <ReaderActions
+        :can-release="canRelease"
         @release="$emit('release')"
         @raw="$emit('raw')"
         @delete="$emit('delete')"
@@ -75,6 +76,9 @@ const words = computed(() => ({ today: t('mail.today'), yesterday: t('mail.yeste
       </span>
     </div>
 
-    <ReaderFactsRow :facts="facts" />
+    <ReaderFactsRow
+      v-if="hasFacts(facts)"
+      :facts="facts"
+    />
   </div>
 </template>

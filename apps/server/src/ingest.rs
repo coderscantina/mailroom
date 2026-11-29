@@ -19,7 +19,7 @@ const RETENTION_INTERVAL: Duration = Duration::from_secs(60);
 const COUNTS_INTERVAL: Duration = Duration::from_millis(250);
 
 /// A change that touches more messages than this sends `inbox.changed` in place of their ids.
-const MAX_EVENT_IDS: usize = 500;
+pub(crate) const MAX_EVENT_IDS: usize = 500;
 
 /// Commits one message and publishes its events: `inbox.created` for a new inbox,
 /// `message.added`, `message.deleted` for what the count cap removed, and `inbox.counts`.
@@ -70,7 +70,8 @@ pub async fn retain_on_timer(state: Arc<State>) -> anyhow::Result<()> {
     }
 }
 
-fn publish_deleted(hub: &Hub, inbox: &InboxName, ids: &[Id]) {
+/// `message.deleted` with the ids, or `inbox.changed` for more than [`MAX_EVENT_IDS`].
+pub(crate) fn publish_deleted(hub: &Hub, inbox: &InboxName, ids: &[Id]) {
     let inbox = inbox.clone();
     match ids.len() {
         0 => {}

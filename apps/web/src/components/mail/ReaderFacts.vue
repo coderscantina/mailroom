@@ -67,6 +67,7 @@ const { copied, copy } = useCopy()
     </div>
 
     <span
+      v-if="facts.check"
       class="ml-auto flex items-center gap-1.5 whitespace-nowrap"
       :class="facts.check.failed ? 'font-medium text-warning-background dark:text-warning-foreground' : 'text-muted'"
     >

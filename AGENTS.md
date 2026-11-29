@@ -26,7 +26,12 @@ Documentation names a command only after the code adds it.
 
 ## Demo
 
-Filled in once the app runs (milestone 04): build command, the SMTP seed script, ports and data dir. The `demo` skill reads this section.
+1. Build the web app once: `cd apps/web && bun install && bun run build`.
+2. Start the server on a throwaway data dir, from the repo root: `cargo run -p mailroom-server -- serve --data-dir /tmp/mailroom-demo --web-dir apps/web/dist`. SMTP listens on 127.0.0.1:1025 and the UI on http://127.0.0.1:8025. Pick other ports with `--smtp-bind` and `--http-bind` when Mailpit or another Mailroom holds these.
+3. Seed it: `bun scripts/demo-seed.ts`, or with other ports `bun scripts/demo-seed.ts --smtp 127.0.0.1:1141 --http http://127.0.0.1:8141`. It sends eight messages over SMTP to three inboxes, picked by the AUTH username: `shop` (password reset, receipt with a PDF, newsletter with inline and remote images and a link to a `.invalid` host), `auth` (sign-in code, German sign-in code, email verification) and `reports` (CSV, PNG and calendar attachments, a plain-text cron mail). Then it marks three of them read.
+4. Ctrl-c stops the server. Delete the data dir to start over; seeding twice sends the mail twice.
+
+All demo mail arrives "Today": SMTP has no way to backdate `received_at`.
 
 ## Gotchas
 
