@@ -12,7 +12,3 @@ CREATE TABLE message_extract (
     primary_code TEXT
 ) STRICT;
 
--- Every way of deleting a message takes its extraction with it.
-CREATE TRIGGER message_extract_delete AFTER DELETE ON messages BEGIN
-    DELETE FROM message_extract WHERE message = old.rowid;
-END;

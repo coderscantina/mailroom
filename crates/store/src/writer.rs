@@ -715,14 +715,16 @@ async fn purge(
     }
     let rowids: Vec<i64> = victims.iter().map(|victim| victim.rowid).collect();
     let rowids = serde_json::to_string(&rowids).map_err(StoreError::database)?;
-    // Five statements in one round trip to the connection's thread. Each takes the list.
+    // Six statements in one round trip to the connection's thread. Each takes the list.
     sqlx::query(
         "DELETE FROM messages WHERE rowid IN (SELECT value FROM json_each(?)); \
          DELETE FROM message_text WHERE message IN (SELECT value FROM json_each(?)); \
          DELETE FROM search WHERE rowid IN (SELECT value FROM json_each(?)); \
          DELETE FROM raw WHERE message IN (SELECT value FROM json_each(?)); \
-         DELETE FROM message_tags WHERE message IN (SELECT value FROM json_each(?))",
+         DELETE FROM message_tags WHERE message IN (SELECT value FROM json_each(?)); \
+         DELETE FROM message_extract WHERE message IN (SELECT value FROM json_each(?))",
     )
+    .bind(&rowids)
     .bind(&rowids)
     .bind(&rowids)
     .bind(&rowids)
