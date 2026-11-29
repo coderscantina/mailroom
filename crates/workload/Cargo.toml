@@ -6,7 +6,21 @@ rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[[bin]]
+name = "mailroom-workload"
+path = "src/main.rs"
+
 [dependencies]
+anyhow.workspace = true
+base64.workspace = true
+clap.workspace = true
+fastrand.workspace = true
+jiff.workspace = true
+lettre.workspace = true
+mailroom-api.workspace = true
+mailroom-store.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["process", "fs"] }
 
 [lints]
 workspace = true
