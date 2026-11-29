@@ -5,20 +5,21 @@ Updated 2026-11-29. Read by agents at the start of a thread; rewrite it before h
 ## Branches
 
 - `main`: milestones 01 to 05 (wave 3 done), SIGTERM shutdown, trace headers out of the search index, and `MAILROOM_E2E_PORT_OFFSET` for parallel e2e runs. No remote until milestone 11 passes.
-- `integration/w4` in worktree `.claude/worktrees/w4-int`: milestones 06 to 10 and the shell polish, merged and checked together (178 Rust tests, 76 with `dev-clock`, 27 web unit tests, 52 e2e journeys). On top: `mailroom-sendmail` as a sendmail name, an empty relay allowlist blocks every release, tag rules on their own route in the contract. Merges into `main` after the wave 4 rating page, on Mike's go.
-- `task/w4-checks` in worktree `.claude/worktrees/checks`: a Sonnet agent makes the link check skip verify, reset and magic links by default (with a "check them too" action) and turns the HTML score into a quiet hint in the reader header.
+- `integration/w4` in worktree `.claude/worktrees/w4-int`: milestones 06 to 10 and the shell polish, merged and checked together (178 Rust tests, 76 with `dev-clock`, 27 web unit tests, 52 e2e journeys). On top: the checks follow-up (one-time links skipped by default, the HTML score as a quiet hint), `mailroom-sendmail` as a sendmail name, an empty relay allowlist blocks every release, tag rules on their own route in the contract. Merges into `main` after the wave 4 rating page, on Mike's go.
 
 ## Uncommitted work
 
-Only in the checks worktree, owned by its agent.
+None.
 
 ## Running
 
-- The checks agent above.
+None.
 
 ## Waiting on Mike
 
 - Scores for the wave 3 rating page: https://claude.ai/artifact/XFtDLhZnhPXY6yC7TrptVP
+- Scores for the wave 4 rating page, including the logo pick: https://claude.ai/artifact/7c1xqqUftYF5k6WoZ8U9G4
+- The go to merge `integration/w4` into `main`.
 
 ## Settled on 2026-11-29
 
@@ -38,6 +39,6 @@ Only in the checks worktree, owned by its agent.
 
 ## Next
 
-1. Merge `task/w4-checks`, take fresh screenshots from the integrated build, publish the wave 4 rating page (with the three logo variants), then merge `integration/w4` into `main` on Mike's go.
-2. Fix wave 3 rating items under 8.
+1. Merge `integration/w4` into `main` on Mike's go, then fix wave 3 and wave 4 rating items under 8, wire the winning logo, and write the settled rules (28px rows, empty guide) into design.md.
+2. The follow-ups from wave 4: the copy-code button label (axe), `text-destructive` contrast in light, the MCP `release_message` tool, one TLS mode enum, the rules editor inside inbox settings, the caniemail notice in archives, the skipped row's 0 ms and wrapping label, and the testing guide for wait, sendmail and MCP.
 3. Wave 5: milestone 11, then the GitHub remote and the first release on Mike's go.
