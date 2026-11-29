@@ -4,17 +4,15 @@ Updated 2026-11-29. Read by agents at the start of a thread; rewrite it before h
 
 ## Branches
 
-- `main`: milestones 01 to 04, SIGTERM shutdown, and trace headers out of the search index with a one-time rebuild on start. No remote until milestone 11 passes.
-- `milestone/w3`: an older commit of `main`; delete it after 05 lands.
-- `task/w3-m05` in worktree `.claude/worktrees/m05`: milestone 05, being finished by a new agent that keeps the earlier tab work. It also closes the code extraction gaps Mike picked on 2026-11-29: codes in the subject, French, Spanish and Italian keywords, lowercase codes only next to a keyword and with a digit. It merges `main` before its final checks, then lands on `main`.
+- `main`: milestones 01 to 05 (wave 3 done), SIGTERM shutdown, and trace headers out of the search index with a one-time rebuild on start. No other branches or worktrees. No remote until milestone 11 passes.
 
 ## Uncommitted work
 
-Only in the m05 worktree, owned by its agent.
+None.
 
 ## Running
 
-- The milestone 05 agent, in its worktree with its own `target/`.
+None.
 
 ## Waiting on Mike
 
@@ -28,8 +26,13 @@ None.
 - If milestone 11 measures ingest under 1,000 msg/s, one optimization pass, then the numbers go to Mike.
 - Milestone 11 runs the list and reader journeys in WebKit too, plus a Firefox smoke run.
 
+## Known from milestone 05
+
+- A Bun benchmark sender stalled at about the 58th 50 KB one-line message in one session, every time. A Python sender did not. Likely the script, but the SMTP server is not proven clean for long lines.
+- Link kind words (reset, verify, sign-in) are English and German only.
+
 ## Next
 
-1. Milestone 05 lands on `main` with its checks, then the wave 3 rating page for the surfaces above.
+1. The wave 3 rating page for the surfaces above, from the [m05 report](evidence/m05-extraction-wait-and-assert.md) and the [m04 report](evidence/m04-inbox-and-reader.md).
 2. Wave 4: 06, 07 (Fable), 08, 09, 10 and the polish task in parallel.
 3. Wave 5: milestone 11, then the GitHub remote and the first release on Mike's go.
