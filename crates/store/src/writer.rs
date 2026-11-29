@@ -9,7 +9,7 @@ use std::time::{Duration, UNIX_EPOCH};
 use mailroom_api::{Id, InboxName, MessageSummary, Timestamp};
 use mailroom_mail::{Ingest, Mail, merge_tags};
 use sqlx::sqlite::SqliteConnection;
-use sqlx::{Connection as _, Row as _};
+use sqlx::{AssertSqlSafe, Connection as _, Row as _};
 use tokio::sync::{OwnedSemaphorePermit, mpsc, oneshot};
 
 use crate::query::{AddressesRef, inbox_token};
@@ -24,6 +24,23 @@ const FTS_HASH_BYTES: i64 = 4 * 1024 * 1024;
 const VACUUM: &str = "PRAGMA incremental_vacuum(256)";
 
 const CHECKPOINT: &str = "PRAGMA wal_checkpoint(PASSIVE)";
+
+/// The four rows of one message. The later statements find the row the first one made.
+const INSERT_MESSAGE: &str = "\
+    INSERT INTO messages (id, inbox_id, received_at, size, attachment_count, has_html) \
+    VALUES (?, ?, ?, ?, ?, ?); \
+    INSERT INTO message_text (message, date, message_id, subject, addresses, snippet, \
+    mail_from, rcpt_to, smtp_username, client_addr, helo, parse_error) \
+    VALUES ((SELECT max(rowid) FROM messages), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?); \
+    INSERT INTO search (rowid, inbox, subject, sender, recipients, cc, bcc, body, html_text, \
+    headers) VALUES ((SELECT max(rowid) FROM messages), ?, ?, ?, ?, ?, ?, ?, ?, ?); \
+    INSERT INTO raw (message, zstd) VALUES ((SELECT max(rowid) FROM messages), ?); ";
+
+/// Messages one round trip to the connection's thread inserts. Each round trip costs the
+/// writer about 50 µs of waiting, which is a twentieth of its time per message.
+const INSERT_CHUNK: usize = 8;
+
+type Insert<'q> = sqlx::query::Query<'q, sqlx::Sqlite, sqlx::sqlite::SqliteArguments>;
 
 pub(crate) enum Job {
     Commit(Box<CommitJob>),
@@ -298,15 +315,28 @@ impl Writer {
             deleted.insert(name.clone(), purge(&mut tx, inbox, victims).await?);
         }
 
-        let mut stored: Vec<(MessageSummary, bool)> = Vec::with_capacity(messages.len());
+        let mut rows: Vec<Row> = Vec::with_capacity(messages.len());
         for message in messages {
             let inbox = self.inboxes.get_mut(&message.inbox).expect("created above");
             self.last_id = next_id(self.last_id, message.received_at);
-            let id = Id::from_ulid(self.last_id);
-            let summary = insert_message(&mut tx, inbox, id, message).await?;
+            let plus_tags = match inbox.plus_address_tags {
+                true => &message.parsed.plus_tags[..],
+                false => &[],
+            };
             inbox.total += 1;
             inbox.unread += 1;
-            inbox.latest_at = inbox.latest_at.max(Some(summary.received_at.as_millis()));
+            inbox.latest_at = inbox.latest_at.max(Some(message.received_at.as_millis()));
+            rows.push(Row {
+                id: Id::from_ulid(self.last_id),
+                inbox_id: inbox.id,
+                tags: merge_tags([plus_tags, &message.parsed.header_tags]),
+                message,
+            });
+        }
+        insert_messages(&mut tx, &rows).await?;
+        let mut stored: Vec<(MessageSummary, bool)> = Vec::with_capacity(rows.len());
+        for row in rows {
+            let summary = row.into_summary();
             // The first message of a new inbox reports that it created it.
             let first = created.iter().position(|name| name == &summary.inbox);
             stored.push((summary, first.map(|at| created.swap_remove(at)).is_some()));
@@ -321,8 +351,9 @@ impl Writer {
             let victims = oldest(&mut tx, inbox.id, over.min(self.tuning.purge_batch)).await?;
             let ids = purge(&mut tx, inbox, victims).await?;
             deleted.entry(name.clone()).or_default().extend(ids);
-            save_counts(&mut tx, inbox).await?;
         }
+        let touched = incoming.keys().map(|name| &self.inboxes[name]);
+        save_counts(&mut tx, touched).await?;
         tx.commit().await?;
 
         let mut committed: Vec<Committed> = stored
@@ -377,7 +408,6 @@ impl Writer {
             }
             step.more |= victims.len() as u32 >= batch;
             let ids = purge(&mut tx, inbox, victims).await?;
-            save_counts(&mut tx, inbox).await?;
             step.purged.push(Purged {
                 inbox: name.clone(),
                 ids,
@@ -385,6 +415,11 @@ impl Writer {
                 unread: inbox.unread,
             });
         }
+        let touched = step
+            .purged
+            .iter()
+            .map(|purged| &self.inboxes[&purged.inbox]);
+        save_counts(&mut tx, touched).await?;
         tx.commit().await?;
         Ok(step)
     }
@@ -476,103 +511,109 @@ async fn create_inbox(
     })
 }
 
-/// Inserts the summary, the search text, the raw bytes and the tags of one message.
-async fn insert_message(
-    conn: &mut SqliteConnection,
-    inbox: &Inbox,
+/// A message with what the writer decided for it: its id, its inbox row and its tags.
+struct Row {
     id: Id,
+    inbox_id: i64,
+    tags: Vec<String>,
     message: Prepared,
-) -> Result<MessageSummary> {
-    let parsed = message.parsed;
-    let no_tags: &[String] = &[];
-    let plus_tags = if inbox.plus_address_tags {
-        &parsed.plus_tags[..]
-    } else {
-        no_tags
-    };
-    let tags = merge_tags([plus_tags, &parsed.header_tags]);
-    let addresses = AddressesRef {
-        from: parsed.from.as_ref(),
-        to: &parsed.to,
-        cc: &parsed.cc,
-        bcc: &parsed.bcc,
-        reply_to: &parsed.reply_to,
-    };
-    // One round trip to the connection's thread for the four rows of a message. The later
-    // statements find the row the first one made.
-    sqlx::query(
-        "INSERT INTO messages (id, inbox_id, received_at, size, attachment_count, has_html) \
-         VALUES (?, ?, ?, ?, ?, ?); \
-         INSERT INTO message_text (message, date, message_id, subject, addresses, snippet, \
-         mail_from, rcpt_to, smtp_username, client_addr, helo, parse_error) \
-         VALUES ((SELECT max(rowid) FROM messages), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?); \
-         INSERT INTO search (rowid, inbox, subject, sender, recipients, cc, bcc, body, \
-         html_text, headers) \
-         VALUES ((SELECT max(rowid) FROM messages), ?, ?, ?, ?, ?, ?, ?, ?, ?); \
-         INSERT INTO raw (message, zstd) VALUES ((SELECT max(rowid) FROM messages), ?)",
-    )
-    .bind(&id.as_ulid().to_bytes()[..])
-    .bind(inbox.id)
-    .bind(message.received_at.as_millis())
-    .bind(message.size)
-    .bind(parsed.attachment_count)
-    .bind(parsed.has_html)
-    .bind(parsed.date.map(Timestamp::as_millis))
-    .bind(parsed.message_id.as_deref())
-    .bind(&parsed.subject)
-    .bind(serde_json::to_string(&addresses).map_err(StoreError::database)?)
-    .bind(&parsed.snippet)
-    .bind(&message.envelope.mail_from)
-    .bind(serde_json::to_string(&message.envelope.rcpt_to).map_err(StoreError::database)?)
-    .bind(message.smtp_username.as_deref())
-    .bind(message.client_addr.map(|addr| addr.to_string()))
-    .bind(message.helo.as_deref())
-    .bind(parsed.parse_error.map(|error| error.code()))
-    .bind(inbox_token(inbox.id))
-    .bind(&parsed.subject)
-    .bind(addresses.from.map(address_text).unwrap_or_default())
-    .bind(addresses_text(addresses.to))
-    .bind(addresses_text(addresses.cc))
-    .bind(addresses_text(addresses.bcc))
-    .bind(&parsed.text)
-    .bind(&parsed.html_text)
-    .bind(&parsed.headers)
-    .bind(&message.zstd[..])
-    .execute(&mut *conn)
-    .await?;
+}
 
-    for (position, tag) in tags.iter().enumerate() {
-        sqlx::query(
-            "INSERT INTO message_tags (message, position, tag) \
-             VALUES ((SELECT max(rowid) FROM messages), ?, ?)",
-        )
-        .bind(position as u32)
-        .bind(tag)
-        .execute(&mut *conn)
-        .await?;
+impl Row {
+    /// Adds the values of one [`INSERT_MESSAGE`] to a query.
+    fn bind<'q>(&'q self, query: Insert<'q>) -> Result<Insert<'q>> {
+        let (message, parsed) = (&self.message, &self.message.parsed);
+        let addresses = AddressesRef {
+            from: parsed.from.as_ref(),
+            to: &parsed.to,
+            cc: &parsed.cc,
+            bcc: &parsed.bcc,
+            reply_to: &parsed.reply_to,
+        };
+        let rcpt_to = serde_json::to_string(&message.envelope.rcpt_to);
+        Ok(query
+            .bind(self.id.as_ulid().to_bytes().to_vec())
+            .bind(self.inbox_id)
+            .bind(message.received_at.as_millis())
+            .bind(message.size)
+            .bind(parsed.attachment_count)
+            .bind(parsed.has_html)
+            .bind(parsed.date.map(Timestamp::as_millis))
+            .bind(parsed.message_id.as_deref())
+            .bind(&parsed.subject)
+            .bind(serde_json::to_string(&addresses).map_err(StoreError::database)?)
+            .bind(&parsed.snippet)
+            .bind(&message.envelope.mail_from)
+            .bind(rcpt_to.map_err(StoreError::database)?)
+            .bind(message.smtp_username.as_deref())
+            .bind(message.client_addr.map(|addr| addr.to_string()))
+            .bind(message.helo.as_deref())
+            .bind(parsed.parse_error.map(|error| error.code()))
+            .bind(inbox_token(self.inbox_id))
+            .bind(&parsed.subject)
+            .bind(addresses.from.map(address_text).unwrap_or_default())
+            .bind(addresses_text(addresses.to))
+            .bind(addresses_text(addresses.cc))
+            .bind(addresses_text(addresses.bcc))
+            .bind(&parsed.text)
+            .bind(&parsed.html_text)
+            .bind(&parsed.headers)
+            .bind(&message.zstd[..]))
     }
 
-    Ok(MessageSummary {
-        id,
-        inbox: message.inbox,
-        received_at: message.received_at,
-        date: parsed.date,
-        message_id: parsed.message_id,
-        from: parsed.from,
-        to: parsed.to,
-        cc: parsed.cc,
-        bcc: parsed.bcc,
-        reply_to: parsed.reply_to,
-        subject: parsed.subject,
-        snippet: parsed.snippet,
-        size: message.size,
-        attachment_count: parsed.attachment_count,
-        link_count: 0,
-        code_count: 0,
-        has_html: parsed.has_html,
-        read: false,
-        tags,
-    })
+    fn into_summary(self) -> MessageSummary {
+        let parsed = self.message.parsed;
+        MessageSummary {
+            id: self.id,
+            inbox: self.message.inbox,
+            received_at: self.message.received_at,
+            date: parsed.date,
+            message_id: parsed.message_id,
+            from: parsed.from,
+            to: parsed.to,
+            cc: parsed.cc,
+            bcc: parsed.bcc,
+            reply_to: parsed.reply_to,
+            subject: parsed.subject,
+            snippet: parsed.snippet,
+            size: self.message.size,
+            attachment_count: parsed.attachment_count,
+            link_count: 0,
+            code_count: 0,
+            has_html: parsed.has_html,
+            read: false,
+            tags: self.tags,
+        }
+    }
+}
+
+/// Inserts the summary, the search text, the raw bytes and the tags of each message, up to
+/// [`INSERT_CHUNK`] messages per round trip to the connection's thread.
+async fn insert_messages(conn: &mut SqliteConnection, mut rows: &[Row]) -> Result<()> {
+    while !rows.is_empty() {
+        // A chunk ends with the first message that has tags, so its tags can follow it.
+        let most = rows.len().min(INSERT_CHUNK);
+        let tagged = rows[..most].iter().position(|row| !row.tags.is_empty());
+        let (chunk, rest) = rows.split_at(tagged.map_or(most, |at| at + 1));
+        let mut query = sqlx::query(AssertSqlSafe(INSERT_MESSAGE.repeat(chunk.len())));
+        for row in chunk {
+            query = row.bind(query)?;
+        }
+        query.execute(&mut *conn).await?;
+        let tags = chunk.last().map_or(&[][..], |last| &last.tags[..]);
+        for (position, tag) in tags.iter().enumerate() {
+            sqlx::query(
+                "INSERT INTO message_tags (message, position, tag) \
+                 VALUES ((SELECT max(rowid) FROM messages), ?, ?)",
+            )
+            .bind(position as u32)
+            .bind(tag)
+            .execute(&mut *conn)
+            .await?;
+        }
+        rows = rest;
+    }
+    Ok(())
 }
 
 fn address_text(address: &mailroom_api::Address) -> String {
@@ -650,18 +691,21 @@ async fn purge(
     }
     let rowids: Vec<i64> = victims.iter().map(|victim| victim.rowid).collect();
     let rowids = serde_json::to_string(&rowids).map_err(StoreError::database)?;
-    for statement in [
-        "DELETE FROM messages WHERE rowid IN (SELECT value FROM json_each(?))",
-        "DELETE FROM message_text WHERE message IN (SELECT value FROM json_each(?))",
-        "DELETE FROM search WHERE rowid IN (SELECT value FROM json_each(?))",
-        "DELETE FROM raw WHERE message IN (SELECT value FROM json_each(?))",
-        "DELETE FROM message_tags WHERE message IN (SELECT value FROM json_each(?))",
-    ] {
-        sqlx::query(statement)
-            .bind(&rowids)
-            .execute(&mut *conn)
-            .await?;
-    }
+    // Five statements in one round trip to the connection's thread. Each takes the list.
+    sqlx::query(
+        "DELETE FROM messages WHERE rowid IN (SELECT value FROM json_each(?)); \
+         DELETE FROM message_text WHERE message IN (SELECT value FROM json_each(?)); \
+         DELETE FROM search WHERE rowid IN (SELECT value FROM json_each(?)); \
+         DELETE FROM raw WHERE message IN (SELECT value FROM json_each(?)); \
+         DELETE FROM message_tags WHERE message IN (SELECT value FROM json_each(?))",
+    )
+    .bind(&rowids)
+    .bind(&rowids)
+    .bind(&rowids)
+    .bind(&rowids)
+    .bind(&rowids)
+    .execute(&mut *conn)
+    .await?;
     let unread = victims.iter().filter(|victim| !victim.read).count() as u32;
     inbox.total = inbox.total.saturating_sub(victims.len() as u32);
     inbox.unread = inbox.unread.saturating_sub(unread);
@@ -671,13 +715,24 @@ async fn purge(
     Ok(victims.into_iter().map(|victim| victim.id).collect())
 }
 
-async fn save_counts(conn: &mut SqliteConnection, inbox: &Inbox) -> Result<()> {
-    sqlx::query("UPDATE inboxes SET total = ?, unread = ?, latest_at = ? WHERE id = ?")
-        .bind(inbox.total)
-        .bind(inbox.unread)
-        .bind(inbox.latest_at)
-        .bind(inbox.id)
-        .execute(conn)
-        .await?;
+/// Writes the counters of the given inboxes back, all in one statement.
+async fn save_counts<'a>(
+    conn: &mut SqliteConnection,
+    inboxes: impl IntoIterator<Item = &'a Inbox>,
+) -> Result<()> {
+    let counts: Vec<(i64, u32, u32, Option<i64>)> = inboxes
+        .into_iter()
+        .map(|inbox| (inbox.id, inbox.total, inbox.unread, inbox.latest_at))
+        .collect();
+    if counts.is_empty() {
+        return Ok(());
+    }
+    sqlx::query(
+        "UPDATE inboxes SET total = value ->> 1, unread = value ->> 2, latest_at = value ->> 3 \
+         FROM json_each(?) WHERE inboxes.id = value ->> 0",
+    )
+    .bind(serde_json::to_string(&counts).map_err(StoreError::database)?)
+    .execute(conn)
+    .await?;
     Ok(())
 }

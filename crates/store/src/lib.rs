@@ -100,7 +100,7 @@ impl Default for Tuning {
             max_batch: 64,
             purge_batch: 500,
             queue_bytes: 64 * 1024 * 1024,
-            wal_autocheckpoint_pages: 4000,
+            wal_autocheckpoint_pages: 16000,
             full_sync: false,
             fts_automerge: 8,
             fts_deletemerge: 50,

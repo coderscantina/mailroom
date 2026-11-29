@@ -241,3 +241,52 @@ async fn a_full_ingest_queue_is_busy() {
     assert!(store.commit(huge).await.is_ok());
     assert_eq!(subjects(&store, None, "").await, ["Huge", "Big"]);
 }
+
+#[tokio::test]
+async fn messages_that_commit_together_keep_their_own_tags_and_bytes() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = open(dir.path()).await;
+    // Twenty at once land in one or two transactions. Every third message has tags.
+    let mut commits = tokio::task::JoinSet::new();
+    for n in 0..20 {
+        let store = store.clone();
+        let tags = format!("X-Tags: tag-{n}, both");
+        let mut headers = vec![format!("Subject: Mail {n}")];
+        headers.extend((n % 3 == 0).then_some(tags));
+        let headers: Vec<&str> = headers.iter().map(String::as_str).collect();
+        let raw = eml(&headers, &format!("Body {n}"));
+        commits.spawn(async move {
+            store
+                .commit(message("shop", common::NOW, raw))
+                .await
+                .unwrap()
+        });
+    }
+    commits.join_all().await;
+
+    let page = store
+        .messages(None, &search("", "UTC"), None, 50)
+        .await
+        .unwrap();
+    assert_eq!(page.items.len(), 20);
+    for item in page.items {
+        let n: u32 = item.subject.trim_start_matches("Mail ").parse().unwrap();
+        let expected = match n % 3 {
+            0 => vec![format!("tag-{n}"), "both".to_owned()],
+            _ => Vec::new(),
+        };
+        assert_eq!(item.tags, expected, "tags of {}", item.subject);
+        assert_eq!(item.snippet, format!("Body {n}"));
+        let raw = String::from_utf8(store.raw(item.id).await.unwrap().unwrap()).unwrap();
+        assert!(
+            raw.contains(&format!("Body {n}\r\n")),
+            "raw of {}",
+            item.subject
+        );
+        assert_eq!(
+            subjects(&store, None, &format!("\"Body {n}\"")).await,
+            [item.subject]
+        );
+    }
+    assert_eq!(subjects(&store, None, "tag:both").await.len(), 7);
+}
