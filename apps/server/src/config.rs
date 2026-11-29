@@ -1,9 +1,14 @@
-//! Command-line flags and their `MAILROOM_*` environment variables.
+//! Settings: command-line flags, their `MAILROOM_*` environment variables, and
+//! `~/.config/mailroom/config.toml`. A flag wins over the environment, the environment over
+//! the file, and the file over the built-in default. Secrets never come from the file.
 
 use std::net::SocketAddr;
 use std::path::PathBuf;
 
-use clap::{Args, Parser, Subcommand};
+use anyhow::Context as _;
+use clap::parser::ValueSource;
+use clap::{ArgMatches, Args, CommandFactory as _, FromArgMatches as _, Parser, Subcommand};
+use serde::Deserialize;
 
 #[derive(Debug, Parser)]
 #[command(
@@ -22,8 +27,29 @@ pub enum Command {
     Serve(ServeArgs),
 }
 
+impl Cli {
+    /// Reads the process arguments and the environment, then `config.toml`. Prints the
+    /// message and exits on a bad flag, as `clap` does.
+    pub fn load() -> anyhow::Result<Self> {
+        Self::from_matches(&Self::command().get_matches())
+    }
+
+    fn from_matches(matches: &ArgMatches) -> anyhow::Result<Self> {
+        let mut cli = Self::from_arg_matches(matches)?;
+        let Command::Serve(args) = &mut cli.command;
+        if let Some(("serve", matches)) = matches.subcommand() {
+            args.apply_config_file(matches)?;
+        }
+        Ok(cli)
+    }
+}
+
 #[derive(Debug, Clone, Args)]
 pub struct ServeArgs {
+    /// Settings file. Defaults to `~/.config/mailroom/config.toml`, which may be missing.
+    #[arg(long, env = "MAILROOM_CONFIG")]
+    pub config: Option<PathBuf>,
+
     /// Data directory. Defaults to the per-user data dir, such as
     /// `~/Library/Application Support/mailroom` on macOS.
     #[arg(long, env = "MAILROOM_DATA_DIR")]
@@ -45,6 +71,10 @@ pub struct ServeArgs {
     #[arg(long, env = "MAILROOM_MAX_MESSAGE_SIZE", default_value = "25MB", value_parser = parse_size)]
     pub max_message_size: u64,
 
+    /// Most recipients one message may have. Past it, RCPT answers SMTP 452.
+    #[arg(long, env = "MAILROOM_MAX_RECIPIENTS", default_value_t = 100)]
+    pub max_recipients: usize,
+
     /// Free disk the data dir keeps. Below it, ingest answers SMTP 452.
     #[arg(long, env = "MAILROOM_DISK_RESERVE", default_value = "1GB", value_parser = parse_size)]
     pub disk_reserve: u64,
@@ -63,6 +93,125 @@ impl ServeArgs {
         let base = directories::BaseDirs::new()
             .ok_or_else(|| anyhow::anyhow!("no home directory found; pass --data-dir"))?;
         Ok(base.data_dir().join("mailroom"))
+    }
+
+    /// Fills in every setting the file has and neither a flag nor the environment set.
+    fn apply_config_file(&mut self, matches: &ArgMatches) -> anyhow::Result<()> {
+        let (path, required) = match &self.config {
+            Some(path) => (path.clone(), true),
+            None => match directories::BaseDirs::new() {
+                Some(base) => (base.home_dir().join(".config/mailroom/config.toml"), false),
+                None => return Ok(()),
+            },
+        };
+        let text = match std::fs::read_to_string(&path) {
+            Ok(text) => text,
+            Err(error) if !required && error.kind() == std::io::ErrorKind::NotFound => {
+                return Ok(());
+            }
+            Err(error) => anyhow::bail!("cannot read {}: {error}", path.display()),
+        };
+        let file = FileConfig::parse(&text).with_context(|| format!("in {}", path.display()))?;
+        let unset = |id: &str| {
+            !matches!(
+                matches.value_source(id),
+                Some(ValueSource::CommandLine | ValueSource::EnvVariable)
+            )
+        };
+        fn fill<T>(target: &mut T, value: Option<T>, unset: bool) {
+            if let Some(value) = value.filter(|_| unset) {
+                *target = value;
+            }
+        }
+        fill(
+            &mut self.data_dir,
+            file.data_dir.map(Some),
+            unset("data_dir"),
+        );
+        fill(&mut self.smtp_bind, file.smtp_bind, unset("smtp_bind"));
+        fill(&mut self.http_bind, file.http_bind, unset("http_bind"));
+        fill(&mut self.web_dir, file.web_dir.map(Some), unset("web_dir"));
+        fill(
+            &mut self.token_file,
+            file.token_file.map(Some),
+            unset("token_file"),
+        );
+        fill(
+            &mut self.max_recipients,
+            file.max_recipients,
+            unset("max_recipients"),
+        );
+        let size = |size: Option<FileSize>| size.map(FileSize::bytes).transpose();
+        fill(
+            &mut self.max_message_size,
+            size(file.max_message_size)?,
+            unset("max_message_size"),
+        );
+        fill(
+            &mut self.disk_reserve,
+            size(file.disk_reserve)?,
+            unset("disk_reserve"),
+        );
+        Ok(())
+    }
+}
+
+/// The keys `config.toml` may set. They carry the names of the flags, with `_` for `-`.
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FileConfig {
+    data_dir: Option<PathBuf>,
+    smtp_bind: Option<SocketAddr>,
+    http_bind: Option<SocketAddr>,
+    web_dir: Option<PathBuf>,
+    max_message_size: Option<FileSize>,
+    max_recipients: Option<usize>,
+    disk_reserve: Option<FileSize>,
+    token_file: Option<PathBuf>,
+}
+
+impl FileConfig {
+    fn parse(text: &str) -> anyhow::Result<Self> {
+        let table: toml::Table = text.parse()?;
+        if let Some(key) = secret_key(&table) {
+            anyhow::bail!(
+                "`{key}` looks like a secret, and secrets are never read from config.toml. \
+                 Pass it through the environment or a file, such as MAILROOM_TOKEN or --token-file"
+            );
+        }
+        Ok(table.try_into()?)
+    }
+}
+
+/// The first key at any depth that names a token, a password or a secret, except keys that
+/// point at a file.
+fn secret_key(table: &toml::Table) -> Option<&str> {
+    table.iter().find_map(|(key, value)| {
+        let name = key.to_ascii_lowercase();
+        let names_secret = ["token", "password", "secret"]
+            .iter()
+            .any(|word| name.contains(word));
+        if names_secret && !name.ends_with("_file") {
+            return Some(key.as_str());
+        }
+        value.as_table().and_then(secret_key)
+    })
+}
+
+/// A size in the file: a number of bytes, or text with a unit like `"25MB"`.
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+enum FileSize {
+    Bytes(u64),
+    Text(String),
+}
+
+impl FileSize {
+    fn bytes(self) -> anyhow::Result<u64> {
+        match self {
+            Self::Bytes(bytes) => Ok(bytes),
+            Self::Text(text) => parse_size(&text).map_err(anyhow::Error::msg),
+        }
     }
 }
 
@@ -110,5 +259,69 @@ mod tests {
         assert_eq!(args.http_bind.to_string(), "127.0.0.1:8025");
         assert_eq!(args.max_message_size, 25 * 1024 * 1024);
         assert_eq!(args.disk_reserve, 1 << 30);
+        assert_eq!(args.max_recipients, 100);
+    }
+
+    fn load(args: &[&str]) -> anyhow::Result<ServeArgs> {
+        let matches = Cli::command().try_get_matches_from(args)?;
+        let Command::Serve(args) = Cli::from_matches(&matches)?.command;
+        Ok(args)
+    }
+
+    fn config_file(text: &str) -> (tempfile::TempDir, String) {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        std::fs::write(&path, text).unwrap();
+        (dir, path.to_string_lossy().into_owned())
+    }
+
+    #[test]
+    fn the_config_file_fills_in_what_flags_leave_unset() {
+        let (_dir, path) = config_file(
+            "data_dir = \"/var/mail-data\"\nsmtp_bind = \"127.0.0.1:2525\"\n\
+             http_bind = \"127.0.0.1:9025\"\nmax_message_size = \"1MB\"\n\
+             disk_reserve = 4096\nmax_recipients = 5\n",
+        );
+        let args = load(&[
+            "mailroom",
+            "serve",
+            "--config",
+            &path,
+            "--http-bind",
+            "127.0.0.1:7025",
+        ])
+        .unwrap();
+        assert_eq!(args.data_dir, Some(PathBuf::from("/var/mail-data")));
+        assert_eq!(args.smtp_bind.to_string(), "127.0.0.1:2525");
+        // The flag wins over the file.
+        assert_eq!(args.http_bind.to_string(), "127.0.0.1:7025");
+        assert_eq!(args.max_message_size, 1 << 20);
+        assert_eq!((args.disk_reserve, args.max_recipients), (4096, 5));
+    }
+
+    #[test]
+    fn the_config_file_is_checked() {
+        let fails = |text: &str| {
+            let (_dir, path) = config_file(text);
+            format!(
+                "{:#}",
+                load(&["mailroom", "serve", "--config", &path]).unwrap_err()
+            )
+        };
+        assert!(fails("smtp_port = 25").contains("unknown field `smtp_port`"));
+        assert!(fails("max_message_size = \"5x\"").contains("unknown unit"));
+        // Secrets are refused, wherever they sit. A path to a secret is fine.
+        assert!(fails("token = \"hunter2\"").contains("never read from config.toml"));
+        assert!(
+            fails("[relay]\npassword = \"hunter2\"").contains("`password` looks like a secret")
+        );
+        let (_dir, path) = config_file("token_file = \"/run/secrets/mailroom\"");
+        let args = load(&["mailroom", "serve", "--config", &path]).unwrap();
+        assert_eq!(
+            args.token_file,
+            Some(PathBuf::from("/run/secrets/mailroom"))
+        );
+        // A named file has to exist. The default one may be missing.
+        assert!(load(&["mailroom", "serve", "--config", "/nonexistent/config.toml"]).is_err());
     }
 }
