@@ -1,6 +1,6 @@
 <div align="center">
 
-<!-- Logo: the logo task adds docs/assets/logo.svg; put its <img> here, above the heading. -->
+<img src="docs/assets/logo.svg" alt="" width="72" height="72">
 
 # Mailroom
 
