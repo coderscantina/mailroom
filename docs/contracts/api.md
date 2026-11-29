@@ -62,6 +62,8 @@ Errors are `{ error: { code, message, details? } }`. `code` is stable and listed
 | `GET /api/inboxes/{inbox}` | | `Inbox` | One inbox with its settings. 404 if unknown |
 | `PATCH /api/inboxes/{inbox}` | `InboxPatch` | `Inbox` | Change settings. An unknown name is created first, as a first mail would |
 | `DELETE /api/inboxes/{inbox}` | | 204 | Delete the inbox, its settings and its mail |
+| `GET /api/inboxes/{inbox}/rules` | | `RuleList` | The inbox's tag rules in the order they run |
+| `PUT /api/inboxes/{inbox}/rules` | `RuleList` | `RuleList` | Replace the rules as a whole. The answer has the tags normalized |
 | `GET /api/inboxes/{inbox}/messages` | `q`, `tz`, `limit`, `before` | `Page<MessageSummary>` | Same as `/api/messages` with `inbox:<inbox>` added to `q`. An unknown inbox is an empty page |
 | `GET /api/messages` | `q`, `tz`, `limit`, `before` | `Page<MessageSummary>` | Search across inboxes |
 | `POST /api/messages` | raw body, `?inbox=`, `?from=`, `?to=` (repeatable) | 201 `MessageSummary` | Ingest one message without SMTP |
@@ -92,7 +94,7 @@ Rules:
 - `/html` inlines `cid:` images as `data:` URLs, adds `target="_blank" rel="noopener noreferrer"` to links, and sends `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; img-src data:` plus `https: http:` with `?remote=1`. Scripts never run.
 - `POST /api/messages` routes like SMTP: an `X-Inbox` header wins, then `?inbox=`, then `default`. The envelope sender is `?from=` or the `From` address. The envelope recipients are `?to=` or every `To`, `Cc` and `Bcc` address.
 - `PATCH /api/messages` and `DELETE /api/messages` need exactly one of `ids` and `q`. Neither or both is `invalid_request`. `q` may be empty, which selects every message, or every message in `inbox`.
-- `PATCH /api/inboxes/{inbox}` replaces each top-level key it contains and keeps the rest. `rules` is replaced as a whole. A rule with a bad query fails with `invalid_query` and `details.rule`, its index.
+- `PATCH /api/inboxes/{inbox}` replaces each top-level key it contains and keeps the rest. Tag rules are not part of it: they have their own route, `PUT /api/inboxes/{inbox}/rules`, so the rules editor saves them on their own (Mike, 2026-11-29). A rule with a bad query fails there with `invalid_query` and `details.rule`, its index.
 - In that patch, `max_messages` and `max_age_hours` are null or at least 1, and `chaos` is replaced as a whole, so a trigger it leaves out is off. A value out of range is `invalid_request` with `details.field`, such as `chaos.rcpt_to.code`. A lower cap deletes the mail over it before the response, and the response carries the counts after that.
 
 ### Shapes
@@ -104,7 +106,8 @@ Field names and types. `?` marks a field that can be `null`. The OpenAPI documen
 | `Address` | `name?: string`, `address: string` |
 | `InboxSummary` | `name`, `total: int`, `unread: int`, `latest_at?: time`, `chaos: bool` (any trigger on), `created_at: time` |
 | `Inbox` | `InboxSummary` plus `settings: InboxSettings` |
-| `InboxSettings` | `max_messages?: int` (null is off), `max_age_hours?: int` (null is off), `plus_address_tags: bool`, `chaos: { mail_from?, rcpt_to?, auth? }` each `{ code: int 400..599, probability: int 0..100 }`, `rules: { q, tags: string[] }[]` |
+| `InboxSettings` | `max_messages?: int` (null is off), `max_age_hours?: int` (null is off), `plus_address_tags: bool`, `chaos: { mail_from?, rcpt_to?, auth? }` each `{ code: int 400..599, probability: int 0..100 }` |
+| `RuleList` | `items: { q, tags: string[] }[]`, in the order the rules run. `q` empty matches every message, `tags` holds at least one |
 | `InboxPatch` | any subset of the `InboxSettings` keys |
 | `MessageSummary` | `id`, `inbox`, `received_at: time`, `date?: time`, `message_id?: string`, `from?: Address`, `to`, `cc`, `bcc`, `reply_to: Address[]`, `subject: string` (empty if none), `snippet: string`, `size: int` (raw bytes), `attachment_count`, `link_count`, `code_count: int`, `has_html: bool`, `read: bool`, `tags: string[]` |
 | `MessageDetail` | `MessageSummary` plus `text?: string`, `html?: string` (as sent), `headers: { name, value }[]` (in order, RFC 2047 decoded), `parts: Part[]` (one root), `attachments: Attachment[]` (tree order), `envelope: { mail_from: string, rcpt_to: string[] }`, `smtp_username?`, `client_addr?: string` (null without SMTP), `helo?: string`, `links: Link[]`, `codes: Code[]`, `releases: Release[]`, `parse_error?: string` |
