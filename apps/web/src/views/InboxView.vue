@@ -4,6 +4,8 @@
 import ConfirmDialog from '~/components/mail/ConfirmDialog.vue'
 import ListPane from '~/components/mail/ListPane.vue'
 import ReaderPane from '~/components/mail/ReaderPane.vue'
+import TagEditor from '~/components/mail/TagEditor.vue'
+import RulesDialog from '~/components/rules/RulesDialog.vue'
 import PaneResizer from '~/components/shell/PaneResizer.vue'
 import { useShell } from '~/composables/useShell'
 import { useI18n } from '~/plugins/i18n'
@@ -52,5 +54,7 @@ const back = () =>
       @delete="(id) => list?.removeIds([id])"
     />
     <ConfirmDialog />
+    <TagEditor />
+    <RulesDialog />
   </div>
 </template>

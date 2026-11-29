@@ -4,6 +4,7 @@
 import Icon from '~/components/Icon.vue'
 import AppearanceMenu from '~/components/shell/AppearanceMenu.vue'
 import SidebarRow from '~/components/shell/SidebarRow.vue'
+import SidebarTags from '~/components/shell/SidebarTags.vue'
 import { Button } from '~/components/ui/button'
 import { useCommandPalette } from '~/composables/useCommandPalette'
 import { useInboxes, useInfo } from '~/composables/useInboxes'
@@ -109,6 +110,10 @@ const openPalette = (event: MouseEvent) => {
           </Button>
         </div>
       </div>
+      <SidebarTags
+        :inbox="activeInbox"
+        @navigate="emit('navigate')"
+      />
     </nav>
 
     <div class="flex shrink-0 items-center gap-2 pr-3 pb-3 pl-4">

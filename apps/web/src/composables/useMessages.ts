@@ -56,7 +56,7 @@ export function prependToList(data: ListData, message: MessageSummary): ListData
 }
 
 /** Follows several topics with one listener for the life of the calling scope. */
-function useLiveTopics(topics: MaybeRefOrGetter<string[]>, listener: LiveListener): void {
+export function useLiveTopics(topics: MaybeRefOrGetter<string[]>, listener: LiveListener): void {
   let leave: (() => void)[] = []
   const stop = () => {
     leave.forEach((leaveTopic) => leaveTopic())

@@ -1,24 +1,28 @@
 <script setup lang="ts">
-// Ported from prototypes/inbox/src/mail/ReaderActions.vue. Release stays disabled until
-// milestone 08 adds the relay.
+// Ported from prototypes/inbox/src/mail/ReaderActions.vue. Release is disabled while no relay
+// is configured.
 import Icon from '~/components/Icon.vue'
 import { Button } from '~/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '~/components/ui/tooltip'
 import { type MessageKey, useI18n } from '~/plugins/i18n'
 
 defineProps<{ canRelease: boolean }>()
-const emit = defineEmits<{ release: []; raw: []; delete: [] }>()
+const emit = defineEmits<{ tags: []; release: []; raw: []; delete: [] }>()
+
+type Action = 'tags' | 'release' | 'raw' | 'delete'
 
 const { t } = useI18n()
 
-const actions: { id: 'release' | 'raw' | 'delete'; icon: string; label: MessageKey; key?: string }[] = [
+const actions: { id: Action; icon: string; label: MessageKey; key?: string }[] = [
+  { id: 'tags', icon: 'lucide:tag', label: 'tags.edit', key: 'T' },
   { id: 'release', icon: 'lucide:forward', label: 'reader.release' },
   { id: 'raw', icon: 'lucide:file-code-2', label: 'reader.raw' },
   { id: 'delete', icon: 'lucide:trash-2', label: 'reader.delete', key: 'E' },
 ]
 
-const fire = (id: 'release' | 'raw' | 'delete') => {
-  if (id === 'release') emit('release')
+const fire = (id: Action) => {
+  if (id === 'tags') emit('tags')
+  else if (id === 'release') emit('release')
   else if (id === 'raw') emit('raw')
   else emit('delete')
 }
@@ -38,6 +42,7 @@ const fire = (id: 'release' | 'raw' | 'delete') => {
             size="icon"
             class="text-muted hover:text-primary"
             :aria-label="t(action.label)"
+            :data-demo="`reader-${action.id}`"
             @click="fire(action.id)"
           >
             <Icon :name="action.icon" />

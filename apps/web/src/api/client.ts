@@ -8,7 +8,11 @@ import type {
   MessagesPatch,
   MessageSummary,
   Page,
+  Release,
+  ReleaseRequest,
+  RuleList,
   SessionRequest,
+  TagList,
   Updated,
 } from '~/generated'
 import { errorCodes } from '~/generated'
@@ -198,6 +202,33 @@ export class ApiClient {
       if (selection.inbox) params.set('inbox', selection.inbox)
     }
     return this.json(`/api/messages?${params}`, { method: 'DELETE' })
+  }
+
+  /** Tags with message counts: one inbox's, or every inbox's when `inbox` is null. */
+  tags(inbox: string | null, signal?: AbortSignal): Promise<TagList> {
+    const query = inbox ? `?${new URLSearchParams({ inbox })}` : ''
+    return this.json(`/api/tags${query}`, { signal })
+  }
+
+  rules(inbox: string, signal?: AbortSignal): Promise<RuleList> {
+    return this.json(`/api/inboxes/${encodeURIComponent(inbox)}/rules`, { signal })
+  }
+
+  /** Replaces the inbox's rules as a whole. The answer has the tags normalized. */
+  putRules(inbox: string, body: RuleList): Promise<RuleList> {
+    return this.json(`/api/inboxes/${encodeURIComponent(inbox)}/rules`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  }
+
+  release(id: string, body: ReleaseRequest): Promise<Release> {
+    return this.json(`/api/messages/${encodeURIComponent(id)}/release`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
   }
 
   async deleteInbox(inbox: string): Promise<void> {

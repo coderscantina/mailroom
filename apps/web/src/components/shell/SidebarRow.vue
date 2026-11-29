@@ -12,6 +12,8 @@ defineProps<{
   to: RouteLocationRaw
   active?: boolean
   unread?: number
+  /** A plain count in muted ink, such as the messages a tag is on. */
+  count?: number
   /** Set when the inbox needs attention, such as chaos being on. Shown as a warning icon. */
   attention?: string
 }>()
@@ -66,5 +68,9 @@ const { t } = useI18n()
       class="min-w-5 shrink-0 text-right tabular-nums"
       :class="active ? 'text-nav-active-foreground' : 'text-sidebar-foreground'"
     ><span data-unread>{{ unread }}</span><span class="sr-only"> {{ t('shell.unreadSuffix') }}</span></span>
+    <span
+      v-else-if="count"
+      class="min-w-5 shrink-0 text-right text-muted tabular-nums"
+    >{{ count }}</span>
   </RouterLink>
 </template>

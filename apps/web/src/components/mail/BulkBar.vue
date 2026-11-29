@@ -5,7 +5,7 @@ import { Button } from '~/components/ui/button'
 import { useI18n } from '~/plugins/i18n'
 
 defineProps<{ count: number }>()
-const emit = defineEmits<{ read: []; unread: []; delete: []; clear: [] }>()
+const emit = defineEmits<{ read: []; unread: []; tags: []; delete: []; clear: [] }>()
 
 const { t } = useI18n()
 </script>
@@ -36,6 +36,15 @@ const { t } = useI18n()
     >
       <Icon name="lucide:mail" />
       <span class="@max-[30rem]:sr-only">{{ t('inbox.markUnread') }}</span>
+    </Button>
+    <Button
+      variant="ghost"
+      size="sm"
+      data-demo="bulk-tags"
+      @click="emit('tags')"
+    >
+      <Icon name="lucide:tag" />
+      <span class="@max-[30rem]:sr-only">{{ t('tags.edit') }}</span>
     </Button>
     <Button
       variant="ghost"
