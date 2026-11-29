@@ -259,7 +259,8 @@ impl Writer {
             victims.push(Victim { rowid, id, read });
         }
         let ids = purge(&mut tx, &mut inbox, victims).await?;
-        sqlx::query("DELETE FROM inboxes WHERE id = ?")
+        sqlx::query("DELETE FROM inbox_rules WHERE inbox_id = ?; DELETE FROM inboxes WHERE id = ?")
+            .bind(inbox.id)
             .bind(inbox.id)
             .execute(&mut *tx)
             .await?;
@@ -277,7 +278,7 @@ impl Writer {
     }
 }
 
-async fn select(
+pub(super) async fn select(
     conn: &mut sqlx::SqliteConnection,
     selection: &Selection,
     extra: Option<&str>,

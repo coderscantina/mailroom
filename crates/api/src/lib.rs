@@ -10,6 +10,7 @@ mod message;
 mod resources;
 mod scalar;
 mod server;
+mod tagging;
 
 pub use error::{ApiError, ErrorBody, ErrorCode};
 pub use message::{
@@ -20,3 +21,4 @@ pub use scalar::{Id, InboxName, InvalidId, Timestamp};
 pub use server::{
     Health, HealthStatus, HttpInfo, Info, RelayInfo, SessionRequest, SmtpInfo, TlsMode,
 };
+pub use tagging::{Release, ReleaseRequest, Rule, RuleList, TagCount, TagList};

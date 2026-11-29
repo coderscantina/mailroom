@@ -50,8 +50,7 @@ pub async fn info(State(ctx): State<Ctx>) -> Result<Json<Info>, Failure> {
         inbox_count: u32::try_from(inboxes.len()).unwrap_or(u32::MAX),
         message_count,
         db_bytes: db_bytes(data_dir).await,
-        // Milestone 08 adds the relay.
-        relay: None,
+        relay: state.relay.as_ref().map(crate::relay::Relay::info),
         token_required: ctx.access.token_required(),
     }))
 }

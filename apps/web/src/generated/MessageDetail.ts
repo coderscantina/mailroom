@@ -8,6 +8,7 @@ import type { Id } from "./Id";
 import type { InboxName } from "./InboxName";
 import type { Link } from "./Link";
 import type { Part } from "./Part";
+import type { Release } from "./Release";
 import type { Timestamp } from "./Timestamp";
 
 /**
@@ -47,6 +48,10 @@ links: Array<Link>,
  * Extracted codes, primary first.
  */
 codes: Array<Code>, 
+/**
+ * Every release of this message, oldest first.
+ */
+releases: Array<Release>, 
 /**
  * The code of the first MIME defect, such as `invalid_base64`.
  */

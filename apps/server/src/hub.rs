@@ -47,6 +47,12 @@ pub enum Event {
     InboxChanged {
         inbox: InboxName,
     },
+    /// A release ran, whatever the relay answered.
+    MessageReleased {
+        id: Id,
+        release_id: Id,
+        ok: bool,
+    },
 }
 
 impl Event {
@@ -61,6 +67,7 @@ impl Event {
             Self::MessageUpdated { .. } => "message.updated",
             Self::MessageDeleted { .. } => "message.deleted",
             Self::InboxChanged { .. } => "inbox.changed",
+            Self::MessageReleased { .. } => "message.released",
         }
     }
 
@@ -75,6 +82,7 @@ impl Event {
             Self::MessageUpdated { inbox, .. }
             | Self::MessageDeleted { inbox, .. }
             | Self::InboxChanged { inbox } => Topic::Inbox(inbox.clone()),
+            Self::MessageReleased { id, .. } => Topic::Message(*id),
         }
     }
 
@@ -503,6 +511,10 @@ mod tests {
             );
             let data = event.data_for(topic);
             let parsed = match (event, topic) {
+                (Event::MessageReleased { .. }, _) => {
+                    serde_json::from_value::<events::MessageReleased>(data.clone())
+                        .map(|v| serde_json::to_value(v).unwrap())
+                }
                 (_, Topic::Message(_)) => {
                     serde_json::from_value::<events::MessageRef>(data.clone())
                         .map(|v| serde_json::to_value(v).unwrap())
@@ -534,6 +546,11 @@ mod tests {
                 ids: vec![id()],
             },
             Event::InboxChanged { inbox: shop() },
+            Event::MessageReleased {
+                id: id(),
+                release_id: id(),
+                ok: true,
+            },
             updated.clone(),
         ] {
             for topic in event.topics() {

@@ -212,6 +212,9 @@ pub enum StoreError {
     InsufficientStorage,
     #[error("the ingest queue is full")]
     Busy,
+    /// A tag change would leave a message with more than 32 tags.
+    #[error("a message would have more than {} tags", mailroom_mail::MAX_TAGS)]
+    TooManyTags,
     #[error("storage I/O failed: {0}")]
     Io(#[from] std::io::Error),
     #[error("the database failed: {0}")]

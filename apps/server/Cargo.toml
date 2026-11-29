@@ -31,6 +31,7 @@ clap.workspace = true
 directories.workspace = true
 futures-util.workspace = true
 jiff.workspace = true
+lettre.workspace = true
 mailroom-api.workspace = true
 mailroom-mail.workspace = true
 mailroom-smtp.workspace = true
@@ -50,7 +51,6 @@ utoipa-axum.workspace = true
 
 [dev-dependencies]
 http-body-util = "0.1"
-lettre.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
 tokio = { workspace = true, features = ["test-util"] }

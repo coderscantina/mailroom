@@ -244,6 +244,98 @@
         }
       }
     },
+    "/api/inboxes/{inbox}/rules": {
+      "get": {
+        "tags": [
+          "inboxes"
+        ],
+        "summary": "The inbox's tag rules in the order they run.",
+        "operationId": "rules",
+        "parameters": [
+          {
+            "name": "inbox",
+            "in": "path",
+            "description": "The inbox name, normalized",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The rules",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, `not_found` for an unknown inbox",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "inboxes"
+        ],
+        "summary": "Replaces the inbox's tag rules, creating the inbox as a first mail would. Rules apply to\nthe next message and never retag stored mail. A rule with a bad query fails with\n`invalid_query` and `details.rule`, its index.",
+        "operationId": "put_rules",
+        "parameters": [
+          {
+            "name": "inbox",
+            "in": "path",
+            "description": "The inbox name, normalized",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleList"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The rules as stored, tags normalized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/info": {
       "get": {
         "tags": [
@@ -487,7 +579,7 @@
         "tags": [
           "messages"
         ],
-        "summary": "Sets the read flag of the messages named by `ids` or matched by `q`.",
+        "summary": "Sets the read flag and adds or removes tags of the messages named by `ids` or matched by\n`q`. A tag change that would leave a message with more than 32 tags changes nothing.",
         "operationId": "patch",
         "requestBody": {
           "content": {
@@ -907,6 +999,67 @@
         }
       }
     },
+    "/api/messages/{id}/release": {
+      "post": {
+        "tags": [
+          "messages"
+        ],
+        "summary": "Sends the message to the relay from `config.toml`, unchanged apart from an optional\n`From` and subject prefix. Recipients default to the envelope recipients, and each has to\npass the allowlist before anything connects. The release is recorded on the message\nwhatever the relay answers; a refusal is `relay_failed` with the relay's reply.",
+        "operationId": "release",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "A message id, or `latest`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "inbox",
+            "in": "query",
+            "description": "With the id `latest`: the newest message of this inbox.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The relay took the message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Release"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/openapi.json": {
       "get": {
         "tags": [
@@ -979,6 +1132,48 @@
         "responses": {
           "204": {
             "description": "Signed out"
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tags": {
+      "get": {
+        "tags": [
+          "messages"
+        ],
+        "summary": "Tags with how many messages carry them, sorted by name.",
+        "operationId": "tags",
+        "parameters": [
+          {
+            "name": "inbox",
+            "in": "query",
+            "description": "Only tags of this inbox's mail.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The tags",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagList"
+                }
+              }
+            }
           },
           "default": {
             "description": "An error",
@@ -1786,7 +1981,8 @@
               "attachments",
               "envelope",
               "links",
-              "codes"
+              "codes",
+              "releases"
             ],
             "properties": {
               "attachments": {
@@ -1853,6 +2049,13 @@
                   "$ref": "#/components/schemas/Part"
                 },
                 "description": "The parts tree: one root, `0` for a multipart message and `1` for a single part."
+              },
+              "releases": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Release"
+                },
+                "description": "Every release of this message, oldest first."
               },
               "smtp_username": {
                 "type": [
@@ -2052,8 +2255,19 @@
       },
       "MessagesPatch": {
         "type": "object",
-        "description": "`PATCH /api/messages`: change the read flag of the messages named by `ids` or matched by\n`q`, never both. `q` may be empty, which selects every message, or every one in `inbox`.",
+        "description": "`PATCH /api/messages`: change the read flag and the tags of the messages named by `ids` or\nmatched by `q`, never both. `q` may be empty, which selects every message, or every one in `inbox`.",
         "properties": {
+          "add_tags": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Tags to add, at most 32. A message that would end up with more than 32 is refused.",
+            "default": null
+          },
           "ids": {
             "type": [
               "array",
@@ -2088,6 +2302,17 @@
               "boolean",
               "null"
             ],
+            "default": null
+          },
+          "remove_tags": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Tags to remove, at most 32.",
             "default": null
           },
           "tz": {
@@ -2327,12 +2552,28 @@
       },
       "RelayInfo": {
         "type": "object",
+        "description": "The release relay from `config.toml`. The password is never part of it.",
         "required": [
           "host",
           "port",
-          "tls"
+          "tls",
+          "allowed_recipients"
         ],
         "properties": {
+          "allowed_recipients": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Recipient patterns a release has to pass, `*` for any run of characters. Empty lets\nevery recipient through."
+          },
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The `From` a release sends when the request names none. Null keeps the message's own."
+          },
           "host": {
             "type": "string"
           },
@@ -2340,6 +2581,13 @@
             "type": "integer",
             "format": "int32",
             "minimum": 0
+          },
+          "subject_prefix": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The subject prefix a release adds when the request names none."
           },
           "tls": {
             "$ref": "#/components/schemas/TlsMode"
@@ -2352,6 +2600,86 @@
           }
         }
       },
+      "Release": {
+        "type": "object",
+        "description": "One release of a message, kept on it and shown in the reader.",
+        "required": [
+          "id",
+          "at",
+          "to",
+          "ok",
+          "reply"
+        ],
+        "properties": {
+          "at": {
+            "$ref": "#/components/schemas/Timestamp"
+          },
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The `From` the release sent, null when the message kept its own."
+          },
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "ok": {
+            "type": "boolean",
+            "description": "The relay accepted the message."
+          },
+          "reply": {
+            "type": "string",
+            "description": "The relay's last SMTP reply, or why it could not be reached."
+          },
+          "subject_prefix": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "to": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ReleaseRequest": {
+        "type": "object",
+        "description": "`POST /api/messages/{id}/release`. Each field left out takes the relay's default.",
+        "properties": {
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Replaces the `From` header and the envelope sender, such as `QA <qa@example.test>`.",
+            "default": null
+          },
+          "subject_prefix": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Put in front of the subject.",
+            "default": null
+          },
+          "to": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "At most 50. Default: the envelope recipients.",
+            "default": null
+          }
+        },
+        "additionalProperties": false
+      },
       "Resync": {
         "type": "object",
         "description": "`resync`: the stream could not replay this topic. Re-read it.",
@@ -2363,6 +2691,44 @@
             "type": "string"
           }
         }
+      },
+      "Rule": {
+        "type": "object",
+        "description": "A tag rule: mail arriving in the inbox that matches `q` gets `tags`. Rules run at ingest\nin order, after plus-address and `X-Tags` tags.",
+        "required": [
+          "q",
+          "tags"
+        ],
+        "properties": {
+          "q": {
+            "type": "string",
+            "description": "A query in the search language. Empty matches every message."
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Normalized like every tag name. At least one."
+          }
+        },
+        "additionalProperties": false
+      },
+      "RuleList": {
+        "type": "object",
+        "description": "`GET` and `PUT /api/inboxes/{inbox}/rules`: the inbox's rules in the order they run. A\n`PUT` replaces them as a whole.",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Rule"
+            }
+          }
+        },
+        "additionalProperties": false
       },
       "SessionRequest": {
         "type": "object",
@@ -2394,6 +2760,39 @@
           },
           "tls": {
             "$ref": "#/components/schemas/TlsMode"
+          }
+        }
+      },
+      "TagCount": {
+        "type": "object",
+        "description": "One tag and how many messages carry it.",
+        "required": [
+          "name",
+          "count"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "TagList": {
+        "type": "object",
+        "description": "`GET /api/tags`: tags with message counts, sorted by name.",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TagCount"
+            }
           }
         }
       },

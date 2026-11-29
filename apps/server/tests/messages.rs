@@ -310,3 +310,78 @@ async fn read_flags_and_deletes_change_the_counts_and_publish_events() {
         "{names:?}"
     );
 }
+
+#[tokio::test]
+async fn rules_put_over_http_tag_the_next_message_and_name_a_bad_rule() {
+    let app = app().await;
+    let bad = json!({ "items": [
+        { "q": "subject:reset", "tags": ["auth"] },
+        { "q": "form:alice", "tags": ["x"] },
+    ] });
+    let answer = app.json(Method::PUT, "/api/inboxes/shop/rules", bad).await;
+    assert_eq!(answer.status, StatusCode::BAD_REQUEST);
+    let error = &answer.json()["error"];
+    assert_eq!(error["code"], "invalid_query");
+    assert_eq!(error["details"]["rule"], 1);
+    assert_eq!(error["details"]["position"], 0);
+
+    let good = json!({ "items": [{ "q": "subject:reset", "tags": ["Password Reset"] }] });
+    let answer = app.json(Method::PUT, "/api/inboxes/Shop/rules", good).await;
+    assert_eq!(
+        answer.json()["items"],
+        json!([{ "q": "subject:reset", "tags": ["password-reset"] }])
+    );
+    let stored = app.get("/api/inboxes/shop/rules").await.json();
+    assert_eq!(stored["items"][0]["tags"], json!(["password-reset"]));
+    assert_eq!(
+        app.get("/api/inboxes/nobody/rules").await.status,
+        StatusCode::NOT_FOUND
+    );
+
+    let id = app.post("laravel-password-reset", "?inbox=shop").await;
+    let detail = app.get(&format!("/api/messages/{id}")).await.json();
+    assert_eq!(detail["tags"], json!(["password-reset"]));
+    assert_eq!(detail["releases"], json!([]));
+    let tags = app.get("/api/tags?inbox=shop").await.json();
+    assert_eq!(
+        tags,
+        json!({ "items": [{ "name": "password-reset", "count": 1 }] })
+    );
+}
+
+#[tokio::test]
+async fn patch_adds_and_removes_tags_and_refuses_more_than_32() {
+    let app = app().await;
+    let id = app.post("x-tags-and-x-inbox", "").await;
+    let before = app.get(&format!("/api/messages/{id}")).await.json()["tags"].clone();
+    let first = before[0].as_str().unwrap().to_owned();
+    let mut events = app.state.hub.subscribe();
+
+    let change = json!({ "ids": [id], "add_tags": ["Needs Review"], "remove_tags": [first] });
+    let answer = app.json(Method::PATCH, "/api/messages", change).await;
+    assert_eq!(answer.json(), json!({ "updated": 1 }));
+    let tags = app.get(&format!("/api/messages/{id}")).await.json()["tags"].clone();
+    let tags: Vec<&str> = tags
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t.as_str().unwrap())
+        .collect();
+    assert!(!tags.contains(&first.as_str()));
+    assert_eq!(tags.last(), Some(&"needs-review"));
+    let event = events.recv().await.unwrap().event.clone();
+    assert!(matches!(event, Event::MessageUpdated { .. }), "{event:?}");
+
+    let many: Vec<String> = (0..32).map(|n| format!("t{n}")).collect();
+    let answer = app
+        .json(
+            Method::PATCH,
+            "/api/messages",
+            json!({ "ids": [id], "add_tags": many }),
+        )
+        .await;
+    assert_eq!(answer.status, StatusCode::BAD_REQUEST);
+    assert_eq!(answer.json()["error"]["details"]["field"], "add_tags");
+    let after = app.get(&format!("/api/messages/{id}")).await.json()["tags"].clone();
+    assert_eq!(after.as_array().unwrap().len(), tags.len());
+}

@@ -7,6 +7,7 @@ mod error;
 mod events;
 mod extract;
 mod messages;
+mod tagging;
 mod web;
 
 use std::net::SocketAddr;
@@ -75,6 +76,9 @@ fn api_routes() -> OpenApiRouter<Ctx> {
         .routes(routes!(messages::html))
         .routes(routes!(messages::part))
         .routes(routes!(messages::delete_inbox))
+        .routes(routes!(tagging::tags))
+        .routes(routes!(tagging::rules, tagging::put_rules))
+        .routes(routes!(tagging::release))
         .routes(routes!(api::sign_in, api::sign_out))
         .routes(routes!(events::events))
         .routes(routes!(extract::links))
