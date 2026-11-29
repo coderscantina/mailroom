@@ -217,7 +217,8 @@
   --shell-canvas-inset: 10px;
   /* Top-bar chips, the user avatar and the sidebar search field. */
   --shell-control-height: 38px;
-  --shell-nav-row: 44px;
+  /* A sidebar row: an inbox, the all-inboxes entry. Only the sidebar reads it. */
+  --shell-nav-row: 28px;
   /* The canvas's horizontal padding, separate from the vertical gutter so a
      phone can give the content its two missing columns back without also
      squashing it vertically. Reading length is set by the horizontal padding;
@@ -259,7 +260,7 @@
   --shell-gutter: 1.25rem;
   --shell-canvas-inset: 8px;
   --shell-control-height: 34px;
-  --shell-nav-row: 40px;
+  --shell-nav-row: 26px;
   --shell-page-x: 1.5rem;
   --shell-row-gap: 1px;
   --table-row: 42px;

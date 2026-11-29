@@ -53,7 +53,7 @@ const openPalette = (event: MouseEvent) => {
       <button
         type="button"
         data-demo="jump"
-        class="flex h-shell-nav w-full cursor-pointer items-center gap-3 rounded-control bg-fill pr-2 pl-3 text-sm text-muted transition-colors duration-150 ease-butter hover:bg-fill-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        class="flex h-shell-control w-full cursor-pointer items-center gap-3 rounded-control bg-fill pr-2 pl-3 text-sm text-muted transition-colors duration-150 ease-butter hover:bg-fill-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         :aria-keyshortcuts="IS_MAC ? 'Meta+K' : 'Control+K'"
         @click="openPalette"
       >
