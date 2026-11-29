@@ -4,19 +4,21 @@ Updated 2026-11-29. Read by agents at the start of a thread; rewrite it before h
 
 ## Branches
 
-- `main`: milestones 01 to 05 (wave 3 done), SIGTERM shutdown, and trace headers out of the search index with a one-time rebuild on start. No other branches or worktrees. No remote until milestone 11 passes.
+- `main`: milestones 01 to 05 (wave 3 done), SIGTERM shutdown, trace headers out of the search index, and `MAILROOM_E2E_PORT_OFFSET` for parallel e2e runs. No remote until milestone 11 passes.
+- `integration/w4`: wave 4 integration branch, at `main` so far. Task branches merge here, then the wave merges into `main`.
+- Wave 4 task branches, each in `.claude/worktrees/<task>` with its own `target/` and e2e port offset: `task/w4-m06` (offset 200), `task/w4-m07` (300, Fable high), `task/w4-m08` (400), `task/w4-m09` (500), `task/w4-m10` (600), `task/w4-polish` (700, Sonnet). Migrations: 07 takes 0004, 08 takes 0005, 09 takes 0006.
 
 ## Uncommitted work
 
-None.
+Only in the wave 4 worktrees, owned by their agents.
 
 ## Running
 
-None.
+- Six wave 4 agents, one per task branch above.
 
 ## Waiting on Mike
 
-None.
+- Scores for the wave 3 rating page: https://claude.ai/artifact/XFtDLhZnhPXY6yC7TrptVP
 
 ## Settled on 2026-11-29
 
@@ -33,6 +35,6 @@ None.
 
 ## Next
 
-1. The wave 3 rating page for the surfaces above, from the [m05 report](evidence/m05-extraction-wait-and-assert.md) and the [m04 report](evidence/m04-inbox-and-reader.md).
-2. Wave 4: 06, 07 (Fable), 08, 09, 10 and the polish task in parallel.
+1. Merge each wave 4 task into `integration/w4` as it finishes, regenerate types, run the full suite, then the wave 4 rating page (with the three logo variants) and merge into `main`.
+2. Fix wave 3 rating items under 8.
 3. Wave 5: milestone 11, then the GitHub remote and the first release on Mike's go.
