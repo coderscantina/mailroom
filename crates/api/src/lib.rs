@@ -5,11 +5,15 @@
 mod error;
 pub mod events;
 pub mod export;
+mod message;
 mod resources;
 mod scalar;
 mod server;
 
 pub use error::{ApiError, ErrorBody, ErrorCode};
+pub use message::{
+    Attachment, Deleted, Disposition, Envelope, Header, MessageDetail, MessagesPatch, Part, Updated,
+};
 pub use resources::{Address, InboxList, InboxSummary, MessageSummary, Page};
 pub use scalar::{Id, InboxName, InvalidId, Timestamp};
 pub use server::{

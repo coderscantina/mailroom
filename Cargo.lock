@@ -1251,6 +1251,7 @@ dependencies = [
  "jiff",
  "lettre",
  "mailroom-api",
+ "mailroom-mail",
  "mailroom-smtp",
  "mailroom-store",
  "mime_guess",
@@ -1282,6 +1283,7 @@ dependencies = [
 name = "mailroom-store"
 version = "0.0.0"
 dependencies = [
+ "base64 0.23.1",
  "fastrand",
  "fs4",
  "jiff",

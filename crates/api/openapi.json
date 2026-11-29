@@ -88,6 +88,121 @@
         }
       }
     },
+    "/api/inboxes/{inbox}": {
+      "delete": {
+        "tags": [
+          "inboxes"
+        ],
+        "summary": "Deletes the inbox, its settings and its mail.",
+        "operationId": "delete_inbox",
+        "parameters": [
+          {
+            "name": "inbox",
+            "in": "path",
+            "description": "The inbox name, normalized",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/inboxes/{inbox}/messages": {
+      "get": {
+        "tags": [
+          "messages"
+        ],
+        "summary": "The messages of one inbox, as `/api/messages` with `inbox:<inbox>` added to `q`. An\nunknown inbox is an empty page.",
+        "operationId": "inbox_messages",
+        "parameters": [
+          {
+            "name": "inbox",
+            "in": "path",
+            "description": "The inbox name, normalized",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "A query in the search language. Empty matches every message.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "description": "An IANA zone or a fixed offset like `+01:00`, for dates in `q`. Default `UTC`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "1 to 500, default 50.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "description": "The `next_cursor` of the previous page.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of messages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_MessageSummary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/info": {
       "get": {
         "tags": [
@@ -104,6 +219,527 @@
                   "$ref": "#/components/schemas/Info"
                 }
               }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/messages": {
+      "get": {
+        "tags": [
+          "messages"
+        ],
+        "summary": "Messages matching `q` across every inbox, newest first.",
+        "operationId": "search",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "A query in the search language. Empty matches every message.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "description": "An IANA zone or a fixed offset like `+01:00`, for dates in `q`. Default `UTC`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "1 to 500, default 50.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "description": "The `next_cursor` of the previous page.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of messages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_MessageSummary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "messages"
+        ],
+        "summary": "Ingests one message without SMTP. It routes like SMTP: an `X-Inbox` header wins, then\n`?inbox=`, then `default`.",
+        "operationId": "ingest",
+        "parameters": [
+          {
+            "name": "inbox",
+            "in": "query",
+            "description": "The inbox, when the message has no X-Inbox header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "The envelope sender. Default: the From address",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Envelope recipients, repeatable. Default: every To, Cc and Bcc address",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The message as sent",
+          "content": {
+            "message/rfc822": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSummary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "messages"
+        ],
+        "summary": "Deletes the messages named by `ids` or matched by `q`, permanently.",
+        "operationId": "delete_many",
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "description": "Comma-separated message ids, at most 100.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "A search query. Empty with `inbox` clears that inbox.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "inbox",
+            "in": "query",
+            "description": "Limits `q` to one inbox.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "How many messages went",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deleted"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "messages"
+        ],
+        "summary": "Sets the read flag of the messages named by `ids` or matched by `q`.",
+        "operationId": "patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessagesPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "How many messages changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Updated"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/messages/{id}": {
+      "get": {
+        "tags": [
+          "messages"
+        ],
+        "summary": "One message. `latest` is the newest, of `inbox` when given.",
+        "operationId": "detail",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "A message id, or `latest`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "inbox",
+            "in": "query",
+            "description": "With the id `latest`: the newest message of this inbox.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageDetail"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "messages"
+        ],
+        "summary": "Deletes one message, permanently.",
+        "operationId": "delete_one",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "A message id, or `latest`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "inbox",
+            "in": "query",
+            "description": "With the id `latest`: the newest message of this inbox.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/messages/{id}/html": {
+      "get": {
+        "tags": [
+          "messages"
+        ],
+        "summary": "The HTML body for the sandboxed viewer: `cid:` images inlined, links opening in a new\ntab, scripts never run and remote images only with `remote=1`.",
+        "operationId": "html",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "A message id, or `latest`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "inbox",
+            "in": "query",
+            "description": "With the id `latest`: the newest message of this inbox.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "remote",
+            "in": "query",
+            "description": "`1` lets the viewer load remote images.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The HTML body",
+            "content": {
+              "text/html": {}
+            }
+          },
+          "default": {
+            "description": "An error, `not_found` without an HTML part",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/messages/{id}/parts/{part}": {
+      "get": {
+        "tags": [
+          "messages"
+        ],
+        "summary": "One part's decoded body, with the part's own content type.",
+        "operationId": "part",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "A message id, or `latest`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "part",
+            "in": "path",
+            "description": "The dotted MIME path, such as `2.1`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "inbox",
+            "in": "query",
+            "description": "With the id `latest`: the newest message of this inbox.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "download",
+            "in": "query",
+            "description": "`1` sends it as a file to save.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The decoded part"
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/messages/{id}/raw": {
+      "get": {
+        "tags": [
+          "messages"
+        ],
+        "summary": "The stored bytes, unchanged.",
+        "operationId": "raw",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "A message id, or `latest`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "inbox",
+            "in": "query",
+            "description": "With the id `latest`: the newest message of this inbox.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "download",
+            "in": "query",
+            "description": "`1` sends it as a file to save.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The message as received",
+            "content": {
+              "message/rfc822": {}
             }
           },
           "default": {
@@ -282,6 +918,89 @@
           }
         }
       },
+      "Attachment": {
+        "type": "object",
+        "description": "A part that is not a body: every other leaf, and each embedded message as a whole.",
+        "required": [
+          "part",
+          "content_type",
+          "inline",
+          "size",
+          "sha256"
+        ],
+        "properties": {
+          "content_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "content_type": {
+            "type": "string"
+          },
+          "filename": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "inline": {
+            "type": "boolean",
+            "description": "Shown inside the message: it has a content id and is not marked as an attachment."
+          },
+          "part": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "Deleted": {
+        "type": "object",
+        "description": "`DELETE /api/messages`: how many messages went.",
+        "required": [
+          "deleted"
+        ],
+        "properties": {
+          "deleted": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "Disposition": {
+        "type": "string",
+        "enum": [
+          "inline",
+          "attachment"
+        ]
+      },
+      "Envelope": {
+        "type": "object",
+        "description": "The SMTP envelope. Empty for mail ingested without SMTP and without `?to=`.",
+        "required": [
+          "mail_from",
+          "rcpt_to"
+        ],
+        "properties": {
+          "mail_from": {
+            "type": "string"
+          },
+          "rcpt_to": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "ErrorBody": {
         "type": "object",
         "description": "Every error response body.",
@@ -314,6 +1033,22 @@
           "ingest_busy",
           "insufficient_storage"
         ]
+      },
+      "Header": {
+        "type": "object",
+        "description": "One header line, value unfolded and decoded.",
+        "required": [
+          "name",
+          "value"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        }
       },
       "Health": {
         "type": "object",
@@ -348,6 +1083,11 @@
             "type": "string"
           }
         }
+      },
+      "Id": {
+        "type": "string",
+        "description": "A message id: a ULID, sortable by arrival. Written in uppercase, accepted in any case.",
+        "example": "01JDXK3M8Q2V7T5R9W4Y6Z0ABC"
       },
       "InboxCounts": {
         "type": "object",
@@ -512,6 +1252,89 @@
             "type": "string"
           }
         }
+      },
+      "MessageDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/MessageSummary"
+          },
+          {
+            "type": "object",
+            "required": [
+              "headers",
+              "parts",
+              "attachments",
+              "envelope"
+            ],
+            "properties": {
+              "attachments": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Attachment"
+                },
+                "description": "Every part that is not a body, in tree order."
+              },
+              "client_addr": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The SMTP client's address. Null for mail ingested without SMTP."
+              },
+              "envelope": {
+                "$ref": "#/components/schemas/Envelope"
+              },
+              "headers": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Header"
+                },
+                "description": "Every header in order, RFC 2047 decoded."
+              },
+              "helo": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "html": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The HTML body as sent, decoded. The reader shows `/html`, never this."
+              },
+              "parse_error": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The code of the first MIME defect, such as `invalid_base64`."
+              },
+              "parts": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Part"
+                },
+                "description": "The parts tree: one root, `0` for a multipart message and `1` for a single part."
+              },
+              "smtp_username": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "text": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The text body, decoded. Null when the message has none."
+              }
+            }
+          }
+        ],
+        "description": "`GET /api/messages/{id}`: the summary plus the bodies, the headers, the parts tree and\nwhat the SMTP session knew. Parts are cut from the raw message on read."
       },
       "MessageIds": {
         "type": "object",
@@ -691,6 +1514,281 @@
           }
         }
       },
+      "MessagesPatch": {
+        "type": "object",
+        "description": "`PATCH /api/messages`: change the read flag of the messages named by `ids` or matched by\n`q`, never both. `q` may be empty, which selects every message, or every one in `inbox`.",
+        "properties": {
+          "ids": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/Id"
+            },
+            "default": null
+          },
+          "inbox": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/InboxName",
+                "description": "Limits `q` to one inbox."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "q": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "read": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "default": null
+          },
+          "tz": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The zone for dates in `q`, default `UTC`.",
+            "default": null
+          }
+        },
+        "additionalProperties": false
+      },
+      "Page_MessageSummary": {
+        "type": "object",
+        "description": "One page of a cursor-paginated list, newest first. `next_cursor` is the id to pass as\n`before` for the next page, null on the last one. `total` counts every match across pages.",
+        "required": [
+          "items",
+          "total"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "A message in a list, and the data of the `message.added` event.",
+              "required": [
+                "id",
+                "inbox",
+                "received_at",
+                "to",
+                "cc",
+                "bcc",
+                "reply_to",
+                "subject",
+                "snippet",
+                "size",
+                "attachment_count",
+                "link_count",
+                "code_count",
+                "has_html",
+                "read",
+                "tags"
+              ],
+              "properties": {
+                "attachment_count": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 0
+                },
+                "bcc": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Address"
+                  },
+                  "description": "The `Bcc` header, then envelope recipients in none of To, Cc and Bcc."
+                },
+                "cc": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Address"
+                  }
+                },
+                "code_count": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 0
+                },
+                "date": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Timestamp",
+                      "description": "The `Date` header in UTC, null when missing or unparseable."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "from": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Address"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "has_html": {
+                  "type": "boolean"
+                },
+                "id": {
+                  "$ref": "#/components/schemas/Id"
+                },
+                "inbox": {
+                  "$ref": "#/components/schemas/InboxName"
+                },
+                "link_count": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 0
+                },
+                "message_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Without angle brackets."
+                },
+                "read": {
+                  "type": "boolean"
+                },
+                "received_at": {
+                  "$ref": "#/components/schemas/Timestamp"
+                },
+                "reply_to": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Address"
+                  }
+                },
+                "size": {
+                  "type": "integer",
+                  "format": "int32",
+                  "description": "The raw message in bytes.",
+                  "minimum": 0
+                },
+                "snippet": {
+                  "type": "string",
+                  "description": "At most 200 characters of body text."
+                },
+                "subject": {
+                  "type": "string",
+                  "description": "Empty when the message has none."
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "to": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Address"
+                  }
+                }
+              }
+            }
+          },
+          "next_cursor": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Id"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "Part": {
+        "type": "object",
+        "description": "One node of the parts tree.",
+        "required": [
+          "part",
+          "content_type",
+          "size",
+          "children"
+        ],
+        "properties": {
+          "charset": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The declared charset, lowercased."
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Part"
+            }
+          },
+          "content_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Without angle brackets."
+          },
+          "content_type": {
+            "type": "string",
+            "description": "Lowercase `type/subtype`."
+          },
+          "disposition": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Disposition"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "filename": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "part": {
+            "type": "string",
+            "description": "The dotted MIME path as in IMAP: `1`, `2.1`, and `0` for a multipart root."
+          },
+          "sha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Hex sha256 of the decoded bytes, null for a multipart."
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Decoded bytes, the sum of the children for a multipart.",
+            "minimum": 0
+          }
+        }
+      },
       "RelayInfo": {
         "type": "object",
         "required": [
@@ -776,6 +1874,20 @@
           "starttls",
           "implicit"
         ]
+      },
+      "Updated": {
+        "type": "object",
+        "description": "`PATCH /api/messages`: how many messages changed.",
+        "required": [
+          "updated"
+        ],
+        "properties": {
+          "updated": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
       }
     },
     "securitySchemes": {
