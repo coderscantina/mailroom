@@ -1,0 +1,118 @@
+{
+  "actions": {
+    "close": "Schließen",
+    "retry": "Erneut versuchen"
+  },
+  "shell": {
+    "skipToContent": "Zum Inhalt springen",
+    "mailboxes": "Postfächer",
+    "drawerDescription": "Inboxen und ihre ungelesenen Nachrichten",
+    "openMailboxes": "Postfächer öffnen",
+    "inboxes": "Inboxen",
+    "allInboxes": "Alle Inboxen",
+    "unreadSuffix": "ungelesen",
+    "chaosOn": "Chaos ist an: diese Inbox beantwortet manche SMTP-Befehle mit Fehlern",
+    "inboxesFailed": "Die Inboxen konnten nicht geladen werden.",
+    "smtpListening": "SMTP lauscht auf {addr}",
+    "resizeSidebar": "Seitenleiste in der Breite ändern",
+    "resizeList": "Nachrichtenliste in der Breite ändern"
+  },
+  "inbox": {
+    "messages": "Nachrichten",
+    "searchLabel": "Nachrichten durchsuchen",
+    "search": "{scope} durchsuchen",
+    "allScope": "Alle Inboxen",
+    "emptyAll": "Noch keine Mail",
+    "emptyAllHint": "Richte den SMTP-Server deiner App auf {smtp}. Der SMTP-Benutzername wählt die Inbox.",
+    "emptyOne": "Noch keine Mail in {inbox}",
+    "emptyOneHint": "Sende an SMTP {smtp} mit dem Benutzernamen {inbox}.",
+    "count": "{count} Nachricht in {scope} | {count} Nachrichten in {scope}"
+  },
+  "reader": {
+    "label": "Nachricht",
+    "back": "Nachrichten",
+    "empty": "Keine Nachricht ausgewählt",
+    "emptyHint": "Wähle eine aus der Liste, um sie hier zu lesen.",
+    "missing": "Diese Nachricht ist nicht hier",
+    "missingHint": "Vielleicht wurde sie gelöscht. Zurück zur Liste.",
+    "from": "Von",
+    "to": "An",
+    "code": "Code",
+    "copyCode": "Code {code} kopieren",
+    "copyLink": "Link kopieren",
+    "openLink": "Link in neuem Tab öffnen",
+    "linkKind": "{kind}-Link",
+    "checksPass": "Prüfungen bestanden",
+    "checkFailed": "HTML {score}",
+    "checkFailedBroken": "HTML {score}, {broken} defekt",
+    "release": "An eine echte Adresse weiterleiten",
+    "raw": "Rohe .eml herunterladen",
+    "delete": "Löschen"
+  },
+  "mail": {
+    "today": "Heute",
+    "yesterday": "Gestern",
+    "noSubject": "(kein Betreff)",
+    "attachment": "Anhang",
+    "code": "Code",
+    "link": "Link",
+    "checkFailed": "Prüfung fehlgeschlagen"
+  },
+  "auth": {
+    "title": "Zugangstoken eingeben",
+    "description": "Dieses Mailroom ist von anderen Rechnern erreichbar und fragt deshalb nach dem Token, mit dem es gestartet wurde.",
+    "token": "Zugangstoken",
+    "signIn": "Anmelden",
+    "signOut": "Abmelden",
+    "wrongToken": "Dieses Token stimmt nicht.",
+    "failed": "Die Anmeldung ist fehlgeschlagen. Läuft Mailroom?"
+  },
+  "appearance": {
+    "label": "Darstellung",
+    "theme": "Farbschema",
+    "light": "Hell",
+    "dark": "Dunkel",
+    "system": "System",
+    "accent": "Akzentfarbe",
+    "accents": {
+      "indigo": "Indigo",
+      "blue": "Blau",
+      "violet": "Violett",
+      "rose": "Rosé",
+      "orange": "Orange",
+      "amber": "Bernstein",
+      "emerald": "Smaragd",
+      "cyan": "Cyan"
+    },
+    "density": "Dichte",
+    "comfortable": "Großzügig",
+    "compact": "Kompakt",
+    "language": "Sprache"
+  },
+  "commandPalette": {
+    "title": "Befehlspalette",
+    "description": "Zu einer Inbox springen oder eine Aktion ausführen",
+    "open": "Befehlspalette öffnen",
+    "jump": "Springen zu …",
+    "placeholder": "Zu einer Inbox oder Aktion springen",
+    "inboxPlaceholder": "Zu einer Inbox springen",
+    "empty": "Nichts gefunden.",
+    "results": "Ergebnisse",
+    "actions": "Aktionen",
+    "lightMode": "Zum hellen Farbschema wechseln",
+    "darkMode": "Zum dunklen Farbschema wechseln",
+    "otherLanguage": "Switch to English"
+  },
+  "shortcuts": {
+    "title": "Tastenkürzel",
+    "description": "Alle Tasten, die dieser Bildschirm kennt.",
+    "empty": "Hier gibt es keine Tastenkürzel.",
+    "help": "Tastenkürzel anzeigen",
+    "search": "Nachrichten durchsuchen",
+    "clearSearch": "Suche leeren und Feld verlassen",
+    "jumpToInbox": "Zu einer Inbox springen",
+    "scopes": {
+      "global": "Überall"
+    }
+  }
+}

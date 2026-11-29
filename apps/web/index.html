@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>Mailroom</title>
+    <script>
+      // Before first paint, so nobody sees a light flash or the default accent first. Dark is
+      // the default (docs/design.md). Shares keys and values with src/composables/useColorMode.ts,
+      // useAccentColor.ts and useDensity.ts.
+      try {
+        var mode = localStorage.getItem('mailroom:color-mode')
+        var dark = mode === 'light' ? false : mode === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : true
+        document.documentElement.classList.toggle('dark', dark)
+        document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
+        var accent = localStorage.getItem('mailroom:accent')
+        if (accent && /^[a-z]+$/.test(accent)) document.documentElement.dataset.accent = accent
+        var density = localStorage.getItem('mailroom:density')
+        if (density === 'compact') document.documentElement.dataset.density = density
+      } catch (_) {
+        document.documentElement.classList.add('dark')
+      }
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

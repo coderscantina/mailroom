@@ -1,0 +1,53 @@
+<script setup lang="ts">
+// Ported from prototypes/inbox/src/mail/ReaderActions.vue.
+import Icon from '~/components/Icon.vue'
+import { Button } from '~/components/ui/button'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '~/components/ui/tooltip'
+import { type MessageKey, useI18n } from '~/plugins/i18n'
+
+const emit = defineEmits<{ release: []; raw: []; delete: [] }>()
+
+const { t } = useI18n()
+
+const actions: { id: 'release' | 'raw' | 'delete'; icon: string; label: MessageKey; key?: string }[] = [
+  { id: 'release', icon: 'lucide:forward', label: 'reader.release' },
+  { id: 'raw', icon: 'lucide:file-code-2', label: 'reader.raw' },
+  { id: 'delete', icon: 'lucide:trash-2', label: 'reader.delete', key: 'E' },
+]
+
+const fire = (id: 'release' | 'raw' | 'delete') => {
+  if (id === 'release') emit('release')
+  else if (id === 'raw') emit('raw')
+  else emit('delete')
+}
+</script>
+
+<template>
+  <TooltipProvider :delay-duration="300">
+    <div class="flex shrink-0 items-center gap-0.5">
+      <Tooltip
+        v-for="action in actions"
+        :key="action.id"
+      >
+        <TooltipTrigger as-child>
+          <Button
+            variant="ghost"
+            size="icon"
+            class="text-muted hover:text-primary"
+            :aria-label="t(action.label)"
+            @click="fire(action.id)"
+          >
+            <Icon :name="action.icon" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom">
+          {{ t(action.label) }}
+          <kbd
+            v-if="action.key"
+            class="ml-1.5 rounded-sm bg-fill-strong px-1 text-2xs"
+          >{{ action.key }}</kbd>
+        </TooltipContent>
+      </Tooltip>
+    </div>
+  </TooltipProvider>
+</template>
