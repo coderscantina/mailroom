@@ -7,6 +7,16 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+encoding_rs.workspace = true
+html-escape.workspace = true
+jiff.workspace = true
+mail-parser = { workspace = true, features = ["full_encoding"] }
+mailroom-api.workspace = true
+memchr.workspace = true
+sha2.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
 
 [lints]
 workspace = true

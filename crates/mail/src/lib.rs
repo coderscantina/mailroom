@@ -1,1 +1,14 @@
-//! MIME parsing, the stored summary, extraction, tag rules and the search parser. Milestone 02 builds parse and summary.
+//! What Mailroom makes of a message: MIME parsing, the stored summary, text lines, tags and
+//! the search language. The rules are in `docs/contracts/mail-model.md`, and the fixture
+//! corpus in `fixtures/mail` holds one expected result per rule.
+
+mod decode;
+mod params;
+mod parse;
+pub mod search;
+mod tags;
+mod text;
+
+pub use parse::{Attachment, Disposition, Ingest, Mail, ParseError, Part};
+pub use tags::{MAX_TAGS, merge_tags, normalize_tag};
+pub use text::{html_lines, text_lines};
