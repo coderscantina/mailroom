@@ -8,7 +8,7 @@ use std::io::{BufRead as _, BufReader};
 use std::net::SocketAddr;
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use common::{eml, mailer, send};
 use jiff::tz::TimeZone;
@@ -41,10 +41,10 @@ async fn killing_the_server_during_ingest_loses_no_acknowledged_message() {
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
-    let log = BufReader::new(server.stderr.take().unwrap());
-    let smtp: SocketAddr = log
+    let mut log = BufReader::new(server.stderr.take().unwrap())
         .lines()
-        .map_while(Result::ok)
+        .map_while(Result::ok);
+    let smtp: SocketAddr = log
         .find_map(|line| {
             line.split_once("SMTP listening on ")
                 .map(|(_, addr)| addr.trim().to_owned())
@@ -52,6 +52,8 @@ async fn killing_the_server_during_ingest_loses_no_acknowledged_message() {
         .expect("the server logs its SMTP address")
         .parse()
         .unwrap();
+    // Keeps reading, so the server never writes its log into a closed pipe.
+    std::thread::spawn(move || log.for_each(drop));
 
     let acknowledged: Arc<Mutex<Vec<Id>>> = Arc::default();
     let senders: Vec<_> = (0..SENDERS)
@@ -77,7 +79,9 @@ async fn killing_the_server_during_ingest_loses_no_acknowledged_message() {
         })
         .collect();
 
+    let deadline = Instant::now() + Duration::from_secs(60);
     while acknowledged.lock().unwrap().len() < KILL_AFTER {
+        assert!(Instant::now() < deadline, "the senders stalled");
         tokio::time::sleep(Duration::from_millis(1)).await;
     }
     server.kill().unwrap();

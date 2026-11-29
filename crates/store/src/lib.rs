@@ -54,7 +54,8 @@ impl Default for StoreOptions {
 }
 
 /// Storage settings without a flag. The defaults are the values milestone 02 measured
-/// against the targets; `mailroom-workload` varies them.
+/// against the targets (docs/evidence/m02-workspace-storage-and-ingest.md);
+/// `mailroom-workload` varies them.
 #[derive(Debug, Clone)]
 pub struct Tuning {
     /// zstd level for raw messages.
@@ -77,8 +78,6 @@ pub struct Tuning {
     /// `synchronous = FULL`: sync the log on every commit, which also survives power loss.
     /// Off, a commit survives the process being killed, which is what the contract asks.
     pub full_sync: bool,
-    /// SQLite page size in bytes, for a database this open creates.
-    pub page_size: u32,
     /// FTS5 `automerge`: how many index segments of one size may pile up before commits
     /// start merging them, a little with each commit. 0 turns that off, and FTS5 then merges
     /// 16 segments in one go, which stalls ingest for up to seconds.
@@ -86,16 +85,13 @@ pub struct Tuning {
     /// FTS5 `deletemerge`: the share of deleted entries, in percent, from which a segment
     /// is merged to drop them.
     pub fts_deletemerge: u32,
-    /// FTS5 `hashsize`: index data a transaction holds in memory before it writes a
-    /// segment, in KiB.
-    pub fts_hash_kib: u32,
 }
 
 impl Default for Tuning {
     fn default() -> Self {
         Self {
             zstd_level: 3,
-            writer_cache_kib: 8 * 1024,
+            writer_cache_kib: 4 * 1024,
             reader_cache_kib: 2 * 1024,
             mmap_bytes: 0,
             readers: 4,
@@ -103,10 +99,8 @@ impl Default for Tuning {
             queue_bytes: 64 * 1024 * 1024,
             wal_autocheckpoint_pages: 4000,
             full_sync: false,
-            page_size: 4096,
             fts_automerge: 8,
             fts_deletemerge: 50,
-            fts_hash_kib: 4096,
         }
     }
 }
@@ -281,7 +275,6 @@ impl Store {
         let mut writer = connect
             .clone()
             .create_if_missing(true)
-            .page_size(tuning.page_size)
             // Incremental vacuum has to be chosen before the first table exists.
             .auto_vacuum(SqliteAutoVacuum::Incremental)
             .journal_mode(SqliteJournalMode::Wal)

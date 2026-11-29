@@ -19,6 +19,10 @@ use crate::{Committed, Envelope, IngestedMessage, Purged, Result, Retention, Sto
 /// milestone 02: 500 deletes take about 5 ms, so ingest never waits long behind a purge.
 const PURGE_BATCH: u32 = 500;
 
+/// Index data FTS5 holds in memory before it writes a segment. A full batch of text-heavy
+/// mail stays below it, so a commit writes one segment.
+const FTS_HASH_BYTES: i64 = 4 * 1024 * 1024;
+
 /// Gives up to 4,096 free pages (16 MiB) back to the file system. Run once per idle
 /// retention pass, so a large purge shrinks the file over a few minutes without a long lock.
 const VACUUM: &str = "PRAGMA incremental_vacuum(4096)";
@@ -125,7 +129,7 @@ impl Writer {
         for (option, value) in [
             ("automerge", i64::from(tuning.fts_automerge)),
             ("deletemerge", i64::from(tuning.fts_deletemerge)),
-            ("hashsize", i64::from(tuning.fts_hash_kib) * 1024),
+            ("hashsize", FTS_HASH_BYTES),
         ] {
             sqlx::query("INSERT INTO search (search, rank) VALUES (?, ?)")
                 .bind(option)

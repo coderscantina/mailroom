@@ -161,13 +161,9 @@ struct TuningArgs {
     #[arg(long)]
     full_sync: bool,
     #[arg(long)]
-    page_size: Option<u32>,
-    #[arg(long)]
     fts_automerge: Option<u32>,
     #[arg(long)]
     fts_deletemerge: Option<u32>,
-    #[arg(long)]
-    fts_hash_kib: Option<u32>,
 }
 
 impl TuningArgs {
@@ -184,10 +180,8 @@ impl TuningArgs {
                     .wal_pages
                     .unwrap_or(defaults.wal_autocheckpoint_pages),
                 full_sync: self.full_sync,
-                page_size: self.page_size.unwrap_or(defaults.page_size),
                 fts_automerge: self.fts_automerge.unwrap_or(defaults.fts_automerge),
                 fts_deletemerge: self.fts_deletemerge.unwrap_or(defaults.fts_deletemerge),
-                fts_hash_kib: self.fts_hash_kib.unwrap_or(defaults.fts_hash_kib),
                 ..defaults
             },
             ..StoreOptions::default()
