@@ -14,8 +14,8 @@ use crate::clock::Clock;
 use crate::config::ServeArgs;
 use crate::state::State;
 
-/// `mailroom serve`: builds the state, runs SMTP and HTTP until ctrl-c or until one of them
-/// fails, then stops both and waits for them to drain.
+/// `mailroom serve`: builds the state, runs SMTP and HTTP until ctrl-c, SIGTERM or until one
+/// of them fails, then stops both and waits for them to drain.
 pub async fn serve(args: ServeArgs) -> anyhow::Result<()> {
     // Before anything binds: a public bind without a token refuses to start.
     let access = http::Access::from_args(&args)?;
@@ -28,7 +28,7 @@ pub async fn serve(args: ServeArgs) -> anyhow::Result<()> {
     tasks.spawn(http::serve(state.clone(), access));
 
     let mut result = tokio::select! {
-        signal = tokio::signal::ctrl_c() => signal.map_err(anyhow::Error::from),
+        signal = stop_signal() => signal,
         Some(done) = tasks.join_next() => done.map_err(anyhow::Error::from).and_then(|r| r),
     };
     tracing::info!("shutting down");
@@ -40,4 +40,20 @@ pub async fn serve(args: ServeArgs) -> anyhow::Result<()> {
     // Checkpoints the write-ahead log, so the next start has nothing to replay.
     state.store.close().await;
     result
+}
+
+/// Resolves on ctrl-c, and on Unix also on SIGTERM, which service managers and CI send.
+async fn stop_signal() -> anyhow::Result<()> {
+    #[cfg(unix)]
+    {
+        use tokio::signal::unix::{SignalKind, signal};
+        let mut term = signal(SignalKind::terminate())?;
+        tokio::select! {
+            signal = tokio::signal::ctrl_c() => signal?,
+            _ = term.recv() => {}
+        }
+    }
+    #[cfg(not(unix))]
+    tokio::signal::ctrl_c().await?;
+    Ok(())
 }

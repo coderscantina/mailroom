@@ -35,5 +35,4 @@ Found by agents and waiting for a task. Remove a line when it's fixed.
 - Codes in the subject only, lowercase codes and codes in languages other than English and German are not extracted. Revisit in 05 against real mail.
 - The V1Per pin `fc5aadc4` is a local commit not yet pushed to its remote.
 - Ingest meets 1,000 msgs/s by 7% on average, with single seconds down to 591. FTS5 on the single writer is the bound. Milestone 11 repeats it with the UI and MCP connected ([m02 report](../evidence/m02-workspace-storage-and-ingest.md#the-ingest-rate)).
-- The server stops on ctrl-c only, not on SIGTERM.
 - The FTS index holds every header line, including `Received` chains. Measure its size with real mail.
