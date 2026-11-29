@@ -5,22 +5,25 @@ Updated 2026-11-29. Read by agents at the start of a thread; rewrite it before h
 ## Branches
 
 - `main`: milestones 01 to 05 (wave 3 done), SIGTERM shutdown, trace headers out of the search index, and `MAILROOM_E2E_PORT_OFFSET` for parallel e2e runs. No remote until milestone 11 passes.
-- `integration/w4`: wave 4 integration branch, at `main` so far. Task branches merge here, then the wave merges into `main`.
-- Wave 4 task branches, each in `.claude/worktrees/<task>` with its own `target/` and e2e port offset: `task/w4-m06` (offset 200), `task/w4-m07` (300, Fable high), `task/w4-m08` (400), `task/w4-m09` (500), `task/w4-m10` (600), `task/w4-polish` (700, Sonnet). Migrations: 07 takes 0004, 08 takes 0005, 09 takes 0006.
+- `integration/w4` in worktree `.claude/worktrees/w4-int`: milestones 06 to 10 and the shell polish, merged and checked together (178 Rust tests, 76 with `dev-clock`, 27 web unit tests, 52 e2e journeys). On top: `mailroom-sendmail` as a sendmail name, an empty relay allowlist blocks every release, tag rules on their own route in the contract. Merges into `main` after the wave 4 rating page, on Mike's go.
+- `task/w4-checks` in worktree `.claude/worktrees/checks`: a Sonnet agent makes the link check skip verify, reset and magic links by default (with a "check them too" action) and turns the HTML score into a quiet hint in the reader header.
 
 ## Uncommitted work
 
-Only in the wave 4 worktrees, owned by their agents.
+Only in the checks worktree, owned by its agent.
 
 ## Running
 
-- Six wave 4 agents, one per task branch above.
+- The checks agent above.
 
 ## Waiting on Mike
 
 - Scores for the wave 3 rating page: https://claude.ai/artifact/XFtDLhZnhPXY6yC7TrptVP
 
 ## Settled on 2026-11-29
+
+- Wave 4 answers: an empty relay allowlist blocks every release (`*` allows any), tag rules keep their own `/rules` route, Linux builds stay static musl, the SMTP auth file keeps `{PLAIN}` entries for CRAM-MD5, the link check skips one-time links by default, the HTML score is a hint.
+- Still open for Mike: the `HOMEBREW_TAP_TOKEN` secret once the repo exists.
 
 - Shell rating fixes (empty state 7, layout 7, sidebar 7) go into one wave 4 polish task (Sonnet): a bigger empty inbox state with host, port, the username-names-the-inbox rule, copy buttons and snippets for Laravel `.env`, Node nodemailer and generic SMTP; sidebar rows at 28px; three logo variants on the wave 4 rating page, the winner goes into favicon, frame and README.
 - The read-row rule stays as in design.md. The V1Per pin stays as provenance only.
@@ -35,6 +38,6 @@ Only in the wave 4 worktrees, owned by their agents.
 
 ## Next
 
-1. Merge each wave 4 task into `integration/w4` as it finishes, regenerate types, run the full suite, then the wave 4 rating page (with the three logo variants) and merge into `main`.
+1. Merge `task/w4-checks`, take fresh screenshots from the integrated build, publish the wave 4 rating page (with the three logo variants), then merge `integration/w4` into `main` on Mike's go.
 2. Fix wave 3 rating items under 8.
 3. Wave 5: milestone 11, then the GitHub remote and the first release on Mike's go.
