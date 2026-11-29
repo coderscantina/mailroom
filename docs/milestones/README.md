@@ -1,6 +1,6 @@
 # Implementation milestones
 
-Milestones 01 to 05 are complete. Wave 4 (06 to 10) is next. Mark a milestone complete only after its acceptance criteria pass and an evidence report is linked here. The [technical briefing](../technical-briefing.md) owns scope, and the [workflow](../development-workflow.md) owns ownership and handoffs.
+Milestones 01 to 10 are complete. Wave 5 (11) is next. Mark a milestone complete only after its acceptance criteria pass and an evidence report is linked here. The [technical briefing](../technical-briefing.md) owns scope, and the [workflow](../development-workflow.md) owns ownership and handoffs.
 
 ## Sequence and gates
 
@@ -11,11 +11,11 @@ Milestones 01 to 05 are complete. Wave 4 (06 to 10) is next. Mark a milestone co
 | 03 | [Web shell and API export](03-web-shell-and-api-export.md) | 01 | Frontend and integration | Complete: [evidence](../evidence/m03-web-shell-and-api-export.md) |
 | 04 | [Inbox and reader](04-inbox-and-reader.md) | 02, 03 | Frontend and integration | Complete: [evidence](../evidence/m04-inbox-and-reader.md) |
 | 05 | [Extraction, wait and assert](05-extraction-wait-and-assert.md) | 02, 03 | Mail and integration | Complete: [evidence](../evidence/m05-extraction-wait-and-assert.md) |
-| 06 | [MCP and CLI](06-mcp-and-cli.md) | 05 | Integration | Pending |
-| 07 | [SMTP auth, TLS and chaos](07-smtp-auth-tls-and-chaos.md) | 02; 04 for the settings UI | Mail and frontend | Pending |
-| 08 | [Tags, rules and release](08-tags-rules-and-release.md) | 04 | Mail and frontend | Pending |
-| 09 | [HTML and link checks](09-html-and-link-checks.md) | 04 | Mail and frontend | Pending |
-| 10 | [Distribution](10-distribution.md) | 02, 03 | Integration | Pending |
+| 06 | [MCP and CLI](06-mcp-and-cli.md) | 05 | Integration | Complete: [evidence](../evidence/m06-mcp-and-cli.md) |
+| 07 | [SMTP auth, TLS and chaos](07-smtp-auth-tls-and-chaos.md) | 02; 04 for the settings UI | Mail and frontend | Complete: [evidence](../evidence/m07-smtp-auth-tls-and-chaos.md) |
+| 08 | [Tags, rules and release](08-tags-rules-and-release.md) | 04 | Mail and frontend | Complete: [evidence](../evidence/m08-tags-rules-and-release.md) |
+| 09 | [HTML and link checks](09-html-and-link-checks.md) | 04 | Mail and frontend | Complete: [evidence](../evidence/m09-html-and-link-checks.md) |
+| 10 | [Distribution](10-distribution.md) | 02, 03 | Integration | Complete: [evidence](../evidence/m10-distribution.md) (the tagged release, signing and the tap wait for the repo) |
 | 11 | [Integrated release gate](11-release-gate.md) | 01 through 10 | Integration | Pending |
 
 Work runs in five waves, settled with Mike on 2026-11-29: W1 is 01. W2 is 02 and 03. W3 is 04 and 05. W4 is 06, 07, 08, 09 and 10. W5 is 11. The waves run on their own: each implementing subagent gets a worktree and task branch, the branches merge into `integration/wN`, and the wave merges into `main` once its checks pass. A wave that adds UI ends with a rating page for its new surfaces, and anything under 8 is fixed in the next round. Fable at high effort implements 02 and 07, Opus at medium the other milestones.
