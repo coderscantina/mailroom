@@ -20,7 +20,7 @@ Read [docs/STATUS.md](docs/STATUS.md), then [docs/README.md](docs/README.md) and
 Run the checks for the paths you changed:
 
 - Rust, from the repo root: `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings` and `cargo test --workspace`. `cargo run -p mailroom-server -- serve --data-dir <dir>` starts the server; ctrl-c stops it.
-- Web (`apps/web`), once milestone 03 scaffolds it: `bun run typecheck`, `bun run lint`, `bun run test`, `bun run e2e`
+- Web (`apps/web`, after `bun install`): `bun run typecheck`, `bun run lint`, `bun run test`, then `bun run build && bun run e2e`. The journeys start two servers with cargo on HTTP 8131 and 8132. After changing a wire type or a route, run `cargo run -p mailroom-server --bin export-types` from the repo root; `-- --check` fails on drift. `--web-dir apps/web/dist` serves a fresh build without rebuilding the binary.
 
 Documentation names a command only after the code adds it.
 
