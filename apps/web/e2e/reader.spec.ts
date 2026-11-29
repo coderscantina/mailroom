@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
 import { type APIRequestContext, expect, type Page, test } from '@playwright/test'
 
-import type { MessageSummary, Page as MessagePage } from '../src/generated'
+import type { MessageDetail, MessageSummary, Page as MessagePage } from '../src/generated'
 
 import { OPEN_URL, SMTP_PORT } from './servers'
 import { plainMail, sendMail } from './smtp'
@@ -168,6 +168,99 @@ test('no script in an HTML message runs', async ({ page, request }) => {
   await page.waitForTimeout(300)
   await expect(frame.locator('#probe')).toHaveText('safe')
   await expect(page.locator('html')).not.toHaveAttribute('data-script-ran')
+})
+
+test('a hostile message loads nothing from the network until remote images are asked for', async ({
+  page,
+  context,
+  request,
+}) => {
+  const tracker = 'http://tracker.e2e.test'
+  const hits: string[] = []
+  await context.route(`${tracker}/**`, (route) => {
+    hits.push(new URL(route.request().url()).pathname)
+    return route.fulfill({ status: 200, contentType: 'image/gif', body: Buffer.from('R0lGODlhAQABAAAAACw=', 'base64') })
+  })
+  // Everything a page can load or run, in the body and again in an HTML attachment.
+  const hostile = [
+    '<html><head>',
+    `<meta http-equiv="refresh" content="0;url=${tracker}/refresh">`,
+    `<link rel="stylesheet" href="${tracker}/style.css">`,
+    `<link rel="prefetch" href="${tracker}/prefetch">`,
+    `<style>@import url("${tracker}/import.css"); @font-face { font-family: x; src: url(${tracker}/font.woff2) }`,
+    `body { font-family: x; background: url(${tracker}/background.gif) }</style>`,
+    '</head><body>',
+    '<p id="probe">safe</p>',
+    `<img src="${tracker}/pixel.gif" alt="">`,
+    `<img srcset="${tracker}/srcset.gif 2x" alt="">`,
+    `<video src="${tracker}/video.mp4" poster="${tracker}/poster.gif" autoplay muted></video>`,
+    `<audio src="${tracker}/audio.mp3" autoplay></audio>`,
+    `<iframe src="${tracker}/frame"></iframe>`,
+    `<object data="${tracker}/object"></object>`,
+    `<embed src="${tracker}/embed">`,
+    `<script src="${tracker}/script.js"></script>`,
+    `<script>document.getElementById("probe").textContent = "ran"; fetch("${tracker}/fetch")</script>`,
+    `<svg width="1" height="1"><image href="${tracker}/svg-image.gif" width="1" height="1"/></svg>`,
+    `<form action="${tracker}/form"><input autofocus onfocus="this.form.submit()"></form>`,
+    '</body></html>',
+  ]
+  const message = await ingest(
+    request,
+    [
+      'From: attacker@e2e.test',
+      'To: bob@e2e.test',
+      'Subject: Hostile',
+      'MIME-Version: 1.0',
+      'Content-Type: multipart/mixed; boundary="b"',
+      '',
+      '--b',
+      'Content-Type: text/html; charset=utf-8',
+      '',
+      ...hostile,
+      '--b',
+      'Content-Type: text/html; charset=utf-8',
+      'Content-Disposition: attachment; filename="page.html"',
+      '',
+      ...hostile,
+      '--b--',
+    ].join('\n'),
+    `hostile-${run}`
+  )
+  // Not even with remote images on. A prefetch is left out: the policy lets a resource hint
+  // through once images may load, and it is one more GET to a URL the sender chose.
+  const never = ['refresh', 'style.css', 'import.css', 'font.woff2', 'video.mp4', 'audio.mp3']
+    .concat(['frame', 'object', 'embed', 'script.js', 'fetch', 'form'])
+    .map((name) => `/${name}`)
+
+  // The reader and each of its tabs.
+  await page.goto(`/messages/${message.id}`)
+  const frame = page.frameLocator('[data-demo="html-frame"]')
+  await expect(frame.locator('#probe')).toHaveText('safe')
+  for (const tab of await page.getByRole('tab').all()) {
+    if (await tab.isEnabled()) await tab.click()
+  }
+  await page.getByRole('tab', { name: 'HTML' }).click()
+  await expect(frame.locator('#probe')).toHaveText('safe')
+  // The body and the attachment, each opened in a tab of its own.
+  const detail = (await (await request.get(`/api/messages/${message.id}`)).json()) as MessageDetail
+  const attachment = detail.attachments[0]?.part
+  expect(attachment).toBeDefined()
+  for (const path of ['html', `parts/${attachment}`]) {
+    await page.goto(`/api/messages/${message.id}/${path}`)
+    await expect(page.locator('#probe')).toHaveText('safe')
+  }
+  // Long enough for the refresh, the autoplay and every fetch a browser would start.
+  await page.waitForTimeout(1000)
+  expect(hits).toEqual([])
+
+  await page.goto(`/messages/${message.id}`)
+  await page.locator('[data-demo="remote-images"]').click()
+  await expect(page.locator('[data-demo="html-frame"]')).toHaveAttribute('src', /remote=1/)
+  await expect.poll(() => hits).toContain('/pixel.gif')
+  await expect(frame.locator('#probe')).toHaveText('safe')
+  await page.waitForTimeout(1000)
+  expect(hits.filter((path) => never.includes(path))).toEqual([])
+  console.log(`with remote images on, the frame loaded ${[...new Set(hits)].sort().join(' ')}`)
 })
 
 test('new mail appears within one frame of its event, without moving the selection', async ({ page }) => {
