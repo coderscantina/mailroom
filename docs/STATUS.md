@@ -4,7 +4,7 @@ Updated 2026-11-29. Read by agents at the start of a thread; rewrite it before h
 
 ## Branches
 
-- `main`: milestones 01 to 11, all complete. No other branches or worktrees. No remote yet.
+- `main`: milestones 01 to 11, all complete, pushed to the private repo https://github.com/coderscantina/mailroom (created 2026-11-29, `origin`). No other branches or worktrees.
 
 ## Uncommitted work
 
@@ -16,7 +16,8 @@ None.
 
 ## Waiting on Mike
 
-- The first public release: create `coderscantina/mailroom`, push, run `scripts/release.sh`, and set the release secrets (Apple signing and notarization, `HOMEBREW_TAP_TOKEN`).
+- The first public release: make the repo public, set the release secrets (Apple signing and notarization, `HOMEBREW_TAP_TOKEN`), then run `scripts/release.sh`.
+- CI has not run yet: GitHub started no run for the initial push, and `ci.yml` has no `workflow_dispatch`. The next push that touches code runs it.
 
 ## Settled on 2026-11-29
 
