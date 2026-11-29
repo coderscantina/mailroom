@@ -5,3 +5,5 @@ node_modules/
 .claude/worktrees/
 .sources/
 .DS_Store
+
+/dist/
