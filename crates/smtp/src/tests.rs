@@ -3,15 +3,19 @@
 
 use std::sync::Mutex;
 
-use tokio::io::{AsyncReadExt, AsyncWriteExt, DuplexStream};
+use rustls::pki_types::pem::PemObject as _;
+use rustls::pki_types::{CertificateDer, ServerName};
+use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader, DuplexStream};
+use tokio_rustls::TlsConnector;
 
 use super::*;
 
-/// Keeps what it is given, or turns everything away.
+/// Keeps what it is given, or turns everything away. `chaos` belongs to the inbox `flaky`.
 #[derive(Default)]
 struct Inbox {
     delivered: Mutex<Vec<Delivery>>,
     reject: Option<Rejection>,
+    chaos: Chaos,
 }
 
 impl Handler for Inbox {
@@ -23,6 +27,93 @@ impl Handler for Inbox {
         delivered.push(delivery);
         Ok(format!("MSG{}", delivered.len()))
     }
+
+    fn chaos(&self, inbox: Option<&str>) -> Chaos {
+        match inbox {
+            Some("flaky") => self.chaos,
+            _ => Chaos::default(),
+        }
+    }
+}
+
+/// A client that waits for each reply, for exchanges that depend on one.
+struct Client<S>(BufReader<S>);
+
+impl<S: AsyncRead + AsyncWrite + Unpin> Client<S> {
+    /// The lines of the next reply.
+    async fn lines(&mut self) -> Vec<String> {
+        let mut lines = Vec::new();
+        loop {
+            let mut line = String::new();
+            assert!(self.0.read_line(&mut line).await.unwrap() > 0, "closed");
+            let last = line.as_bytes()[3] == b' ';
+            lines.push(line.trim_end().to_owned());
+            if last {
+                return lines;
+            }
+        }
+    }
+
+    /// Sends one line and returns the last line of the reply.
+    async fn send(&mut self, line: &str) -> String {
+        let wire = format!("{line}\r\n");
+        self.0.get_mut().write_all(wire.as_bytes()).await.unwrap();
+        self.lines().await.pop().unwrap()
+    }
+
+    /// Sends EHLO and returns what the server offers.
+    async fn ehlo(&mut self) -> Vec<String> {
+        let wire = b"EHLO app.test\r\n";
+        self.0.get_mut().write_all(wire).await.unwrap();
+        let lines = self.lines().await;
+        lines
+            .iter()
+            .skip(1)
+            .map(|line| line[4..].to_owned())
+            .collect()
+    }
+
+    /// Answers a CRAM-MD5 challenge for `username` with `password`.
+    async fn cram_md5(&mut self, username: &str, password: &str) -> String {
+        let challenge = self.send("AUTH CRAM-MD5").await;
+        let challenge = decode(challenge.strip_prefix("334 ").unwrap()).unwrap();
+        let digest = auth::tests::cram_digest(password, &challenge);
+        self.send(&BASE64.encode(format!("{username} {digest}")))
+            .await
+    }
+}
+
+/// An acceptor with a fresh self-signed certificate and a connector that trusts it.
+fn tls() -> (TlsAcceptor, TlsConnector) {
+    let made = self_signed(&["localhost"]).unwrap();
+    let acceptor = acceptor(made.cert_pem.as_bytes(), made.key_pem.as_bytes()).unwrap();
+    let mut roots = rustls::RootCertStore::empty();
+    roots
+        .add(CertificateDer::from_pem_slice(made.cert_pem.as_bytes()).unwrap())
+        .unwrap();
+    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let client = rustls::ClientConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .unwrap()
+        .with_root_certificates(roots)
+        .with_no_client_auth();
+    (acceptor, TlsConnector::from(Arc::new(client)))
+}
+
+fn localhost() -> ServerName<'static> {
+    ServerName::try_from("localhost").unwrap()
+}
+
+/// An auth file with a bcrypt entry that names another inbox and an entry for CRAM-MD5.
+fn auth_file() -> Option<Arc<AuthFile>> {
+    let hash = bcrypt::hash("s3cret", 4).unwrap();
+    let text = format!("shop:{hash}:storefront\nci:{{PLAIN}}pipeline\n");
+    Some(Arc::new(AuthFile::parse(&text).unwrap()))
+}
+
+/// `\0username\0password` as AUTH PLAIN sends it.
+fn plain(username: &str, password: &str) -> String {
+    BASE64.encode(format!("\0{username}\0{password}"))
 }
 
 /// Sends `input` in the given chunks, closes the sending side and returns every reply line.
@@ -72,7 +163,7 @@ async fn a_pipelined_session_delivers_the_message_as_sent() {
             "250-SMTPUTF8",
             "250-PIPELINING",
             "250-ENHANCEDSTATUSCODES",
-            "250 AUTH PLAIN LOGIN",
+            "250 AUTH PLAIN LOGIN CRAM-MD5",
             "250 2.1.0 Ok",
             "250 2.1.5 Ok",
             "250 2.1.5 Ok",
@@ -88,6 +179,7 @@ async fn a_pipelined_session_delivers_the_message_as_sent() {
             mail_from: "a@app.test".to_owned(),
             rcpt_to: vec!["b@x.test".to_owned(), "c@x.test".to_owned()],
             username: None,
+            inbox: None,
             helo: Some("app.test".to_owned()),
             data: "Subject: Hi\r\n\r\n.dot\r\nGr\u{fc}\u{df}e\r\n"
                 .as_bytes()
@@ -129,7 +221,7 @@ async fn the_end_marker_is_found_across_reads() {
 }
 
 #[tokio::test]
-async fn auth_plain_and_login_accept_any_credentials() {
+async fn without_an_auth_file_every_mechanism_accepts_any_credentials() {
     let inbox = Inbox::default();
     let message = "MAIL FROM:<a@x.test>\r\nRCPT TO:<b@x.test>\r\nDATA\r\nx\r\n.\r\n";
     // "\0shop\0secret", then "shop" and "secret" answered to the two LOGIN prompts.
@@ -169,10 +261,254 @@ async fn auth_plain_and_login_accept_any_credentials() {
     let replies = session(
         Config::default(),
         &inbox,
-        &["AUTH CRAM-MD5\r\nAUTH PLAIN !!!\r\nAUTH PLAIN AHNob3AAc2VjcmV0\r\nAUTH PLAIN AHNob3AAc2VjcmV0\r\n"],
+        &["AUTH XOAUTH2\r\nAUTH PLAIN !!!\r\nAUTH PLAIN AHNob3AAc2VjcmV0\r\nAUTH PLAIN AHNob3AAc2VjcmV0\r\n"],
     )
     .await;
     assert_eq!(codes(&replies), ["220", "504", "501", "235", "503"]);
+
+    let (client, server) = tokio::io::duplex(4096);
+    let config = Config::default();
+    let client_side = async {
+        let mut client = Client(BufReader::new(client));
+        client.lines().await;
+        assert!(
+            client
+                .cram_md5("Shop Frontend", "anything")
+                .await
+                .starts_with("235")
+        );
+        client.send(message.trim_end()).await
+    };
+    let (served, reply) = tokio::join!(serve(server, &config, &inbox), client_side);
+    served.unwrap();
+    assert!(reply.starts_with("250"), "{reply}");
+    let delivered = inbox.delivered.lock().unwrap();
+    let last = delivered.last().unwrap();
+    assert_eq!(last.username.as_deref(), Some("Shop Frontend"));
+    assert_eq!(last.inbox.as_deref(), Some("Shop Frontend"));
+}
+
+#[tokio::test]
+async fn an_auth_file_refuses_mail_without_a_matching_login() {
+    let inbox = Inbox::default();
+    let config = Config {
+        auth: auth_file(),
+        auth_allow_insecure: true,
+        ..Config::default()
+    };
+    let (client, server) = tokio::io::duplex(4096);
+    let client_side = async {
+        let mut client = Client(BufReader::new(client));
+        client.lines().await;
+        assert_eq!(
+            client.ehlo().await.last().unwrap(),
+            "AUTH PLAIN LOGIN CRAM-MD5"
+        );
+        let mut replies = vec![client.send("MAIL FROM:<a@x.test>").await];
+        // A wrong password, an unknown user and a hashed entry asked for CRAM-MD5.
+        replies.push(
+            client
+                .send(&format!("AUTH PLAIN {}", plain("shop", "wrong")))
+                .await,
+        );
+        replies.push(
+            client
+                .send(&format!("AUTH PLAIN {}", plain("nobody", "s3cret")))
+                .await,
+        );
+        client.send("AUTH LOGIN").await;
+        client.send(&BASE64.encode("shop")).await;
+        replies.push(client.send(&BASE64.encode("wrong")).await);
+        replies.push(client.cram_md5("ci", "wrong").await);
+        replies.push(client.cram_md5("shop", "s3cret").await);
+        replies.push(client.send("MAIL FROM:<a@x.test>").await);
+        // The right ones, each in a transaction of its own session state.
+        replies.push(
+            client
+                .send(&format!("AUTH PLAIN {}", plain("shop", "s3cret")))
+                .await,
+        );
+        replies.push(client.send("MAIL FROM:<a@x.test>").await);
+        replies
+    };
+    let (served, replies) = tokio::join!(serve(server, &config, &inbox), client_side);
+    served.unwrap();
+    assert_eq!(
+        codes(&replies),
+        [
+            "530", "535", "535", "535", "535", "535", "530", "235", "250"
+        ]
+    );
+
+    // LOGIN and CRAM-MD5 pass with the right password, and the entry names the inbox.
+    for mechanism in [Mechanism::Login, Mechanism::CramMd5] {
+        let (client, server) = tokio::io::duplex(4096);
+        let client_side = async {
+            let mut client = Client(BufReader::new(client));
+            client.lines().await;
+            let authenticated = match mechanism {
+                Mechanism::CramMd5 => client.cram_md5("ci", "pipeline").await,
+                _ => {
+                    client.send("AUTH LOGIN").await;
+                    client.send(&BASE64.encode("shop")).await;
+                    client.send(&BASE64.encode("s3cret")).await
+                }
+            };
+            assert!(authenticated.starts_with("235"), "{authenticated}");
+            client.send("MAIL FROM:<a@x.test>").await;
+            client.send("RCPT TO:<b@x.test>").await;
+            client.send("DATA").await;
+            client.send("x\r\n.").await
+        };
+        let (served, reply) = tokio::join!(serve(server, &config, &inbox), client_side);
+        served.unwrap();
+        assert!(reply.starts_with("250"), "{reply}");
+    }
+    let delivered = inbox.delivered.lock().unwrap();
+    let routes: Vec<_> = delivered
+        .iter()
+        .map(|d| (d.username.as_deref(), d.inbox.as_deref()))
+        .collect();
+    assert_eq!(
+        routes,
+        [(Some("shop"), Some("storefront")), (Some("ci"), Some("ci"))]
+    );
+}
+
+#[tokio::test]
+async fn auth_file_passwords_wait_for_starttls_and_nothing_crosses_the_handshake() {
+    let inbox = Inbox::default();
+    let (acceptor, connector) = tls();
+    let config = Config {
+        auth: auth_file(),
+        tls: Tls::StartTls(acceptor),
+        ..Config::default()
+    };
+    let (client, server) = tokio::io::duplex(16 * 1024);
+    let client_side = async {
+        let mut client = Client(BufReader::new(client));
+        client.lines().await;
+        // In plain text only CRAM-MD5 is offered: it never sends the password.
+        let offered = client.ehlo().await;
+        assert_eq!(offered[offered.len() - 2..], ["STARTTLS", "AUTH CRAM-MD5"]);
+        let refused = client
+            .send(&format!("AUTH PLAIN {}", plain("shop", "s3cret")))
+            .await;
+        assert!(refused.starts_with("538 "), "{refused}");
+        // A command sent in the same packet as STARTTLS must not run inside TLS.
+        let ready = client.send("STARTTLS\r\nRSET").await;
+        assert!(ready.starts_with("220 "), "{ready}");
+        let stream = connector
+            .connect(localhost(), client.0.into_inner())
+            .await
+            .unwrap();
+        let mut client = Client(BufReader::new(stream));
+        let offered = client.ehlo().await;
+        assert_eq!(offered.last().unwrap(), "AUTH PLAIN LOGIN CRAM-MD5");
+        assert!(!offered.contains(&"STARTTLS".to_owned()));
+        let again = client.send("STARTTLS").await;
+        assert!(again.starts_with("503 "), "{again}");
+        client
+            .send(&format!("AUTH PLAIN {}", plain("shop", "s3cret")))
+            .await
+    };
+    let (served, authenticated) = tokio::join!(serve(server, &config, &inbox), client_side);
+    served.unwrap();
+    assert!(authenticated.starts_with("235 "), "{authenticated}");
+}
+
+#[tokio::test]
+async fn implicit_tls_starts_with_the_handshake() {
+    let inbox = Inbox::default();
+    let (acceptor, connector) = tls();
+    let config = Config {
+        auth: auth_file(),
+        tls: Tls::Implicit(acceptor),
+        ..Config::default()
+    };
+    let (client, server) = tokio::io::duplex(16 * 1024);
+    let client_side = async {
+        let stream = connector.connect(localhost(), client).await.unwrap();
+        let mut client = Client(BufReader::new(stream));
+        assert!(client.lines().await[0].starts_with("220 "));
+        let offered = client.ehlo().await;
+        assert_eq!(offered.last().unwrap(), "AUTH PLAIN LOGIN CRAM-MD5");
+        assert!(!offered.contains(&"STARTTLS".to_owned()));
+        client.send("QUIT").await
+    };
+    let (served, bye) = tokio::join!(serve(server, &config, &inbox), client_side);
+    served.unwrap();
+    assert!(bye.starts_with("221 "), "{bye}");
+}
+
+#[tokio::test]
+async fn chaos_fails_the_command_of_its_trigger_for_its_inbox_only() {
+    let always = |code| {
+        Some(Trigger {
+            code,
+            probability: 100,
+        })
+    };
+    let never = Some(Trigger {
+        code: 550,
+        probability: 0,
+    });
+    let mail = "MAIL FROM:<a@x.test>\r\nRCPT TO:<b@x.test>\r\nRCPT TO:<c@x.test>\r\nDATA\r\n";
+    let login = |username: &str| format!("AUTH PLAIN {}\r\n", plain(username, "any"));
+    let cases = [
+        (
+            Chaos {
+                mail_from: always(421),
+                ..Chaos::default()
+            },
+            ["220", "235", "421", "503", "503", "503"],
+        ),
+        (
+            Chaos {
+                rcpt_to: always(451),
+                ..Chaos::default()
+            },
+            ["220", "235", "250", "451", "451", "503"],
+        ),
+        (
+            Chaos {
+                auth: always(535),
+                ..Chaos::default()
+            },
+            ["220", "535", "250", "250", "250", "354"],
+        ),
+        (
+            Chaos {
+                mail_from: never,
+                rcpt_to: never,
+                auth: never,
+            },
+            ["220", "235", "250", "250", "250", "354"],
+        ),
+    ];
+    for (chaos, expected) in cases {
+        let inbox = Inbox {
+            chaos,
+            ..Inbox::default()
+        };
+        let replies = session(Config::default(), &inbox, &[&login("flaky"), mail]).await;
+        assert_eq!(codes(&replies), expected, "{chaos:?}");
+        // Another inbox on the same server is not touched.
+        let replies = session(Config::default(), &inbox, &[&login("calm"), mail]).await;
+        assert_eq!(codes(&replies), ["220", "235", "250", "250", "250", "354"]);
+    }
+    let inbox = Inbox {
+        chaos: Chaos {
+            rcpt_to: always(451),
+            ..Chaos::default()
+        },
+        ..Inbox::default()
+    };
+    let replies = session(Config::default(), &inbox, &[&login("flaky"), mail]).await;
+    assert_eq!(
+        replies[3],
+        "451 4.0.0 Chaos: this inbox fails this command on purpose"
+    );
 }
 
 #[tokio::test]
