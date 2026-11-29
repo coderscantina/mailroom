@@ -1,0 +1,36 @@
+Where the writer thread spends its time, 2026-11-29, M1 Pro.
+
+  sample <server pid> 8     (macOS sampler, 1 ms interval, unstripped release build)
+
+during "mailroom-workload send --senders 20 --count 40000 --size 50k --inboxes 4" in the
+steady state with retention (build 86db1cf, automerge 8, deletemerge 50). 3688 samples of
+the one SQLite writer thread:
+
+  63%  COMMIT
+         39%  FTS5 sync (fts5SyncMethod)
+                22%  merging index segments (fts5IndexMerge)
+                11%  sorting the terms of the commit (sqlite3Fts5HashScanInit)
+                 6%  writing the new segment
+         12%  writing the write-ahead log (pagerWalFrames)
+         12%  checkpoint: 6.5% fsync, 3.5% pwrite
+  22%  the statements of the batch
+         11%  FTS5 tokenizing and hashing (fts5UnicodeTokenize, sqlite3Fts5HashWrite)
+          5%  FTS5 merge work started by the retention deletes
+  13%  waiting for the next statement or the next batch
+
+FTS5 is 55% of the thread and 63% of its busy time. The ten tokio workers together were
+busy for about 0.3 of a core: reading SMTP, parsing and compressing are not the limit.
+
+The first profile, before any tuning (build 3d68e6f, 20 commits in flight, no retention,
+an earlier generator with three times the text per message), showed the same picture:
+of 3844 samples, 1790 in FTS5 inserts and their flushes (624 of them merges), 733 in the
+FTS5 flush at commit, 309 writing the log, 202 in checkpoints, 676 waiting.
+
+With retention on, the same build spent 1698 of 2847 samples in FTS5 flushes that the
+retention deletes forced in the middle of a transaction (fts5SavepointMethod), 1417 of
+them merging. Moving the deletes ahead of the inserts and raising deletemerge from 10 to
+50 took that away.
+
+This profile is from before the statement round trips were cut (build 9b1bed9). That change
+went at the 13% waiting, and took the mixed workload from 890 to about 1,065 msgs/s. The
+FTS5 share was not touched by it.

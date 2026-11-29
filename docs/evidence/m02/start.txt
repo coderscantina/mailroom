@@ -1,0 +1,29 @@
+Cold start, idle memory and binary size, release build 9b1bed9, 2026-11-29, M1 Pro.
+
+  mailroom-workload start --bin target/release/mailroom --runs 20
+  mailroom-workload start --bin target/release/mailroom --runs 20 --data-dir target/bench/big
+
+Each run spawns "mailroom serve" on free ports and measures from spawn until both the SMTP
+and the HTTP port take a TCP connection, polling every 0.2 ms. RSS is read with ps one
+second later, then the server gets SIGINT.
+
+load before { 4.13 6.76 9.76 }
+20 starts of target/release/mailroom on an empty data dir: p50 6.68 ms, p95 11.04 ms, p99 11.08 ms, max 11.08 ms
+idle RSS one second after start: median 6.3 MiB, min 6.3 MiB, max 6.4 MiB
+20 starts of target/release/mailroom on the given data dir: p50 5.32 ms, p95 5.95 ms, p99 8.07 ms, max 8.07 ms
+idle RSS one second after start: median 6.2 MiB, min 6.1 MiB, max 6.2 MiB
+
+The given data dir is the 100,000 message database of query-100k.txt (2.6 GB).
+
+Binary: target/release/mailroom is 5,892,032 bytes (5.6 MiB), stripped, fat LTO.
+
+After a kill. The log is checkpointed every 16,000 pages, so a killed server can leave up to
+64 MiB of write-ahead log for the next start to read. Three times: 20 senders running,
+SIGKILL after 7, 8 and 9 seconds, then one start on that data dir (load average 10):
+  44.50 ms, 24.24 ms, 59.06 ms
+
+Earlier series:
+- Build 7af127f: empty data dir p50 6.50 ms, p95 7.40 ms, max 17.17 ms, idle RSS median 6.3 MiB.
+  100k data dir p50 5.48 ms, p95 9.61 ms, max 10.44 ms.
+- The very first start of a freshly built binary took 242 ms once (p50 6.41 ms, p95 9.23 ms,
+  max 242.42 ms over 20 runs): macOS checks a new executable once.

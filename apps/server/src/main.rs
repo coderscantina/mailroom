@@ -1,12 +1,10 @@
 use std::process::ExitCode;
 
-use clap::Parser;
 use mailroom_server::config::{Cli, Command};
 use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
 async fn main() -> ExitCode {
-    let cli = Cli::parse();
     tracing_subscriber::fmt()
         .with_env_filter(
             EnvFilter::try_from_env("MAILROOM_LOG").unwrap_or_else(|_| EnvFilter::new("info")),
@@ -15,8 +13,11 @@ async fn main() -> ExitCode {
         .with_ansi(std::io::IsTerminal::is_terminal(&std::io::stderr()))
         .init();
 
-    let result = match cli.command {
-        Command::Serve(args) => mailroom_server::serve(args).await,
+    let result = match Cli::load() {
+        Ok(Cli {
+            command: Command::Serve(args),
+        }) => mailroom_server::serve(args).await,
+        Err(error) => Err(error),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,

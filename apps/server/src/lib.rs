@@ -4,6 +4,7 @@ pub mod clock;
 pub mod config;
 pub mod http;
 pub mod hub;
+pub mod ingest;
 pub mod smtp_listener;
 pub mod state;
 
@@ -23,6 +24,7 @@ pub async fn serve(args: ServeArgs) -> anyhow::Result<()> {
 
     let mut tasks = JoinSet::new();
     tasks.spawn(smtp_listener::run(state.clone()));
+    tasks.spawn(ingest::retain_on_timer(state.clone()));
     tasks.spawn(http::serve(state.clone(), access));
 
     let mut result = tokio::select! {
@@ -35,5 +37,7 @@ pub async fn serve(args: ServeArgs) -> anyhow::Result<()> {
         let finished = done.map_err(anyhow::Error::from).and_then(|r| r);
         result = result.and(finished);
     }
+    // Checkpoints the write-ahead log, so the next start has nothing to replay.
+    state.store.close().await;
     result
 }

@@ -9,6 +9,7 @@ use tokio::sync::watch;
 use crate::clock::Clock;
 use crate::config::ServeArgs;
 use crate::hub::Hub;
+use crate::ingest::CountsThrottle;
 
 /// How many events a slow subscriber may fall behind before it has to resync.
 const HUB_CAPACITY: usize = 1024;
@@ -17,6 +18,8 @@ pub struct State {
     pub config: ServeArgs,
     pub store: Store,
     pub hub: Hub,
+    /// Spaces out the `inbox.counts` events of each inbox.
+    pub counts: CountsThrottle,
     pub clock: Clock,
     pub shutdown: Shutdown,
 }
@@ -27,12 +30,14 @@ impl State {
         let data_dir = config.resolved_data_dir()?;
         let options = StoreOptions {
             disk_reserve_bytes: config.disk_reserve,
+            ..StoreOptions::default()
         };
         let store = Store::open(&data_dir, options).await?;
         Ok(Arc::new(Self {
             config,
             store,
             hub: Hub::new(HUB_CAPACITY),
+            counts: CountsThrottle::default(),
             clock,
             shutdown: Shutdown::default(),
         }))
