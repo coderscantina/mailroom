@@ -1,5 +1,5 @@
 //! Link and one-time code extraction at ingest (mail model, "Extraction"). Reads the text
-//! body, the HTML body and `List-Unsubscribe` of the outer message. The rules are exact, and
+//! body, the HTML body, the subject and `List-Unsubscribe` of the outer message. The rules are exact, and
 //! the fixture corpus holds the expected result of each one.
 
 use mailroom_api::extract::{Code, Confidence, Link, LinkKind, LinkSource};
@@ -12,7 +12,7 @@ use crate::text::{DROPPED, Markup, attribute, skip_element};
 pub struct Extracted {
     /// In order: HTML anchors, URLs in the text lines, `List-Unsubscribe` URLs.
     pub links: Vec<Link>,
-    /// In order of first occurrence, text body before HTML body.
+    /// In order of first occurrence: text body, HTML body, subject.
     pub codes: Vec<Code>,
 }
 
@@ -36,7 +36,9 @@ impl Extracted {
 
 /// Extracts links and codes. `text` and `html` are the text lines of the bodies, `raw_html`
 /// the HTML body as sent and `unsubscribe` the values of the `List-Unsubscribe` headers.
+/// The subject is a source of codes only.
 pub fn extract<'a>(
+    subject: &str,
     text: &str,
     html: &str,
     raw_html: Option<&str>,
@@ -44,7 +46,7 @@ pub fn extract<'a>(
 ) -> Extracted {
     Extracted {
         links: links(text, html, raw_html, unsubscribe),
-        codes: codes(&[text, html]),
+        codes: codes(&[text, html, subject]),
     }
 }
 
@@ -334,8 +336,8 @@ fn trim_url(mut url: &str) -> &str {
 // Codes
 
 /// A word that starts with one of these is never a context word, and a candidate with one
-/// among the two words before it is dropped.
-const EXCLUDED: [&str; 25] = [
+/// among the two words before it is dropped. English, German, French, Spanish, Italian.
+const EXCLUDED: &[&str] = &[
     "order",
     "invoice",
     "receipt",
@@ -361,10 +363,41 @@ const EXCLUDED: [&str; 25] = [
     "rabatt",
     "discount",
     "iban",
+    "postal",
+    // French
+    "commande",
+    "factur",
+    "reçu",
+    "compte",
+    "client",
+    "tél",
+    "suivi",
+    "colis",
+    "remise",
+    "réduc",
+    // Spanish
+    "pedido",
+    "recibo",
+    "cuenta",
+    "seguimiento",
+    "envío",
+    "envio",
+    "cupón",
+    "cupon",
+    "descuento",
+    // Italian
+    "ordine",
+    "fattur",
+    "ricevut",
+    "conto",
+    "spedizion",
+    "sconto",
+    "buono",
 ];
 
-/// English and German month names in full and as three-letter abbreviations, plus `sept`.
-const MONTHS: [&str; 35] = [
+/// Month names in full and as abbreviations, in English, German, French, Spanish and
+/// Italian. A four-digit candidate after one is a year.
+const MONTHS: &[&str] = &[
     "january",
     "february",
     "march",
@@ -389,6 +422,7 @@ const MONTHS: [&str; 35] = [
     "nov",
     "dec",
     "sept",
+    // German
     "januar",
     "februar",
     "märz",
@@ -400,7 +434,63 @@ const MONTHS: [&str; 35] = [
     "mär",
     "okt",
     "dez",
+    // French
+    "janvier",
+    "février",
+    "mars",
+    "avril",
+    "juin",
+    "juillet",
+    "août",
+    "septembre",
+    "octobre",
+    "novembre",
+    "décembre",
+    "janv",
+    "févr",
+    "fév",
+    "avr",
+    "juil",
+    "déc",
+    // Spanish
+    "enero",
+    "febrero",
+    "marzo",
+    "abril",
+    "mayo",
+    "junio",
+    "julio",
+    "agosto",
+    "septiembre",
+    "setiembre",
+    "octubre",
+    "noviembre",
+    "diciembre",
+    "ene",
+    "abr",
+    "ago",
+    "dic",
+    // Italian
+    "gennaio",
+    "febbraio",
+    "aprile",
+    "maggio",
+    "giugno",
+    "luglio",
+    "settembre",
+    "ottobre",
+    "dicembre",
+    "gen",
+    "mag",
+    "giu",
+    "lug",
+    "set",
+    "ott",
 ];
+
+/// Parts of words that make a context word: `code` (also French), Spanish `código`, Italian
+/// `codice`.
+const CODE_WORDS: &[&str] = &["code", "códig", "codig", "codic"];
 
 /// A word in a source: its line, its range in characters within that line, and its
 /// lowercase text.
@@ -421,7 +511,7 @@ impl Word {
     fn is_context(&self) -> bool {
         let lower = self.lower.as_str();
         !self.is_excluded()
-            && (lower.contains("code")
+            && (CODE_WORDS.iter().any(|part| lower.contains(part))
                 || matches!(
                     lower,
                     "otp" | "otps" | "pin" | "tan" | "token" | "2fa" | "mfa"
@@ -437,6 +527,8 @@ struct Candidate {
     end: usize,
     value: String,
     numeric: bool,
+    /// Lowercase letters and digits, kept only next to a context word.
+    lowercase: bool,
 }
 
 fn codes(sources: &[&str]) -> Vec<Code> {
@@ -528,7 +620,8 @@ fn line_words(line: usize, chars: &[char]) -> Vec<Word> {
 }
 
 /// The first alternative that matches at `at`: two groups of 3 or 4 digits joined by one
-/// space or hyphen, 4 to 10 digits, or 4 to 10 of `A-Z0-9` with a letter and a digit.
+/// space or hyphen, 4 to 10 digits, or 4 to 10 of `A-Z0-9` or of `a-z0-9` with a letter and
+/// a digit.
 fn candidate(chars: &[char], at: usize, line: usize) -> Option<Candidate> {
     let run = |from: usize, accept: fn(&char) -> bool| {
         chars[from.min(chars.len())..]
@@ -543,6 +636,7 @@ fn candidate(chars: &[char], at: usize, line: usize) -> Option<Candidate> {
         end,
         value,
         numeric,
+        lowercase: false,
     };
     if (3..=4).contains(&digits) && matches!(chars.get(at + digits), Some(' ' | '-')) {
         let second = run(at + digits + 1, char::is_ascii_digit).min(4);
@@ -559,13 +653,21 @@ fn candidate(chars: &[char], at: usize, line: usize) -> Option<Candidate> {
         let end = at + digits.min(10);
         return Some(make(end, chars[at..end].iter().collect(), true));
     }
-    let upper = run(at, |c| c.is_ascii_uppercase() || c.is_ascii_digit()).min(10);
-    let token = &chars[at..at + upper];
-    if upper >= 4
-        && token.iter().any(char::is_ascii_uppercase)
-        && token.iter().any(char::is_ascii_digit)
-    {
-        return Some(make(at + upper, token.iter().collect(), false));
+    type Accept = fn(&char) -> bool;
+    let upper: Accept = |c| c.is_ascii_uppercase() || c.is_ascii_digit();
+    let lower: Accept = |c| c.is_ascii_lowercase() || c.is_ascii_digit();
+    for (accept, letter, lowercase) in [
+        (upper, char::is_ascii_uppercase as Accept, false),
+        (lower, char::is_ascii_lowercase, true),
+    ] {
+        let len = run(at, accept).min(10);
+        let token = &chars[at..at + len];
+        if len >= 4 && token.iter().any(letter) && token.iter().any(char::is_ascii_digit) {
+            return Some(Candidate {
+                lowercase,
+                ..make(at + len, token.iter().collect(), false)
+            });
+        }
     }
     None
 }
@@ -611,7 +713,8 @@ fn dropped(chars: &[char], candidate: &Candidate, words: &[Word]) -> bool {
 }
 
 /// `high` with a context word close by on the line, or above a code that is the whole line.
-/// `low` with a context word anywhere on the line or within two lines. `None` otherwise.
+/// `low` with a context word anywhere on the line or within two lines. `None` otherwise. A
+/// lowercase candidate counts only with a context word close by on its line.
 fn confidence(candidate: &Candidate, lines: &[Vec<char>], words: &[Word]) -> Option<Confidence> {
     let line = candidate.line;
     let own = |word: &Word| {
@@ -628,6 +731,9 @@ fn confidence(candidate: &Candidate, lines: &[Vec<char>], words: &[Word]) -> Opt
             && ((index < first && first - index - 1 <= 3)
                 || (index > last && index - last - 1 <= 3))
     });
+    if candidate.lowercase {
+        return near.then_some(Confidence::High);
+    }
     let chars = &lines[line];
     let whole_line = chars[..candidate.start].iter().all(|c| c.is_whitespace())
         && chars[candidate.end..].iter().all(|c| c.is_whitespace());
@@ -734,6 +840,18 @@ mod tests {
         assert!(values("Bestellnummer: 100423, code").is_empty());
         assert!(values("Your code is 482913 and no context here at all").len() == 1);
         assert!(values("482913").is_empty());
+    }
+
+    #[test]
+    fn lowercase_codes_need_a_digit_and_a_context_word_close_by_also_in_the_subject() {
+        let high = Confidence::High;
+        assert_eq!(values("Your code is a7k2q9."), [("a7k2q9".into(), high)]);
+        assert!(values("Your code is abcdef.").is_empty());
+        assert!(values("Your code\na7k2q9").is_empty());
+        assert!(values("This code is for your device id d4e5f6a1 only").is_empty());
+        let codes = codes(&["", "", "Your sign-in code: k3m9p2"]);
+        assert_eq!(codes[0].value, "k3m9p2");
+        assert!(codes[0].primary);
     }
 
     #[test]

@@ -125,7 +125,7 @@ So a tracked link `https://click.mailer.example/ls/click?upn=…` with the ancho
 
 ### Codes
 
-**Sources**: the text lines of the text body, then those of the HTML body. Before scanning, every URL found by the text link rule is replaced by a space, so tokens inside URLs never count.
+**Sources**: the text lines of the text body, then those of the HTML body, then the subject as one line. Before scanning, every URL found by the text link rule is replaced by a space, so tokens inside URLs never count.
 
 **Words** are runs of Unicode letters and digits. Word lists below match the lowercased word.
 
@@ -133,29 +133,31 @@ So a tracked link `https://click.mailer.example/ls/click?upn=…` with the ancho
 
 1. Two digit groups of 3 or 4 joined by one space or hyphen: `482 913`, `482-913`. The value drops the separator.
 2. 4 to 10 digits: `482913`.
-3. 4 to 10 characters of `A-Z` and `0-9` with at least one letter and one digit: `K7F29Q`. Lowercase codes are not candidates.
+3. 4 to 10 characters of `A-Z` and `0-9` with at least one letter and one digit: `K7F29Q`.
+4. 4 to 10 characters of `a-z` and `0-9` with at least one letter and one digit: `a7k2q9`. It is kept only with `high` confidence from a context word on its own line, see below. Letters alone and mixed case are never candidates.
 
 A candidate is dropped when any of these holds:
 
 - The character before it is a letter, a digit or one of `- / _ . + # @ = & % $ € £`, or a `:` right after a digit.
 - The character after it is a letter, a digit or one of `- / _ @ % €`, or a `.` `,` `:` followed by a digit. This drops dates like `28.11.2026` and `2026-11-28`, times and prices.
 - It is numeric and is directly preceded by a digit and a space, or directly followed by a space and a digit. This drops phone numbers like `+49 30 1234567`.
-- One of the two words before it in the source, across line breaks, starts with an exclusion keyword: `order`, `invoice`, `receipt`, `rechnung`, `bestell`, `auftrag`, `kunden`, `customer`, `account`, `konto`, `ticket`, `tracking`, `sendung`, `ref`, `tel`, `phone`, `fax`, `mobil`, `voucher`, `coupon`, `promo`, `gutschein`, `rabatt`, `discount`, `iban`. This drops `Order #10042`, `Bestellnummer: 100423` and `promo code SAVE15NOW`.
-- It is exactly four digits and one of the two words before it is a month name: English or German, in full or as a three-letter abbreviation, plus `sept`. This drops the year in `November 28, 2026`.
+- One of the two words before it in the source, across line breaks, starts with an exclusion keyword: `order`, `invoice`, `receipt`, `rechnung`, `bestell`, `auftrag`, `kunden`, `customer`, `account`, `konto`, `ticket`, `tracking`, `sendung`, `ref`, `tel`, `phone`, `fax`, `mobil`, `voucher`, `coupon`, `promo`, `gutschein`, `rabatt`, `discount`, `iban`, `postal`; French `commande`, `factur`, `reçu`, `compte`, `client`, `tél`, `suivi`, `colis`, `remise`, `réduc`; Spanish `pedido`, `recibo`, `cuenta`, `seguimiento`, `envío`, `envio`, `cupón`, `cupon`, `descuento`; Italian `ordine`, `fattur`, `ricevut`, `conto`, `spedizion`, `sconto`, `buono`. This drops `Order #10042`, `Bestellnummer: 100423`, `commande n° 100423` and `promo code SAVE15NOW`.
+- It is exactly four digits and one of the two words before it is a month name: English, German, French, Spanish or Italian, in full or abbreviated, plus `sept`. This drops the year in `November 28, 2026` and `28 de noviembre de 2026`.
 
-**Context words** are words that contain `code` (code, passcode, Bestätigungscode, Anmeldecode), the words `otp`, `otps`, `pin`, `tan`, `token`, `2fa` and `mfa`, and words starting with `einmal` (Einmalpasswort). A word that starts with an exclusion keyword is never a context word, so "Gutscheincode" gives no context. The candidate's own words do not count.
+**Context words** are words that contain `code` (code, passcode, Bestätigungscode, Anmeldecode, French code), `códig` or `codig` (Spanish código) or `codic` (Italian codice), the words `otp`, `otps`, `pin`, `tan`, `token`, `2fa` and `mfa`, and words starting with `einmal` (Einmalpasswort). A word that starts with an exclusion keyword is never a context word, so "Gutscheincode" gives no context. The candidate's own words do not count.
 
 **Confidence**:
 
 - `high` when a context word is on the same line with at most three words between it and the candidate, before or after ("Your code is 482913", "Ihr Code lautet: 482913", "482913 is your code"), or when the candidate is the whole line and a context word is on one of the two lines before it (a code in its own paragraph or table cell).
 - `low` when a context word is on the same line at any distance, or on one of the two lines before or after.
 - Otherwise the candidate is not a code.
+- A lowercase candidate is a code only when it is `high` through a context word on its own line ("Your code is a7k2q9"). Above or below its line, or further away, it is not a code.
 
 **Normalization**: codes are listed in order of first occurrence, text body before HTML body. Duplicates by value are merged: the code keeps its first position and the highest confidence of its occurrences.
 
 **Primary**: the first `high` code, or the first code when none is `high`. `wait --extract code` and the MCP tools return it.
 
-Known limits, on purpose for the first release: codes in other languages without one of the context words above, lowercase or letter-only codes, codes split by more than one separator, and codes only in the subject are not found.
+Known limits, on purpose for the first release: codes in other languages without one of the context words above, letter-only and mixed-case codes, lowercase codes without a context word on their line, and codes split by more than one separator are not found. Link kind keywords are still English and German only.
 
 ## Tags
 

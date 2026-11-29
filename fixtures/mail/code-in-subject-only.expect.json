@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "description": "A sign-in code that appears only in the subject, which is a source of codes after the bodies.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-28T16:20:00Z",
+    "message_id": "subject.0041@acme.test",
+    "from": {
+      "name": "Acme",
+      "address": "security@acme.test"
+    },
+    "to": [
+      {
+        "name": "Ada Lindqvist",
+        "address": "ada@example.com"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "Your Acme sign-in code: 739104",
+    "snippet": "Hi Ada, Enter the number from the subject of this email to finish signing in. It expires in 10 minutes.",
+    "size": 392,
+    "attachment_count": 0,
+    "has_html": false,
+    "tags": [],
+    "link_count": 0,
+    "code_count": 1
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": null
+  },
+  "parts": {
+    "part": "1",
+    "content_type": "text/plain",
+    "charset": "utf-8",
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 109,
+    "sha256": "397cdeda23b8ab1ac11b36badefdcabc7e97f3ef26ff486970bf40ae535e6a38",
+    "children": []
+  },
+  "attachments": [],
+  "links": [],
+  "codes": [
+    {
+      "value": "739104",
+      "confidence": "high",
+      "primary": true
+    }
+  ],
+  "parse_error": null
+}

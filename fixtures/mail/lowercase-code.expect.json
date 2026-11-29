@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "description": "A lowercase backup code next to \"code\". A word without a digit and a lowercase id far from the keyword are not codes.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-28T16:40:00Z",
+    "message_id": "lower.0045@acme.test",
+    "from": {
+      "name": "Acme",
+      "address": "security@acme.test"
+    },
+    "to": [
+      {
+        "name": "Ada Lindqvist",
+        "address": "ada@example.com"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "Your Acme backup code",
+    "snippet": "Hi Ada, Your backup code is a7k2q9. Use it once if you lose your phone. The code word abcdef from your settings is not a code, and your device id d4e5f6a1 is for support only.",
+    "size": 456,
+    "attachment_count": 0,
+    "has_html": false,
+    "tags": [],
+    "link_count": 0,
+    "code_count": 1
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": null
+  },
+  "parts": {
+    "part": "1",
+    "content_type": "text/plain",
+    "charset": "utf-8",
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 184,
+    "sha256": "92678becf3f3847a1a2d41ce1af74435ed7080bfcd89e0787bac0a6bfd601cb6",
+    "children": []
+  },
+  "attachments": [],
+  "links": [],
+  "codes": [
+    {
+      "value": "a7k2q9",
+      "confidence": "high",
+      "primary": true
+    }
+  ],
+  "parse_error": null
+}

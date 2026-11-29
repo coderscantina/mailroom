@@ -1,0 +1,13 @@
+From: Acme <security@acme.test>
+To: Ada Lindqvist <ada@example.com>
+Subject: Your Acme sign-in code: 739104
+Date: Sat, 28 Nov 2026 16:20:00 +0000
+Message-ID: <subject.0041@acme.test>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 7bit
+
+Hi Ada,
+
+Enter the number from the subject of this email to finish signing in.
+It expires in 10 minutes.

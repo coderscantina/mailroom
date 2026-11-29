@@ -80,6 +80,16 @@ The mail model has no "settle in 01" left. Settled there: part ids, body and att
 | `plus-address-tags` | plus tags from To, Cc and Bcc, two tags in one address, none from From |
 | `x-tags-and-x-inbox` | `X-Inbox` normalization, two X-Tags headers, the 32 tag cap |
 
+**Code gaps closed in milestone 05** (decided by Mike on 2026-11-29)
+
+| Fixture | Covers |
+| --- | --- |
+| `code-in-subject-only` | a code only in the subject |
+| `otp-fr` | French "code", `commande n°` and the year after `novembre` dropped |
+| `otp-es` | Spanish "código", `pedido` and the year after `noviembre` dropped |
+| `otp-it` | Italian "codice", `ordine` and the year after `novembre` dropped |
+| `lowercase-code` | lowercase `a7k2q9` next to "code", a letter-only word and a far lowercase id dropped |
+
 The receipts and the shipping notice hold the numbers that must not become codes: order, customer and invoice numbers, dates in three formats, prices, phone numbers, a 20-digit tracking number, a postcode and voucher codes.
 
 ## How the expectations were made and checked

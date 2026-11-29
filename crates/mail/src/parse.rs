@@ -308,7 +308,9 @@ impl<'a> Mail<'a> {
             let _ = writeln!(header_lines, "{name}: {value}");
         }
 
+        let subject = headers.subject().unwrap_or_default().trim().to_owned();
         let extracted = extract(
+            &subject,
             &lines,
             &html_text,
             html.as_deref(),
@@ -334,7 +336,7 @@ impl<'a> Mail<'a> {
             cc,
             bcc,
             reply_to: addresses(headers.reply_to().into_iter()),
-            subject: headers.subject().unwrap_or_default().trim().to_owned(),
+            subject,
             snippet,
             attachment_count: self.attachment_count,
             has_html: self.html.is_some(),

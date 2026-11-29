@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "description": "An Italian verification code found through \"codice\". An order number after \"ordine\" and the year after \"novembre\" are not codes.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-28T16:35:00Z",
+    "message_id": "it.0044@acme.test",
+    "from": {
+      "name": "Acme",
+      "address": "sicurezza@acme.test"
+    },
+    "to": [
+      {
+        "name": "Ada Lindqvist",
+        "address": "ada@example.com"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "Il tuo codice di verifica Acme",
+    "snippet": "Ciao Ada, il tuo codice di verifica è 904 615. Scade tra 10 minuti. Non serve per l'ordine 100423 del 28 novembre 2026. Il team Acme",
+    "size": 421,
+    "attachment_count": 0,
+    "has_html": false,
+    "tags": [],
+    "link_count": 0,
+    "code_count": 1
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": null
+  },
+  "parts": {
+    "part": "1",
+    "content_type": "text/plain",
+    "charset": "utf-8",
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 142,
+    "sha256": "c134a4048c0593c81d1ad570141f365fa2d0e406193a26ed7fbf78c2450782b6",
+    "children": []
+  },
+  "attachments": [],
+  "links": [],
+  "codes": [
+    {
+      "value": "904615",
+      "confidence": "high",
+      "primary": true
+    }
+  ],
+  "parse_error": null
+}

@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "description": "A French verification code. An order number after \"commande\" and the year after \"novembre\" are not codes.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-28T16:25:00Z",
+    "message_id": "fr.0042@acme.test",
+    "from": {
+      "name": "Acme",
+      "address": "securite@acme.test"
+    },
+    "to": [
+      {
+        "name": "Ada Lindqvist",
+        "address": "ada@example.com"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "Votre code de vérification Acme",
+    "snippet": "Bonjour Ada, Votre code de vérification est : 582 017 Ce code est valable pour la commande n° 100423 jusqu'au 28 novembre 2026. L'équipe Acme",
+    "size": 457,
+    "attachment_count": 0,
+    "has_html": false,
+    "tags": [],
+    "link_count": 0,
+    "code_count": 1
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": null
+  },
+  "parts": {
+    "part": "1",
+    "content_type": "text/plain",
+    "charset": "utf-8",
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 153,
+    "sha256": "756a31b1b0599f649f2d94af1122497123cd385d38c700e2a0fc0fa62c1be3a2",
+    "children": []
+  },
+  "attachments": [],
+  "links": [],
+  "codes": [
+    {
+      "value": "582017",
+      "confidence": "high",
+      "primary": true
+    }
+  ],
+  "parse_error": null
+}

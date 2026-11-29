@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "description": "A Spanish access code found through \"código\". An order number after \"pedido\" and the year after \"noviembre\" are not codes.",
+  "summary": {
+    "inbox": "default",
+    "date": "2026-11-28T16:30:00Z",
+    "message_id": "es.0043@acme.test",
+    "from": {
+      "name": "Acme",
+      "address": "seguridad@acme.test"
+    },
+    "to": [
+      {
+        "name": "Ada Lindqvist",
+        "address": "ada@example.com"
+      }
+    ],
+    "cc": [],
+    "bcc": [],
+    "reply_to": [],
+    "subject": "Tu código de acceso de Acme",
+    "snippet": "Hola Ada: Tu código de acceso es 316 842. No lo compartas. Para este código no necesitas el pedido 100423. Caduca el 28 de noviembre de 2026.",
+    "size": 453,
+    "attachment_count": 0,
+    "has_html": false,
+    "tags": [],
+    "link_count": 0,
+    "code_count": 1
+  },
+  "body": {
+    "text_part": "1",
+    "html_part": null
+  },
+  "parts": {
+    "part": "1",
+    "content_type": "text/plain",
+    "charset": "utf-8",
+    "disposition": null,
+    "filename": null,
+    "content_id": null,
+    "size": 152,
+    "sha256": "58c6fa4d8d4d5b3719ae5cfcee7ebcd7074eb8449e85bed703b1ed3c95b01afa",
+    "children": []
+  },
+  "attachments": [],
+  "links": [],
+  "codes": [
+    {
+      "value": "316842",
+      "confidence": "high",
+      "primary": true
+    }
+  ],
+  "parse_error": null
+}

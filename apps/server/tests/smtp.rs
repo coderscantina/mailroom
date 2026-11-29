@@ -19,7 +19,7 @@ fn fixtures() -> Vec<PathBuf> {
         .filter(|path| path.extension().is_some_and(|ext| ext == "eml"))
         .collect();
     files.sort();
-    assert_eq!(files.len(), 45, "the corpus has 45 fixtures");
+    assert_eq!(files.len(), 50, "the corpus has 50 fixtures");
     files
 }
 
