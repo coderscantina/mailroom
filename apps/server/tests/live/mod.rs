@@ -22,9 +22,18 @@ pub struct Live {
 impl Live {
     /// Starts the server on a fresh data dir and reads its addresses from the log.
     pub fn start() -> Self {
+        Self::start_with_config("")
+    }
+
+    /// Like `start`, with `config` as the server's `config.toml`.
+    pub fn start_with_config(config: &str) -> Self {
         let data_dir = tempfile::tempdir().unwrap();
+        let config_file = data_dir.path().join("config.toml");
+        std::fs::write(&config_file, config).unwrap();
         let mut process = Command::new(BIN)
-            .args(["serve", "--disk-reserve", "0", "--data-dir"])
+            .args(["serve", "--disk-reserve", "0", "--config"])
+            .arg(&config_file)
+            .arg("--data-dir")
             .arg(data_dir.path())
             .args(["--smtp-bind", "127.0.0.1:0", "--http-bind", "127.0.0.1:0"])
             .env("MAILROOM_LOG", "info")

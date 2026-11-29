@@ -1,8 +1,11 @@
 <script setup lang="ts">
-// The settings of one inbox, in place of the list and the reader.
+// The settings of one inbox, in place of the list and the reader. The tag rules save on their
+// own, apart from the form.
 import { ApiError } from '~/api/client'
 import Icon from '~/components/Icon.vue'
+import RulesEditor from '~/components/rules/RulesEditor.vue'
 import InboxSettingsForm from '~/components/settings/InboxSettingsForm.vue'
+import SettingsSection from '~/components/settings/SettingsSection.vue'
 import { Button } from '~/components/ui/button'
 import { EmptyState } from '~/components/ui/empty-state'
 import { Spinner } from '~/components/ui/spinner'
@@ -71,6 +74,18 @@ watchEffect(() => {
           :key="inbox.data.value.name"
           :inbox="inbox.data.value"
         />
+        <SettingsSection
+          id="settings-rules"
+          data-demo="settings-rules"
+          class="border-t border-hairline"
+          :title="t('rules.menu')"
+          :description="t('rules.description')"
+        >
+          <RulesEditor
+            :key="inbox.data.value.name"
+            :inbox="inbox.data.value.name"
+          />
+        </SettingsSection>
       </div>
       <div
         v-else-if="inbox.isPending.value"

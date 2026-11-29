@@ -10,8 +10,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use mailroom_api::extract::{Code, Confidence, Extract, Link, LinkKind};
-use mailroom_api::{Address, Id, InboxName, MessageDetail, MessageSummary};
+use mailroom_api::{Address, Id, InboxName, MessageDetail, MessageSummary, ReleaseRequest};
 use mailroom_store::{Search, Select, StoreError};
+use rmcp::handler::server::router::tool::ToolRouter;
 use rmcp::handler::server::wrapper::{Json, Parameters};
 use rmcp::schemars::{self, JsonSchema};
 use rmcp::transport::streamable_http_server::session::local::LocalSessionManager;
@@ -20,6 +21,7 @@ use rmcp::{ServerHandler, tool, tool_handler, tool_router};
 use serde::{Deserialize, Serialize};
 
 use crate::ingest::publish_deleted;
+use crate::relay::{self, ReleaseError};
 use crate::state::State;
 use crate::wait::{self, SinceArg, WaitError, WaitRequest};
 
@@ -54,6 +56,7 @@ pub fn service(state: Arc<State>) -> StreamableHttpService<Mailroom, LocalSessio
 #[derive(Clone)]
 pub struct Mailroom {
     state: Arc<State>,
+    tool_router: ToolRouter<Self>,
 }
 
 #[derive(Debug, Serialize, JsonSchema)]
@@ -304,12 +307,34 @@ pub struct DeletedOut {
     deleted: u32,
 }
 
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct ReleaseParams {
+    /// An email id, or `latest` for the newest one.
+    id: String,
+    /// Recipients to send it to. Default: the original recipients.
+    to: Option<Vec<String>>,
+}
+
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct ReleaseOut {
+    ok: bool,
+    /// Who the relay was asked to deliver to.
+    to: Vec<String>,
+    /// The relay's last SMTP reply.
+    reply: String,
+}
+
 /// Every tool answers `Result<Json<T>, String>`, written out so the macro sees the output
 /// schema. The `String` is a failure the agent can act on, sent with `isError`.
 #[tool_router]
 impl Mailroom {
+    /// `release_message` is listed only when the relay is configured.
     pub fn new(state: Arc<State>) -> Self {
-        Self { state }
+        let mut tool_router = Self::tool_router();
+        if state.relay.is_none() {
+            tool_router.remove_route("release_message");
+        }
+        Self { state, tool_router }
     }
 
     #[tool(
@@ -534,9 +559,39 @@ impl Mailroom {
             deleted: u32::try_from(deleted).unwrap_or(u32::MAX),
         }))
     }
+
+    #[tool(
+        description = "Send a captured email on to a real mailbox through the configured SMTP relay. Only do this when the user asked for it: the mail leaves this machine. Recipients default to the original ones.",
+        annotations(open_world_hint = true)
+    )]
+    async fn release_message(
+        &self,
+        Parameters(params): Parameters<ReleaseParams>,
+    ) -> Result<Json<ReleaseOut>, String> {
+        let id = self.resolve(&params.id, None).await?;
+        let request = ReleaseRequest {
+            to: params.to,
+            ..ReleaseRequest::default()
+        };
+        let release = relay::release(&self.state, id, request)
+            .await
+            .map_err(release_error)?;
+        if !release.ok {
+            return Err(format!(
+                "The relay did not take the email: {}",
+                release.reply
+            ));
+        }
+        Ok(Json(ReleaseOut {
+            ok: release.ok,
+            to: release.to,
+            reply: release.reply,
+        }))
+    }
 }
 
 #[tool_handler(
+    router = self.tool_router,
     name = "mailroom",
     instructions = "Mailroom captures the email that apps on this machine send. Use wait_for_message after triggering a sign-up, sign-in or password reset to get the code or link, search_messages and get_message to read mail, and delete_messages to start a test from an empty inbox."
 )]
@@ -779,5 +834,22 @@ fn wait_error(error: WaitError) -> String {
         WaitError::Invalid { message, .. } => message,
         WaitError::Timeout { .. } => "The wait ran out of time.".to_owned(),
         WaitError::Store(error) => store_error(error),
+    }
+}
+
+fn release_error(error: ReleaseError) -> String {
+    match error {
+        ReleaseError::NotConfigured => {
+            "No relay is configured. Add a [relay] table to config.toml and restart.".to_owned()
+        }
+        ReleaseError::NotFound => {
+            "No such email. It may have been deleted. Call search_messages to find one.".to_owned()
+        }
+        ReleaseError::Invalid { message, .. } => message,
+        ReleaseError::Blocked(recipients) => format!(
+            "Not on the relay's allowlist: {}. Nothing was sent. Release to another recipient, or ask the user to extend allowed_recipients in config.toml.",
+            recipients.join(", ")
+        ),
+        ReleaseError::Store(error) => store_error(error),
     }
 }

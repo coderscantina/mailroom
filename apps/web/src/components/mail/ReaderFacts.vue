@@ -46,9 +46,9 @@ useShortcut({
       data-demo="copy-code"
       type="button"
       class="flex h-8 cursor-pointer items-center gap-2 rounded-control bg-fill px-2.5 transition-colors duration-100 hover:bg-fill-strong"
-      :aria-label="t('reader.copyCode', { code: facts.code })"
       @click="copy('code', facts.code)"
     >
+      <span class="sr-only">{{ t('reader.copy') }}</span>
       <span class="text-muted">{{ t('reader.code') }}</span>
       <span class="font-mono font-semibold tracking-wider text-primary tabular-nums select-text">{{ facts.code }}</span>
       <Icon

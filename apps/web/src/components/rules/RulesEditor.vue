@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The tag rules of one inbox: a query and the tags it adds, in the order they run, saved as a
-// whole. Self-contained, so it can sit in a dialog now and in the inbox settings view later.
+// whole. Self-contained, so it sits in the rules dialog and in the inbox settings view.
 import { ApiError } from '~/api/client'
 import Icon from '~/components/Icon.vue'
 import { parseTags } from '~/components/mail/tags'

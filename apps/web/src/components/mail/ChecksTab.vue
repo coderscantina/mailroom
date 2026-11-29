@@ -306,7 +306,10 @@ const row = 'flex gap-3 border-t border-divider py-3'
               :title="item.final_url"
             >{{ t('checks.redirectedTo', { url: item.final_url }) }}</span>
           </span>
-          <span class="shrink-0 text-muted tabular-nums @max-[32rem]:hidden">{{ t('checks.ms', { ms: item.ms }) }}</span>
+          <span
+            v-if="!item.skipped"
+            class="shrink-0 text-muted tabular-nums @max-[32rem]:hidden"
+          >{{ t('checks.ms', { ms: item.ms }) }}</span>
         </li>
       </ul>
     </section>

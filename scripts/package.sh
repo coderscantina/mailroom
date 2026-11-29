@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Packs a built binary with the license and README into dist/, as the release attaches it:
-# mailroom-<release>-<target>.tar.gz, or .zip for Windows, and a .sha256 file next to it.
+# Packs a built binary with the license, third-party notices and README into dist/, as the
+# release attaches it: mailroom-<release>-<target>.tar.gz, or .zip for Windows, and a .sha256 file next to it.
 #
 #   scripts/package.sh 26.11.29-abc1234 aarch64-apple-darwin target/aarch64-apple-darwin/release/mailroom
 set -euo pipefail
@@ -18,7 +18,7 @@ name="mailroom-$release-$target"
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 mkdir "$stage/$name"
-cp "$binary" "$root/LICENSE" "$root/README.md" "$stage/$name/"
+cp "$binary" "$root/LICENSE" "$root/THIRD_PARTY_NOTICES" "$root/README.md" "$stage/$name/"
 
 mkdir -p "$root/dist"
 case "$target" in

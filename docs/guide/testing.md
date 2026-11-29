@@ -165,6 +165,57 @@ it('sends nothing to unverified users', function () {
 });
 ```
 
+## The command line
+
+`mailroom wait` is the same wait as a command, for shell scripts and CI steps that have no HTTP client at hand. It prints the matching mail, or with `--extract` only its code or link, so the output goes straight into a variable.
+
+```sh
+code=$(mailroom wait --inbox shop --query 'to:ada@example.com' --extract code --timeout 20s)
+```
+
+- `--since`, `--query`, `--count` and `--timeout` mean what `since`, `q`, `count` and `timeout` mean in the API. `--json` prints the API's answer instead.
+- `--url` (or `MAILROOM_URL`) names the server when it is not on `http://127.0.0.1:8025`. `--token-file` (or `MAILROOM_TOKEN`) carries the access token.
+- The exit code is 0 with a match, 124 when the timeout runs out and 1 on any other error, so `|| exit 1` or `set -e` fails the step when no mail came.
+
+## Mail from sendmail
+
+Apps that send through the local `sendmail` binary need no SMTP settings. `mailroom sendmail` reads the message from stdin, like sendmail does, and stores it in Mailroom. The binary also acts as sendmail when it is called `sendmail` or `mailroom-sendmail`. Homebrew links `mailroom-sendmail` for you.
+
+```ini
+; php.ini
+sendmail_path = "mailroom-sendmail -t -i --inbox shop"
+```
+
+- `-t` reads the recipients from the message headers, `-i` keeps a lone dot from ending the message, and `-f <sender>` sets the envelope sender. PHP's `mail()` and most frameworks pass `-t -i` already.
+- `--inbox <name>` picks the inbox. An `X-Inbox` header in the message wins, and without either the mail goes to `default`.
+- It talks to the HTTP API, so `--url` or `MAILROOM_URL` points it at another server, and `--token-file` or `MAILROOM_TOKEN` supplies the token.
+
+## Let an agent read the mail over MCP
+
+Coding agents get the same tools as the API: wait for a message, read it, list its links and codes. The server speaks MCP at `http://127.0.0.1:8025/mcp` (streamable HTTP). For agents that start a process instead, `mailroom mcp` relays MCP between stdio and a running server.
+
+For Claude Code, add either one to a project's `.mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "mailroom": { "type": "http", "url": "http://127.0.0.1:8025/mcp" }
+  }
+}
+```
+
+```json
+{
+  "mcpServers": {
+    "mailroom": { "command": "mailroom", "args": ["mcp", "--url", "http://127.0.0.1:8025"] }
+  }
+}
+```
+
+Or from the shell: `claude mcp add --transport http mailroom http://127.0.0.1:8025/mcp`, or `claude mcp add mailroom -- mailroom mcp`.
+
+With a token, pass `--token-file` to `mailroom mcp`, or set an `Authorization: Bearer` header on the HTTP entry. The [API contract](../contracts/api.md#mcp-tools) lists the tools. `release_message` shows up only when `config.toml` has a `[relay]` table.
+
 ## Keeping tests apart
 
 - Give each test run its own inbox name, or its own recipient, and put it in `q`. Waits in different inboxes never see each other's mail.

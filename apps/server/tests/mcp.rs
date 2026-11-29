@@ -6,7 +6,7 @@ mod live;
 use std::time::Duration;
 
 use live::{BIN, Live};
-use mailroom_api::MessageSummary;
+use mailroom_api::{MessageSummary, Page};
 use rmcp::model::{CallToolRequestParams, CallToolResult, ProtocolVersion};
 use rmcp::service::RunningService;
 use rmcp::transport::{StreamableHttpClientTransport, TokioChildProcess};
@@ -30,16 +30,29 @@ type Client = RunningService<RoleClient, ()>;
 async fn every_tool_works_over_streamable_http() {
     // The link check turns on reqwest's `rustls-no-provider`, so a plain client needs one.
     let _ = rustls::crypto::ring::default_provider().install_default();
+    let relay = Live::start();
+    let live = Live::start_with_config(&relay_config(&relay));
+    let transport = StreamableHttpClientTransport::from_uri(format!("{}/mcp", live.url));
+    let client = ().serve(transport).await.unwrap();
+    drive(&client, &live, &relay).await;
+    client.cancel().await.unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn release_message_is_listed_only_with_a_relay() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
     let live = Live::start();
     let transport = StreamableHttpClientTransport::from_uri(format!("{}/mcp", live.url));
     let client = ().serve(transport).await.unwrap();
-    drive(&client, &live).await;
+    let tools = client.list_all_tools().await.unwrap();
+    assert!(tools.iter().all(|tool| tool.name != "release_message"));
     client.cancel().await.unwrap();
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn every_tool_works_over_the_stdio_bridge() {
-    let live = Live::start();
+    let relay = Live::start();
+    let live = Live::start_with_config(&relay_config(&relay));
     let mut command = tokio::process::Command::new(BIN);
     command.args(["mcp", "--url", &live.url]);
     let transport = TokioChildProcess::new(command).unwrap();
@@ -51,11 +64,21 @@ async fn every_tool_works_over_the_stdio_bridge() {
     let client = serve_client_with_lifecycle((), transport, lifecycle)
         .await
         .unwrap();
-    drive(&client, &live).await;
+    drive(&client, &live, &relay).await;
     client.cancel().await.unwrap();
 }
 
-async fn drive(client: &Client, live: &Live) {
+/// A `config.toml` whose relay is the `relay` server's SMTP listener.
+fn relay_config(relay: &Live) -> String {
+    format!(
+        "[relay]\nhost = \"{}\"\nport = {}\ntls = \"none\"\nallowed_recipients = [\"*@example.test\"]\n",
+        relay.smtp.ip(),
+        relay.smtp.port()
+    )
+}
+
+/// `live` has `relay` as its release relay.
+async fn drive(client: &Client, live: &Live, relay: &Live) {
     let mut tools: Vec<String> = client
         .list_all_tools()
         .await
@@ -65,7 +88,6 @@ async fn drive(client: &Client, live: &Live) {
         .map(|tool| tool.name.into_owned())
         .collect();
     tools.sort();
-    // release_message is listed only with a relay, and there is none.
     assert_eq!(
         tools,
         [
@@ -74,6 +96,7 @@ async fn drive(client: &Client, live: &Live) {
             "get_links",
             "get_message",
             "list_inboxes",
+            "release_message",
             "search_messages",
             "wait_for_message"
         ]
@@ -156,6 +179,31 @@ async fn drive(client: &Client, live: &Live) {
     let code = ok(call(client, "get_code", json!({ "id": id })).await);
     assert_eq!(code["code"], "482913");
     assert_eq!(code["confidence"], "high");
+
+    // A release reaches the relay, and an address off the allowlist is refused.
+    let released = ok(call(
+        client,
+        "release_message",
+        json!({ "id": id, "to": ["qa@example.test"] }),
+    )
+    .await);
+    assert_eq!(released["ok"], true);
+    assert_eq!(released["to"], json!(["qa@example.test"]));
+    let delivered: Page<MessageSummary> = relay
+        .client
+        .get("/api/inboxes/default/messages")
+        .await
+        .unwrap();
+    assert_eq!(delivered.total, 1);
+    let blocked = failed(
+        call(
+            client,
+            "release_message",
+            json!({ "id": id, "to": ["x@elsewhere.test"] }),
+        )
+        .await,
+    );
+    assert!(blocked.contains("allowlist"), "{blocked}");
 
     // Failures the agent can act on are tool results that say what to do next.
     let missing = failed(
