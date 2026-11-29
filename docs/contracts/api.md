@@ -92,6 +92,7 @@ Rules:
 - `POST /api/messages` routes like SMTP: an `X-Inbox` header wins, then `?inbox=`, then `default`. The envelope sender is `?from=` or the `From` address. The envelope recipients are `?to=` or every `To`, `Cc` and `Bcc` address.
 - `PATCH /api/messages` and `DELETE /api/messages` need exactly one of `ids` and `q`. Neither or both is `invalid_request`. `q` may be empty, which selects every message, or every message in `inbox`.
 - `PATCH /api/inboxes/{inbox}` replaces each top-level key it contains and keeps the rest. `rules` is replaced as a whole. A rule with a bad query fails with `invalid_query` and `details.rule`, its index.
+- In that patch, `max_messages` and `max_age_hours` are null or at least 1, and `chaos` is replaced as a whole, so a trigger it leaves out is off. A value out of range is `invalid_request` with `details.field`, such as `chaos.rcpt_to.code`. A lower cap deletes the mail over it before the response, and the response carries the counts after that.
 
 ### Shapes
 

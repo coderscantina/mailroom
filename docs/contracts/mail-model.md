@@ -19,6 +19,7 @@ A disk below the reserve, or an ingest queue that is full, answers 452 so the se
 - An inbox name is lowercase `[a-z0-9][a-z0-9-_.]{0,62}`. Names are normalized on the way in: trimmed and lowercased, every other character replaced by `-`, leading `-`, `.` and `_` removed, then cut to 63 characters. A name that normalizes to nothing falls back to the next source.
 - Order: an `X-Inbox` header if present, then the SMTP AUTH username, then `default`. `X-Inbox: Shop Frontend` routes to `shop-frontend`.
 - With an SMTP auth file, the username comes from the file entry. An entry may name a different inbox than its username.
+- The auth file (`--smtp-auth-file`) has one entry per line, `username:hash` or `username:hash:inbox`. The hash is bcrypt as `htpasswd -nB` writes it, or `{PLAIN}` followed by the password. CRAM-MD5 signs its challenge with the password, so only `{PLAIN}` entries can answer it. Empty lines and lines starting with `#` are skipped, and a `{PLAIN}` password cannot hold a `:`. With a file, MAIL FROM without a login answers 530 and wrong credentials 535. PLAIN and LOGIN answer 538 outside TLS unless `--smtp-auth-allow-insecure` is set.
 - An unknown inbox name creates the inbox with the default settings. Deleting an inbox deletes its messages. The next message to that name creates it again.
 - Sendmail mode and `ingest` take `--inbox`, defaulting to `default`.
 
@@ -186,3 +187,6 @@ Known limits, on purpose for the first release: codes in other languages without
 - Per inbox, three triggers: MAIL FROM, RCPT TO and AUTH. Each has an SMTP code from 400 to 599 and a probability from 0 to 100.
 - Chaos applies once the session knows its inbox. MAIL FROM and RCPT TO use the AUTH username. An `X-Inbox` header arrives too late for the session triggers and only affects storage.
 - Chaos is off by default. An inbox with chaos on shows it in the sidebar, following the rule that only things needing attention get color.
+- A session without a login belongs to `default`, so its triggers apply to it. A trigger at 0 percent is stored and counts as off.
+- The AUTH trigger is rolled after the credentials passed, so a wrong password is 535 with or without chaos. A trigger that fires answers `<code> <class>.0.0 Chaos: this inbox fails this command on purpose`, and the command has no effect: a failed MAIL FROM leaves no sender, a failed RCPT TO adds no recipient.
+- A change applies from the next SMTP command, also in sessions that are already open.
