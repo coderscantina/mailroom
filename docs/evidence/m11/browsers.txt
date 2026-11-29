@@ -1,0 +1,126 @@
+Browser runs, 2026-11-29, Playwright 1.64.1 (Chromium 156, WebKit 27.2, Firefox 157).
+
+  bun run e2e                                        # Chromium only, the default
+  bunx playwright test --project=webkit              # the list and reader journeys
+  bunx playwright test --project=firefox             # smoke: start, list, reader
+  MAILROOM_E2E_BIN=<binary> bunx playwright test ... # against a built binary, not cargo run
+
+macOS
+=====
+Chromium, `bun run build && bun run e2e` (debug server through cargo run): 54 passed.
+
+WebKit:
+  ✘   1 [webkit] › e2e/reader.spec.ts:76:3 › the fixture corpus › every fixture renders in the reader with no console errors (15.9s)
+  ✓   3 [webkit] › e2e/reader.spec.ts:145:1 › no script in an HTML message runs (951ms)
+  ✓   4 [webkit] › e2e/reader.spec.ts:175:1 › a hostile message loads nothing from the network until remote images are asked for (3.5s)
+  ✓   5 [webkit] › e2e/reader.spec.ts:268:1 › new mail appears within one frame of its event, without moving the selection (506ms)
+  ✓   6 [webkit] › e2e/reader.spec.ts:313:1 › every action works from the keyboard (983ms)
+  ✓   7 [webkit] › e2e/reader.spec.ts:377:1 › links and codes show in their tab, and c and l copy the primary ones (554ms)
+  ✓   8 [webkit] › e2e/reader.spec.ts:413:1 › mark all read and delete all clear an inbox from its menu (1.5s)
+  ✓   9 [webkit] › e2e/reader.spec.ts:439:7 › the demo data › the list and the reader pass axe without overflow in dark at 1440px (2.2s)
+  ✓  10 [webkit] › e2e/reader.spec.ts:439:7 › the demo data › the list and the reader pass axe without overflow in dark at 1024px (2.1s)
+  ✓  11 [webkit] › e2e/reader.spec.ts:439:7 › the demo data › the list and the reader pass axe without overflow in dark at 768px (1.9s)
+  ✓  12 [webkit] › e2e/reader.spec.ts:439:7 › the demo data › the list and the reader pass axe without overflow in dark at 390px (2.2s)
+  ✓  13 [webkit] › e2e/reader.spec.ts:439:7 › the demo data › the list and the reader pass axe without overflow in light at 1440px (2.1s)
+  ✓  14 [webkit] › e2e/reader.spec.ts:439:7 › the demo data › the list and the reader pass axe without overflow in light at 1024px (2.2s)
+  ✓  15 [webkit] › e2e/reader.spec.ts:439:7 › the demo data › the list and the reader pass axe without overflow in light at 768px (1.9s)
+  ✓  16 [webkit] › e2e/reader.spec.ts:439:7 › the demo data › the list and the reader pass axe without overflow in light at 390px (2.2s)
+  ✓  17 [webkit] › e2e/reader.spec.ts:471:3 › the demo data › the newsletter shows its images, and remote ones on request (953ms)
+  1 failed
+  15 passed (47.5s)
+  ✓  1 [webkit] › e2e/reader.spec.ts:105:3 › the fixture corpus › a search from the contract table returns the expected messages (2.3s)
+  1 passed (6.9s)
+  (the failure lists "ResizeObserver loop completed with undelivered notifications." 25 times)
+
+Firefox did not start on this machine: Playwright's Firefox 157 exits with "Could not find
+profile folder." for any profile path, also outside the tests (a bare firefox.launch()),
+also with TMPDIR in another directory. Chromium and WebKit start from the same shell. The
+Firefox smoke run passed on Linux instead.
+
+Linux (Docker, arm64), against the static musl build
+====================================================
+chromium, webkit and firefox projects, MAILROOM_E2E_BIN=/bin/mailroom (static musl)
+  ✓   1 [chromium] › e2e/access.spec.ts:8:1 › the API refuses requests without the token (31ms)
+  ✓   2 [chromium] › e2e/access.spec.ts:18:3 › the UI asks for the token and signs in with it (dark) (924ms)
+  ✓   3 [chromium] › e2e/access.spec.ts:18:3 › the UI asks for the token and signs in with it (light) (803ms)
+  ✓   4 [chromium] › e2e/checks.spec.ts:12:1 › the Checks tab shows the HTML check and runs the link check only on request (822ms)
+  ✓   5 [chromium] › e2e/inbox-empty.spec.ts:8:1 › an empty inbox shows how to send to it, with the server real SMTP bind (1.1s)
+  ✓   6 [chromium] › e2e/live.spec.ts:5:1 › a message sent over SMTP updates the sidebar count without a reload (141ms)
+  ✓   7 [chromium] › e2e/reader.spec.ts:76:3 › the fixture corpus › every fixture renders in the reader with no console errors (12.5s)
+  ✓   8 [chromium] › e2e/reader.spec.ts:105:3 › the fixture corpus › a search from the contract table returns the expected messages (2.0s)
+  ✓   9 [chromium] › e2e/reader.spec.ts:145:1 › no script in an HTML message runs (654ms)
+  ✓  10 [chromium] › e2e/reader.spec.ts:175:1 › a hostile message loads nothing from the network until remote images are asked for (3.0s)
+  ✓  11 [chromium] › e2e/reader.spec.ts:268:1 › new mail appears within one frame of its event, without moving the selection (258ms)
+  ✓  12 [chromium] › e2e/reader.spec.ts:313:1 › every action works from the keyboard (614ms)
+  ✓  13 [chromium] › e2e/reader.spec.ts:377:1 › links and codes show in their tab, and c and l copy the primary ones (368ms)
+  ✓  14 [chromium] › e2e/reader.spec.ts:413:1 › mark all read and delete all clear an inbox from its menu (1.2s)
+  ✓  15 [chromium] › e2e/reader.spec.ts:439:7 › the demo data › the list and the reader pass axe without overflow in dark at 1440px (2.0s)
+  ✓  16 [chromium] › e2e/reader.spec.ts:439:7 › the demo data › the list and the reader pass axe without overflow in dark at 1024px (1.9s)
+  ✓  17 [chromium] › e2e/reader.spec.ts:439:7 › the demo data › the list and the reader pass axe without overflow in dark at 768px (1.7s)
+  ✓  18 [chromium] › e2e/reader.spec.ts:439:7 › the demo data › the list and the reader pass axe without overflow in dark at 390px (1.7s)
+  ✓  19 [chromium] › e2e/reader.spec.ts:439:7 › the demo data › the list and the reader pass axe without overflow in light at 1440px (1.9s)
+  ✓  20 [chromium] › e2e/reader.spec.ts:439:7 › the demo data › the list and the reader pass axe without overflow in light at 1024px (1.9s)
+  ✓  21 [chromium] › e2e/reader.spec.ts:439:7 › the demo data › the list and the reader pass axe without overflow in light at 768px (1.6s)
+  ✓  22 [chromium] › e2e/reader.spec.ts:439:7 › the demo data › the list and the reader pass axe without overflow in light at 390px (1.7s)
+  ✓  23 [chromium] › e2e/reader.spec.ts:471:3 › the demo data › the newsletter shows its images, and remote ones on request (670ms)
+  ✓  24 [chromium] › e2e/settings.spec.ts:22:1 › chaos switched on in the settings fails the next SMTP session of that inbox only (1.3s)
+  ✓  25 [chromium] › e2e/settings.spec.ts:49:1 › retention caps and plus-address tags are checked, saved and read back (886ms)
+  ✓  26 [chromium] › e2e/settings.spec.ts:77:1 › the tag rules save on their own in the settings (764ms)
+  ✓  27 [chromium] › e2e/settings.spec.ts:92:1 › the settings of an inbox that does not exist say so (141ms)
+  ✓  28 [chromium] › e2e/shell.spec.ts:25:1 › the sidebar lists inboxes with unread counts and a chaos marker (268ms)
+  ✓  29 [chromium] › e2e/shell.spec.ts:38:1 › search, the palette, g i and the help dialog work from the keyboard (953ms)
+  ✓  30 [chromium] › e2e/shell.spec.ts:73:1 › a live inbox.counts frame updates the sidebar without a reload (201ms)
+  ✓  31 [chromium] › e2e/shell.spec.ts:100:1 › the real event stream answers with SSE through the guard (150ms)
+  ✓  32 [chromium] › e2e/shell.spec.ts:112:1 › panes resize and keep their widths (394ms)
+  ✓  33 [chromium] › e2e/shell.spec.ts:136:1 › the appearance menu switches theme, accent and language (2.7s)
+  ✓  34 [chromium] › e2e/shell.spec.ts:160:1 › under 768px the list and the reader are two steps, and the sidebar is a drawer (1.7s)
+  ✓  35 [chromium] › e2e/shell.spec.ts:187:5 › the shell passes axe without horizontal overflow in dark at 1440px (2.0s)
+  ✓  36 [chromium] › e2e/shell.spec.ts:187:5 › the shell passes axe without horizontal overflow in dark at 1024px (676ms)
+  ✓  37 [chromium] › e2e/shell.spec.ts:187:5 › the shell passes axe without horizontal overflow in dark at 768px (481ms)
+  ✓  38 [chromium] › e2e/shell.spec.ts:187:5 › the shell passes axe without horizontal overflow in dark at 390px (1.4s)
+  ✓  39 [chromium] › e2e/shell.spec.ts:187:5 › the shell passes axe without horizontal overflow in light at 1440px (2.0s)
+  ✓  40 [chromium] › e2e/shell.spec.ts:187:5 › the shell passes axe without horizontal overflow in light at 1024px (664ms)
+  ✓  41 [chromium] › e2e/shell.spec.ts:187:5 › the shell passes axe without horizontal overflow in light at 768px (491ms)
+  ✓  42 [chromium] › e2e/shell.spec.ts:187:5 › the shell passes axe without horizontal overflow in light at 390px (1.4s)
+  ✓  43 [chromium] › e2e/shell.spec.ts:221:1 › every inbox fixture is named in the sidebar (176ms)
+  ✓  44 [chromium] › e2e/tags.spec.ts:57:3 › tags, rules and release › a rule added in the UI tags the next matching message (1.7s)
+  ✓  45 [chromium] › e2e/tags.spec.ts:85:3 › tags, rules and release › t edits the tags, and a sidebar tag narrows the list (947ms)
+  ✓  46 [chromium] › e2e/tags.spec.ts:110:3 › tags, rules and release › the release dialog checks the allowlist and shows the relay answer (904ms)
+  ✓  47 [chromium] › e2e/tags.spec.ts:142:7 › tags, rules and release › tags, rules and release pass axe without overflow in dark at 1440px (3.3s)
+  ✓  48 [chromium] › e2e/tags.spec.ts:142:7 › tags, rules and release › tags, rules and release pass axe without overflow in dark at 1024px (3.4s)
+  ✓  49 [chromium] › e2e/tags.spec.ts:142:7 › tags, rules and release › tags, rules and release pass axe without overflow in dark at 768px (4.0s)
+  ✓  50 [chromium] › e2e/tags.spec.ts:142:7 › tags, rules and release › tags, rules and release pass axe without overflow in dark at 390px (3.7s)
+  ✓  51 [chromium] › e2e/tags.spec.ts:142:7 › tags, rules and release › tags, rules and release pass axe without overflow in light at 1440px (3.3s)
+  ✓  52 [chromium] › e2e/tags.spec.ts:142:7 › tags, rules and release › tags, rules and release pass axe without overflow in light at 1024px (3.4s)
+  ✓  53 [chromium] › e2e/tags.spec.ts:142:7 › tags, rules and release › tags, rules and release pass axe without overflow in light at 768px (4.0s)
+  ✓  54 [chromium] › e2e/tags.spec.ts:142:7 › tags, rules and release › tags, rules and release pass axe without overflow in light at 390px (3.7s)
+  ✘  55 [webkit] › e2e/reader.spec.ts:76:3 › the fixture corpus › every fixture renders in the reader with no console errors (25.3s)
+  -  56 [webkit] › e2e/reader.spec.ts:105:3 › the fixture corpus › a search from the contract table returns the expected messages
+  ✓  57 [webkit] › e2e/reader.spec.ts:145:1 › no script in an HTML message runs (949ms)
+  ✓  58 [webkit] › e2e/reader.spec.ts:175:1 › a hostile message loads nothing from the network until remote images are asked for (3.8s)
+  ✓  59 [webkit] › e2e/reader.spec.ts:268:1 › new mail appears within one frame of its event, without moving the selection (627ms)
+  ✓  60 [webkit] › e2e/reader.spec.ts:313:1 › every action works from the keyboard (1.2s)
+  ✓  61 [webkit] › e2e/reader.spec.ts:377:1 › links and codes show in their tab, and c and l copy the primary ones (787ms)
+  ✓  62 [webkit] › e2e/reader.spec.ts:413:1 › mark all read and delete all clear an inbox from its menu (3.6s)
+  ✓  63 [webkit] › e2e/reader.spec.ts:439:7 › the demo data › the list and the reader pass axe without overflow in dark at 1440px (2.5s)
+  ✓  64 [webkit] › e2e/reader.spec.ts:439:7 › the demo data › the list and the reader pass axe without overflow in dark at 1024px (2.3s)
+  ✓  65 [webkit] › e2e/reader.spec.ts:439:7 › the demo data › the list and the reader pass axe without overflow in dark at 768px (2.0s)
+  ✓  66 [webkit] › e2e/reader.spec.ts:439:7 › the demo data › the list and the reader pass axe without overflow in dark at 390px (2.3s)
+  ✓  67 [webkit] › e2e/reader.spec.ts:439:7 › the demo data › the list and the reader pass axe without overflow in light at 1440px (2.4s)
+  ✓  68 [webkit] › e2e/reader.spec.ts:439:7 › the demo data › the list and the reader pass axe without overflow in light at 1024px (2.3s)
+  ✓  69 [webkit] › e2e/reader.spec.ts:439:7 › the demo data › the list and the reader pass axe without overflow in light at 768px (2.0s)
+  ✓  70 [webkit] › e2e/reader.spec.ts:439:7 › the demo data › the list and the reader pass axe without overflow in light at 390px (2.2s)
+  ✓  71 [webkit] › e2e/reader.spec.ts:471:3 › the demo data › the newsletter shows its images, and remote ones on request (1.1s)
+  ✓  72 [firefox] › e2e/reader.spec.ts:76:3 › the fixture corpus › every fixture renders in the reader with no console errors (25.4s)
+  ✓  73 [firefox] › e2e/reader.spec.ts:268:1 › new mail appears within one frame of its event, without moving the selection (597ms)
+  ✓  74 [firefox] › e2e/shell.spec.ts:25:1 › the sidebar lists inboxes with unread counts and a chaos marker (473ms)
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  -  1
+    + Received  + 18
+    - Array []
+    + Array [
+    + ]
+  1 failed
+  1 did not run
+  72 passed (3.0m)
+  (the WebKit failure lists "ResizeObserver loop completed with undelivered notifications." 16 times)
