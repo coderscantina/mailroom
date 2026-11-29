@@ -18,6 +18,8 @@ const HUB_CAPACITY: usize = 1024;
 
 pub struct State {
     pub config: ServeArgs,
+    /// The SMTP listener's limits, TLS and auth file, read once at startup.
+    pub smtp: Arc<mailroom_smtp::Config>,
     pub store: Store,
     pub hub: Hub,
     /// Spaces out the `inbox.counts` events of each inbox.
@@ -41,8 +43,10 @@ impl State {
             ..StoreOptions::default()
         };
         let store = Store::open(&data_dir, options).await?;
+        let smtp = Arc::new(crate::smtp_listener::config(&config, &data_dir)?);
         Ok(Arc::new(Self {
             config,
+            smtp,
             store,
             hub: Hub::new(HUB_CAPACITY),
             counts: CountsThrottle::default(),

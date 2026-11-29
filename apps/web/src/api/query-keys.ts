@@ -4,6 +4,8 @@ import type { MessageScope } from './client'
 export const queryKeys = {
   info: ['info'] as const,
   inboxes: ['inboxes'] as const,
+  /** One inbox with its settings. */
+  inbox: (name: string) => ['inbox', name] as const,
   /** Every message list; a scope narrows it to one. */
   lists: ['messages'] as const,
   list: (scope: MessageScope) => ['messages', scope.inbox, scope.q] as const,

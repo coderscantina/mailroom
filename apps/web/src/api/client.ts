@@ -4,8 +4,10 @@ import type {
   ErrorCode,
   HtmlCheck,
   Info,
+  Inbox,
   InboxList,
   LinkCheckList,
+  InboxPatch,
   MessageDetail,
   MessagesPatch,
   MessageSummary,
@@ -243,6 +245,20 @@ export class ApiClient {
   release(id: string, body: ReleaseRequest): Promise<Release> {
     return this.json(`/api/messages/${encodeURIComponent(id)}/release`, {
       method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  }
+
+  /** One inbox with its settings. */
+  inbox(inbox: string, signal?: AbortSignal): Promise<Inbox> {
+    return this.json(`/api/inboxes/${encodeURIComponent(inbox)}`, { signal })
+  }
+
+  /** Replaces the settings the patch holds and returns the inbox. */
+  patchInbox(inbox: string, body: InboxPatch): Promise<Inbox> {
+    return this.json(`/api/inboxes/${encodeURIComponent(inbox)}`, {
+      method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     })

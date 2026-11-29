@@ -61,8 +61,13 @@ utoipa-axum.workspace = true
 rmcp = { workspace = true, features = ["client", "transport-streamable-http-client-reqwest", "transport-child-process"] }
 rustls.workspace = true
 http-body-util = "0.1"
+base64.workspace = true
+bcrypt.workspace = true
+hmac.workspace = true
+md-5.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
+tokio-rustls.workspace = true
 tokio = { workspace = true, features = ["test-util"] }
 tower = { version = "0.5", features = ["util"] }
 

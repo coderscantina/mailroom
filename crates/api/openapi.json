@@ -130,6 +130,46 @@
       }
     },
     "/api/inboxes/{inbox}": {
+      "get": {
+        "tags": [
+          "inboxes"
+        ],
+        "summary": "One inbox with its settings.",
+        "operationId": "get",
+        "parameters": [
+          {
+            "name": "inbox",
+            "in": "path",
+            "description": "The inbox name, normalized",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The inbox",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Inbox"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
       "delete": {
         "tags": [
           "inboxes"
@@ -150,6 +190,56 @@
         "responses": {
           "204": {
             "description": "Deleted"
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "inboxes"
+        ],
+        "summary": "Changes settings: each key in the body replaces its setting, the rest stay. An unknown\nname is created first, as a first mail would. Chaos applies from the next SMTP command\nand the caps at once.",
+        "operationId": "patch",
+        "parameters": [
+          {
+            "name": "inbox",
+            "in": "path",
+            "description": "The inbox name, normalized",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InboxPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The inbox after the change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Inbox"
+                }
+              }
+            }
           },
           "default": {
             "description": "An error",
@@ -1646,6 +1736,66 @@
           }
         }
       },
+      "ChaosSettings": {
+        "type": "object",
+        "description": "The chaos triggers of an inbox. A null trigger is off.",
+        "properties": {
+          "auth": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ChaosTrigger"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mail_from": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ChaosTrigger"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rcpt_to": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ChaosTrigger"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "ChaosTrigger": {
+        "type": "object",
+        "description": "One chaos trigger: the SMTP command fails with `code` in `probability` percent of the\ncases.",
+        "required": [
+          "code",
+          "probability"
+        ],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32",
+            "description": "An SMTP error code, 400 to 599.",
+            "maximum": 599,
+            "minimum": 400
+          },
+          "probability": {
+            "type": "integer",
+            "format": "int32",
+            "description": "0 to 100.",
+            "maximum": 100,
+            "minimum": 0
+          }
+        }
+      },
       "ClientScore": {
         "type": "object",
         "description": "How well one client supports the features the message uses.",
@@ -2013,6 +2163,25 @@
         "description": "A message id: a ULID, sortable by arrival. Written in uppercase, accepted in any case.",
         "example": "01JDXK3M8Q2V7T5R9W4Y6Z0ABC"
       },
+      "Inbox": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/InboxSummary"
+          },
+          {
+            "type": "object",
+            "required": [
+              "settings"
+            ],
+            "properties": {
+              "settings": {
+                "$ref": "#/components/schemas/InboxSettings"
+              }
+            }
+          }
+        ],
+        "description": "An inbox as the settings view shows it: the summary plus the settings."
+      },
       "InboxCounts": {
         "type": "object",
         "description": "`inbox.counts`: an inbox's counts after a change.",
@@ -2057,6 +2226,51 @@
         "description": "A normalized inbox name: lowercase `[a-z0-9][a-z0-9-_.]{0,62}`, per the mail model's inbox\nrouting. Deserializing normalizes, so `\"Shop Frontend\"` reads as `shop-frontend`, and a\nname that normalizes to nothing is an error.",
         "example": "shop"
       },
+      "InboxPatch": {
+        "type": "object",
+        "description": "`PATCH /api/inboxes/{inbox}`: any subset of the settings. A key that is present replaces\nits setting, `chaos` as a whole. A key that is missing keeps it.",
+        "properties": {
+          "chaos": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ChaosSettings"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "max_age_hours": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Null turns the cap off.",
+            "default": null,
+            "minimum": 1
+          },
+          "max_messages": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Null turns the cap off.",
+            "default": null,
+            "minimum": 1
+          },
+          "plus_address_tags": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "default": null
+          }
+        },
+        "additionalProperties": false
+      },
       "InboxRef": {
         "type": "object",
         "description": "`inbox.created`, `inbox.updated`, `inbox.deleted` and `inbox.changed`.",
@@ -2066,6 +2280,41 @@
         "properties": {
           "inbox": {
             "$ref": "#/components/schemas/InboxName"
+          }
+        }
+      },
+      "InboxSettings": {
+        "type": "object",
+        "description": "What can be set per inbox. A new inbox keeps 1,000 messages for 7 days, tags by\nplus-address and has chaos off.",
+        "required": [
+          "plus_address_tags",
+          "chaos"
+        ],
+        "properties": {
+          "chaos": {
+            "$ref": "#/components/schemas/ChaosSettings"
+          },
+          "max_age_hours": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Hours a message is kept. Null turns the cap off.",
+            "minimum": 0
+          },
+          "max_messages": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Most messages kept. Null turns the cap off.",
+            "minimum": 0
+          },
+          "plus_address_tags": {
+            "type": "boolean",
+            "description": "`qa+smoke@x` tags the message `smoke`."
           }
         }
       },

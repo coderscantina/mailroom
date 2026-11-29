@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The list's inbox menu: mark all read, delete all, the inbox's tag rules, delete the inbox.
+// The list's inbox menu: mark all read, delete all, the inbox's settings and tag rules, delete the inbox.
 import Icon from '~/components/Icon.vue'
 import {
   DropdownMenu,
@@ -51,6 +51,13 @@ const rules = useRulesDialog()
       </DropdownMenuItem>
       <template v-if="inbox">
         <DropdownMenuSeparator />
+        <DropdownMenuItem
+          data-demo="settings-link"
+          @select="actions.openSettings"
+        >
+          <Icon name="lucide:settings" />
+          {{ t('settings.open') }}
+        </DropdownMenuItem>
         <DropdownMenuItem
           data-demo="tag-rules"
           @select="rules.open(inbox)"

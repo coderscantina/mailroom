@@ -7,6 +7,7 @@ mod checks;
 mod error;
 mod events;
 mod extract;
+mod inboxes;
 mod messages;
 mod tagging;
 mod web;
@@ -76,7 +77,11 @@ fn api_routes() -> OpenApiRouter<Ctx> {
         .routes(routes!(messages::raw))
         .routes(routes!(messages::html))
         .routes(routes!(messages::part))
-        .routes(routes!(messages::delete_inbox))
+        .routes(routes!(
+            inboxes::get,
+            inboxes::patch,
+            messages::delete_inbox
+        ))
         .routes(routes!(tagging::tags))
         .routes(routes!(tagging::rules, tagging::put_rules))
         .routes(routes!(tagging::release))

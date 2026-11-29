@@ -7,6 +7,7 @@ mod error;
 pub mod events;
 pub mod export;
 pub mod extract;
+mod inbox;
 mod message;
 mod resources;
 mod scalar;
@@ -14,6 +15,7 @@ mod server;
 mod tagging;
 
 pub use error::{ApiError, ErrorBody, ErrorCode};
+pub use inbox::{ChaosSettings, ChaosTrigger, Inbox, InboxPatch, InboxSettings};
 pub use message::{
     Attachment, Deleted, Disposition, Envelope, Header, MessageDetail, MessagesPatch, Part, Updated,
 };

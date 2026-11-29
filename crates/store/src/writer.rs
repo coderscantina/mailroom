@@ -24,6 +24,10 @@ pub use mutate::{InboxChange, Select};
 mod tagging;
 pub(crate) use tagging::releases;
 
+#[path = "settings.rs"]
+mod settings;
+pub(crate) use settings::ChaosMap;
+
 /// Index data FTS5 holds in memory before it writes a segment. A full batch of text-heavy
 /// mail stays below it, so a commit writes one segment.
 const FTS_HASH_BYTES: i64 = 4 * 1024 * 1024;
@@ -74,6 +78,12 @@ pub(crate) enum Job {
     SaveCheck {
         save: checks::SaveCheck,
         reply: oneshot::Sender<Result<()>>,
+    },
+    PatchInbox {
+        inbox: InboxName,
+        patch: mailroom_api::InboxPatch,
+        now: Timestamp,
+        reply: oneshot::Sender<Result<settings::Patched>>,
     },
     Close(oneshot::Sender<()>),
 }
@@ -152,6 +162,8 @@ pub(crate) struct Writer {
     tuning: Tuning,
     /// Commits since the last retention pass. Zero means the store is idle.
     commits_since_retain: u64,
+    /// The chaos triggers of every inbox that has one on, shared with the readers.
+    chaos: ChaosMap,
 }
 
 impl Writer {
@@ -181,9 +193,16 @@ impl Writer {
             last_id,
             tuning,
             commits_since_retain: 0,
+            chaos: ChaosMap::default(),
         };
         writer.load_inboxes().await?;
+        writer.load_chaos().await?;
         Ok(writer)
+    }
+
+    /// The chaos triggers this writer keeps current.
+    pub fn chaos(&self) -> ChaosMap {
+        self.chaos.clone()
     }
 
     /// Serves jobs until [`Job::Close`], then closes the connection, which checkpoints the
@@ -249,6 +268,14 @@ impl Writer {
                 Job::Tags(job) => self.tag_job(job).await,
                 Job::SaveCheck { save, reply } => {
                     let _ = reply.send(self.save_check(save).await);
+                }
+                Job::PatchInbox {
+                    inbox,
+                    patch,
+                    now,
+                    reply,
+                } => {
+                    let _ = reply.send(self.patch_inbox(inbox, patch, now).await);
                 }
                 Job::Close(reply) => break Some(reply),
             }

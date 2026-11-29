@@ -49,6 +49,7 @@ const { t } = useI18n()
       <Tooltip>
         <TooltipTrigger as-child>
           <span
+            data-demo="chaos-marker"
             class="grid size-6 shrink-0 place-items-center rounded-md bg-warning-background/15 text-warning-background dark:bg-warning-background/40 dark:text-warning-foreground"
             aria-hidden="true"
           >

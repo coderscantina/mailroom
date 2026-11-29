@@ -7,8 +7,9 @@ import { useInboxes } from './useInboxes'
 import { deleteAll, deleteInbox, markAllRead, useConfirm } from './useMessageActions'
 
 /**
- * Mark all read, delete all and delete the inbox, for an inbox or for every inbox when it
- * is null. The deletes ask first. The list menu and the command palette share these.
+ * Mark all read, delete all, open the settings and delete the inbox, for an inbox or for
+ * every inbox when it is null. The deletes ask first. The list menu and the command palette
+ * share these.
  */
 export function useInboxActions(inbox: MaybeRefOrGetter<string | null>) {
   const { t } = useI18n()
@@ -36,6 +37,10 @@ export function useInboxActions(inbox: MaybeRefOrGetter<string | null>) {
         confirm: t('inbox.deleteAll'),
         run: () => deleteAll(toValue(inbox)),
       }),
+    openSettings: () => {
+      const name = toValue(inbox)
+      if (name) void router.push({ name: 'inbox-settings', params: { inbox: name } })
+    },
     deleteInbox: () => {
       const name = toValue(inbox)
       if (!name) return

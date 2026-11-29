@@ -20,16 +20,19 @@ mailroom-workload = { path = "crates/workload" }
 anyhow = "1"
 axum = "0.8.9"
 base64 = "0.23"
+bcrypt = "0.19"
 clap = { version = "4.6", features = ["derive", "env"] }
 directories = "6.0"
 encoding_rs = "0.8"
 fastrand = "2.5"
 fs4 = "1.1"
+hmac = "0.13"
 html-escape = "0.3"
 html2text = "0.17"
 jiff = { version = "1.0", features = ["serde"] }
 lettre = { version = "0.11", default-features = false, features = ["smtp-transport", "tokio1-rustls", "ring", "rustls-native-certs", "builder"] }
 mail-parser = { version = "1.0", default-features = false }
+md-5 = "0.11"
 memchr = "2.8"
 rcgen = "0.14"
 # The link check's HTTP client. HTTP/1 only, TLS through the workspace's ring provider.
