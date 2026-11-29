@@ -28,6 +28,7 @@ mail-parser = "1.0"
 rcgen = "0.14"
 rmcp = { version = "3.12", features = ["server", "macros", "transport-streamable-http-server"] }
 rust-embed = "8.14"
+mime_guess = "2.0"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 schemars = "1.2"
 serde = { version = "1", features = ["derive"] }
@@ -42,6 +43,7 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 ts-rs = { version = "12", features = ["serde-json-impl", "no-serde-warnings"] }
 ulid = { version = "3.0", features = ["serde"] }
 utoipa = "6"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
 utoipa-axum = "0.3"
 zstd = "0.14"
 

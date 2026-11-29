@@ -1,0 +1,118 @@
+{
+  "actions": {
+    "close": "Close",
+    "retry": "Retry"
+  },
+  "shell": {
+    "skipToContent": "Skip to content",
+    "mailboxes": "Mailboxes",
+    "drawerDescription": "Inboxes and their unread counts",
+    "openMailboxes": "Open mailboxes",
+    "inboxes": "Inboxes",
+    "allInboxes": "All inboxes",
+    "unreadSuffix": "unread",
+    "chaosOn": "Chaos is on: this inbox answers some SMTP commands with errors",
+    "inboxesFailed": "The inboxes did not load.",
+    "smtpListening": "SMTP listens on {addr}",
+    "resizeSidebar": "Resize the sidebar",
+    "resizeList": "Resize the message list"
+  },
+  "inbox": {
+    "messages": "Messages",
+    "searchLabel": "Search messages",
+    "search": "Search {scope}",
+    "allScope": "all inboxes",
+    "emptyAll": "No mail yet",
+    "emptyAllHint": "Point your app's SMTP at {smtp}. The SMTP username picks the inbox.",
+    "emptyOne": "No mail in {inbox} yet",
+    "emptyOneHint": "Send to SMTP {smtp} with the username {inbox}.",
+    "count": "{count} message in {scope} | {count} messages in {scope}"
+  },
+  "reader": {
+    "label": "Message",
+    "back": "Messages",
+    "empty": "No message selected",
+    "emptyHint": "Pick one from the list to read it here.",
+    "missing": "This message is not here",
+    "missingHint": "It may have been deleted. Go back to the list.",
+    "from": "From",
+    "to": "To",
+    "code": "Code",
+    "copyCode": "Copy code {code}",
+    "copyLink": "Copy link",
+    "openLink": "Open link in a new tab",
+    "linkKind": "{kind} link",
+    "checksPass": "Checks pass",
+    "checkFailed": "HTML {score}",
+    "checkFailedBroken": "HTML {score}, {broken} broken",
+    "release": "Release to a real address",
+    "raw": "Download raw .eml",
+    "delete": "Delete"
+  },
+  "mail": {
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "noSubject": "(no subject)",
+    "attachment": "Attachment",
+    "code": "Code",
+    "link": "Link",
+    "checkFailed": "Check failed"
+  },
+  "auth": {
+    "title": "Enter the access token",
+    "description": "This Mailroom is reachable from other machines, so it asks for the token it was started with.",
+    "token": "Access token",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "wrongToken": "That token is not right.",
+    "failed": "Signing in failed. Check that Mailroom is running."
+  },
+  "appearance": {
+    "label": "Appearance",
+    "theme": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "accent": "Accent",
+    "accents": {
+      "indigo": "Indigo",
+      "blue": "Blue",
+      "violet": "Violet",
+      "rose": "Rose",
+      "orange": "Orange",
+      "amber": "Amber",
+      "emerald": "Emerald",
+      "cyan": "Cyan"
+    },
+    "density": "Density",
+    "comfortable": "Comfortable",
+    "compact": "Compact",
+    "language": "Language"
+  },
+  "commandPalette": {
+    "title": "Command palette",
+    "description": "Jump to an inbox or run an action",
+    "open": "Open the command palette",
+    "jump": "Jump to anything",
+    "placeholder": "Jump to an inbox or an action",
+    "inboxPlaceholder": "Jump to an inbox",
+    "empty": "Nothing matches.",
+    "results": "Results",
+    "actions": "Actions",
+    "lightMode": "Switch to light mode",
+    "darkMode": "Switch to dark mode",
+    "otherLanguage": "Auf Deutsch umschalten"
+  },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "description": "Every key the current screen knows.",
+    "empty": "No shortcuts here.",
+    "help": "Show keyboard shortcuts",
+    "search": "Search messages",
+    "clearSearch": "Clear search and leave the field",
+    "jumpToInbox": "Jump to an inbox",
+    "scopes": {
+      "global": "Everywhere"
+    }
+  }
+}

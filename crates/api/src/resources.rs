@@ -27,6 +27,12 @@ pub struct InboxSummary {
     pub created_at: Timestamp,
 }
 
+/// `GET /api/inboxes`: every inbox, sorted by name, not paginated.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS, ToSchema)]
+pub struct InboxList {
+    pub items: Vec<InboxSummary>,
+}
+
 /// A message in a list, and the data of the `message.added` event.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS, ToSchema)]
 pub struct MessageSummary {

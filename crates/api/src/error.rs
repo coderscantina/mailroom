@@ -18,6 +18,7 @@ pub struct ApiError {
     pub code: ErrorCode,
     pub message: String,
     #[schema(value_type = Option<Object>)]
+    #[ts(type = "Record<string, unknown> | null")]
     pub details: Option<serde_json::Value>,
 }
 
@@ -59,6 +60,25 @@ pub enum ErrorCode {
 }
 
 impl ErrorCode {
+    /// Every code, in the contract's order.
+    pub const ALL: [Self; 15] = [
+        Self::InvalidRequest,
+        Self::InvalidQuery,
+        Self::Unauthorized,
+        Self::ForbiddenHost,
+        Self::NotFound,
+        Self::MethodNotAllowed,
+        Self::WaitTimeout,
+        Self::RelayNotConfigured,
+        Self::PayloadTooLarge,
+        Self::UnsupportedMediaType,
+        Self::ReleaseBlocked,
+        Self::Internal,
+        Self::RelayFailed,
+        Self::IngestBusy,
+        Self::InsufficientStorage,
+    ];
+
     /// The HTTP status code this error is sent with.
     pub fn status(self) -> u16 {
         match self {
