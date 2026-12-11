@@ -35,7 +35,7 @@ All demo mail arrives "Today": SMTP has no way to backdate `received_at`.
 
 ## Gotchas
 
-- `rust-toolchain.toml` pins Rust 1.100.0 with rustfmt and clippy. `mail-parser` 1.0 needs 1.98 or newer, so an older default toolchain fails to build it.
+- `rust-toolchain.toml` pins Rust 1.100.1 with rustfmt and clippy. `mail-parser` 1.0 needs 1.98 or newer, so an older default toolchain fails to build it.
 - Each worktree uses its own `CARGO_TARGET_DIR`. V1Per shared one, filled the disk and mixed builds between branches on 2026-11-11.
 - The defaults are SMTP on 1025 and HTTP on 8025, the same ports Mailpit uses. A running Mailpit makes startup fail with "address in use".
 
