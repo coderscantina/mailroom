@@ -1508,7 +1508,7 @@ dependencies = [
 
 [[package]]
 name = "mailroom-api"
-version = "0.0.0"
+version = "26.12.11"
 dependencies = [
  "clap",
  "jiff",
@@ -1522,7 +1522,7 @@ dependencies = [
 
 [[package]]
 name = "mailroom-mail"
-version = "0.0.0"
+version = "26.12.11"
 dependencies = [
  "base64 0.23.1",
  "encoding_rs",
@@ -1542,7 +1542,7 @@ dependencies = [
 
 [[package]]
 name = "mailroom-server"
-version = "0.0.0"
+version = "26.12.11"
 dependencies = [
  "anyhow",
  "axum",
@@ -1586,7 +1586,7 @@ dependencies = [
 
 [[package]]
 name = "mailroom-smtp"
-version = "0.0.0"
+version = "26.12.11"
 dependencies = [
  "base64 0.23.1",
  "bcrypt",
@@ -1602,7 +1602,7 @@ dependencies = [
 
 [[package]]
 name = "mailroom-store"
-version = "0.0.0"
+version = "26.12.11"
 dependencies = [
  "base64 0.23.1",
  "fastrand",
@@ -1623,7 +1623,7 @@ dependencies = [
 
 [[package]]
 name = "mailroom-workload"
-version = "0.0.0"
+version = "26.12.11"
 dependencies = [
  "anyhow",
  "base64 0.23.1",

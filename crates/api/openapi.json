@@ -3,7 +3,7 @@
   "info": {
     "title": "Mailroom API",
     "description": "Local mail testing. Generated from the route table in apps/server and the wire types in crates/api. When the server has an access token, every path except /healthz and POST /api/session needs it as a bearer token or the UI's session cookie.",
-    "version": "0.0.0"
+    "version": "26.12.11"
   },
   "paths": {
     "/api/assert": {

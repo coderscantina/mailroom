@@ -1,6 +1,6 @@
 {
   "name": "mailroom-web",
-  "version": "0.0.0",
+  "version": "26.12.11",
   "private": true,
   "type": "module",
   "scripts": {
