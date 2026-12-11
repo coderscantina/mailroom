@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-11-29. Read by agents at the start of a thread; rewrite it before handing back.
+Updated 2026-12-11. Read by agents at the start of a thread; rewrite it before handing back.
 
 ## Branches
 
@@ -8,7 +8,7 @@ Updated 2026-11-29. Read by agents at the start of a thread; rewrite it before h
 
 ## Uncommitted work
 
-None.
+None. On 2026-12-11 four commits landed on `main` for the first release: Rust 1.100.1, the extraction fix for "Coder", copyright years and newsletter sign-ups, dates in the system's region and hour cycle, and the row context menu with a read toggle in the reader. Mail stored before the extraction fix keeps its old links and codes.
 
 ## Running
 
