@@ -113,7 +113,7 @@ Every message gets its links and one-time codes extracted at ingest, so tests an
 3. Its path and query (lowercased, `path?query`, without scheme and host) contain a URL keyword of a kind as a plain substring, checked in the order of the table.
 4. Otherwise `other`.
 
-A link counts as `reset`, `verify` or `magic` only when its URL carries a token: a non-empty query, or a path segment of at least 16 characters. Without one, the checks for those kinds are skipped and the next kind is tried. `unsubscribe` needs no token.
+A link counts as `reset`, `verify` or `magic` only when its URL carries a token: a non-empty query, or a path segment of at least 16 characters. Without one, the checks for those kinds are skipped and the next kind is tried. `unsubscribe` needs no token. A link whose lowercased anchor text or path and query contain `newsletter`, `subscrib` or `abonn` signs up for a list and is never `magic`: "Newsletter-Anmeldung" is `other`, "Newsletter-Anmeldung bestätigen" is `verify`.
 
 | Kind | Anchor keywords (English, German) | URL keywords |
 | --- | --- | --- |
@@ -145,9 +145,9 @@ A candidate is dropped when any of these holds:
 - The character after it is a letter, a digit or one of `- / _ @ % €`, or a `.` `,` `:` followed by a digit. This drops dates like `28.11.2026` and `2026-11-28`, times and prices.
 - It is numeric and is directly preceded by a digit and a space, or directly followed by a space and a digit. This drops phone numbers like `+49 30 1234567`.
 - One of the two words before it in the source, across line breaks, starts with an exclusion keyword: `order`, `invoice`, `receipt`, `rechnung`, `bestell`, `auftrag`, `kunden`, `customer`, `account`, `konto`, `ticket`, `tracking`, `sendung`, `ref`, `tel`, `phone`, `fax`, `mobil`, `voucher`, `coupon`, `promo`, `gutschein`, `rabatt`, `discount`, `iban`, `postal`; French `commande`, `factur`, `reçu`, `compte`, `client`, `tél`, `suivi`, `colis`, `remise`, `réduc`; Spanish `pedido`, `recibo`, `cuenta`, `seguimiento`, `envío`, `envio`, `cupón`, `cupon`, `descuento`; Italian `ordine`, `fattur`, `ricevut`, `conto`, `spedizion`, `sconto`, `buono`. This drops `Order #10042`, `Bestellnummer: 100423`, `commande n° 100423` and `promo code SAVE15NOW`.
-- It is exactly four digits and one of the two words before it is a month name: English, German, French, Spanish or Italian, in full or abbreviated, plus `sept`. This drops the year in `November 28, 2026` and `28 de noviembre de 2026`.
+- It is exactly four digits and one of the two words before it is a month name (English, German, French, Spanish or Italian, in full or abbreviated, plus `sept`) or `copyright`, or the first character before it that is not whitespace is `©`. This drops the year in `November 28, 2026`, `28 de noviembre de 2026` and `© 2026 Example`.
 
-**Context words** are words that contain `code` (code, passcode, Bestätigungscode, Anmeldecode, French code), `códig` or `codig` (Spanish código) or `codic` (Italian codice), the words `otp`, `otps`, `pin`, `tan`, `token`, `2fa` and `mfa`, and words starting with `einmal` (Einmalpasswort). A word that starts with an exclusion keyword is never a context word, so "Gutscheincode" gives no context. The candidate's own words do not count.
+**Context words** are words that end with `code` or `codes` (code, passcode, Bestätigungscode, Anmeldecode, French code, but not "Coder"), words that contain `códig` or `codig` (Spanish código) or `codic` (Italian codice), the words `otp`, `otps`, `pin`, `tan`, `token`, `2fa` and `mfa`, and words starting with `einmal` (Einmalpasswort). A word that starts with an exclusion keyword is never a context word, so "Gutscheincode" gives no context. The candidate's own words do not count.
 
 **Confidence**:
 

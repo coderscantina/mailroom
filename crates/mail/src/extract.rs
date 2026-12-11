@@ -105,6 +105,10 @@ const KINDS: [(LinkKind, &[&str], &[&str]); 4] = [
     ),
 ];
 
+/// A link whose anchor text or path and query contain one of these signs up for a list, so
+/// it is never `magic`: "Newsletter-Anmeldung" is a sign-up, not a sign-in.
+const SIGN_UP: &[&str] = &["newsletter", "subscrib", "abonn"];
+
 fn links<'a>(
     text: &str,
     html: &str,
@@ -155,18 +159,21 @@ fn kind(url: &str, text: &str, unsubscribe: &[&str]) -> LinkKind {
         return LinkKind::Unsubscribe;
     }
     let tokened = has_token(url);
-    let tried = || {
-        KINDS
-            .iter()
-            .filter(move |(kind, ..)| tokened || !kind.finishes_a_flow())
-    };
     let text = text.to_lowercase();
+    let path = path_and_query(url).to_lowercase();
+    let sign_up = SIGN_UP
+        .iter()
+        .any(|word| text.contains(word) || path.contains(word));
+    let tried = || {
+        KINDS.iter().filter(move |(kind, ..)| {
+            (tokened || !kind.finishes_a_flow()) && !(sign_up && *kind == LinkKind::Magic)
+        })
+    };
     if let Some((kind, ..)) =
         tried().find(|(_, words, _)| words.iter().any(|word| starts_a_word_in(&text, word)))
     {
         return *kind;
     }
-    let path = path_and_query(url).to_lowercase();
     tried()
         .find(|(.., words)| words.iter().any(|word| path.contains(word)))
         .map_or(LinkKind::Other, |(kind, ..)| *kind)
@@ -488,9 +495,12 @@ const MONTHS: &[&str] = &[
     "ott",
 ];
 
-/// Parts of words that make a context word: `code` (also French), Spanish `código`, Italian
-/// `codice`.
-const CODE_WORDS: &[&str] = &["code", "códig", "codig", "codic"];
+/// Endings of words that make a context word: `code` (also French) and `codes`, as in
+/// passcode and Bestätigungscode. "Coder" and "encoded" do not end with one.
+const CODE_ENDINGS: &[&str] = &["code", "codes"];
+
+/// Parts of words that make a context word: Spanish `código`, Italian `codice`.
+const CODE_PARTS: &[&str] = &["códig", "codig", "codic"];
 
 /// A word in a source: its line, its range in characters within that line, and its
 /// lowercase text.
@@ -511,7 +521,8 @@ impl Word {
     fn is_context(&self) -> bool {
         let lower = self.lower.as_str();
         !self.is_excluded()
-            && (CODE_WORDS.iter().any(|part| lower.contains(part))
+            && (CODE_ENDINGS.iter().any(|ending| lower.ends_with(ending))
+                || CODE_PARTS.iter().any(|part| lower.contains(part))
                 || matches!(
                     lower,
                     "otp" | "otps" | "pin" | "tan" | "token" | "2fa" | "mfa"
@@ -679,6 +690,7 @@ fn candidate(chars: &[char], at: usize, line: usize) -> Option<Candidate> {
 }
 
 /// The drop rules: neighbouring characters, phone numbers, exclusion keywords and years.
+/// A four-digit number is a year after a month name, `©` or `copyright`.
 fn dropped(chars: &[char], candidate: &Candidate, words: &[Word]) -> bool {
     let (start, end) = (candidate.start, candidate.end);
     let before = start.checked_sub(1).map(|at| chars[at]);
@@ -713,9 +725,18 @@ fn dropped(chars: &[char], candidate: &Candidate, words: &[Word]) -> bool {
         .unwrap_or(words.len());
     let previous = &words[first.saturating_sub(2)..first];
     let four_digits = candidate.value.len() == 4 && candidate.numeric;
-    previous
+    let after_copyright = chars[..start]
         .iter()
-        .any(|word| word.is_excluded() || (four_digits && MONTHS.contains(&word.lower.as_str())))
+        .rev()
+        .find(|c| !c.is_whitespace())
+        .is_some_and(|c| *c == '©');
+    if four_digits && after_copyright {
+        return true;
+    }
+    previous.iter().any(|word| {
+        word.is_excluded()
+            || (four_digits && (word.lower == "copyright" || MONTHS.contains(&word.lower.as_str())))
+    })
 }
 
 /// `high` with a context word close by on the line, or above a code that is the whole line.
@@ -825,6 +846,18 @@ mod tests {
             kind("https://x.test/a", "", &["https://x.test/a"]),
             LinkKind::Unsubscribe
         );
+        assert_eq!(
+            kind("https://x.test/subscribe?u=1", "Newsletter-Anmeldung", &[]),
+            LinkKind::Other
+        );
+        assert_eq!(
+            kind(
+                "https://x.test/c?t=1",
+                "Newsletter-Anmeldung bestätigen",
+                &[]
+            ),
+            LinkKind::Verify
+        );
     }
 
     #[test]
@@ -843,6 +876,13 @@ mod tests {
         assert!(values("promo code SAVE15NOW").is_empty());
         assert!(values("Gutscheincode: WINTER25").is_empty());
         assert!(values("Code valid until November 2026").is_empty());
+        assert!(values("Your code is below.\n© 2026 Example").is_empty());
+        assert!(values("Your code is below.\nCopyright 2026 Example").is_empty());
+        assert!(values("© 2026 Coder's Cantina, 1020 Vienna").is_empty());
+        assert_eq!(
+            values("Dein Bestätigungscode: 4821"),
+            [("4821".into(), high)]
+        );
         assert!(values("Bestellnummer: 100423, code").is_empty());
         assert!(values("Your code is 482913 and no context here at all").len() == 1);
         assert!(values("482913").is_empty());
