@@ -46,6 +46,8 @@
     "noMatch": "Keine Nachricht passt",
     "noMatchHint": "Versuch weniger Wörter, oder such mit inbox: in allen Postfächern.",
     "picked": "Ausgewählt",
+    "pick": "Auswählen",
+    "unpick": "Abwählen",
     "unread": "Ungelesen",
     "bulkActions": "Aktionen für die ausgewählten Nachrichten",
     "selected": "{count} ausgewählt | {count} ausgewählt",

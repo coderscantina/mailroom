@@ -98,6 +98,7 @@ const remove = () => {
           :facts="facts"
           :now="now"
           :can-release="canRelease"
+          @read="markRead([detail.data.value.id], !detail.data.value.read)"
           @tags="detail.data.value && tagEditor.open([detail.data.value])"
           @release="releasing = true"
           @raw="downloadRaw"

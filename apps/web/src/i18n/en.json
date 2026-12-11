@@ -46,6 +46,8 @@
     "noMatch": "No messages match",
     "noMatchHint": "Try fewer words, or search every inbox with inbox:.",
     "picked": "Picked",
+    "pick": "Pick",
+    "unpick": "Unpick",
     "unread": "Unread",
     "bulkActions": "Actions for the picked messages",
     "selected": "{count} picked | {count} picked",

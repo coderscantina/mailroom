@@ -5,11 +5,12 @@
 import { useMediaQuery } from '@vueuse/core'
 import { useVirtualizer } from '@tanstack/vue-virtual'
 
-import { ApiError } from '~/api/client'
+import { ApiError, messageUrl } from '~/api/client'
 import Icon from '~/components/Icon.vue'
 import BulkBar from '~/components/mail/BulkBar.vue'
 import InboxActions from '~/components/mail/InboxActions.vue'
 import InboxEmpty from '~/components/mail/InboxEmpty.vue'
+import MessageMenu from '~/components/mail/MessageMenu.vue'
 import MessageRow from '~/components/mail/MessageRow.vue'
 import SearchError from '~/components/mail/SearchError.vue'
 import { dayLabel } from '~/components/mail/format'
@@ -247,6 +248,12 @@ const editTags = () => {
   tagEditor.open(messages.value.filter((message) => ids.has(message.id)))
 }
 
+/** What a row's menu acts on: the picked messages when the row is one of them, else the row. */
+const picked = computed(() => messages.value.filter((message) => selected.value.has(message.id)))
+const menuTargets = (message: MessageSummary) => (selected.value.has(message.id) ? picked.value : [message])
+const idsOf = (list: MessageSummary[]) => list.map((message) => message.id)
+const downloadRaw = (id: string) => window.location.assign(messageUrl(id, 'raw', { download: '1' }))
+
 useShortcut({ keys: '/', description: () => t('shortcuts.search'), handler: () => search.value?.focus() })
 useShortcut({ keys: 'escape', description: () => t('shortcuts.clearSearch'), handler: null })
 useShortcut({ keys: 'j', description: () => t('shortcuts.next'), handler: () => move(1) })
@@ -414,24 +421,34 @@ const demoAttr = (id: string) => (id === props.message ? 'row-selected' : id ===
             v-else
             class="px-2 pb-px"
           >
-            <a
-              :href="router.resolve(routeFor(item.message.id)).href"
-              :data-id="item.message.id"
-              :data-demo="demoAttr(item.message.id)"
-              :aria-current="item.message.id === props.message ? 'true' : undefined"
-              class="block w-full cursor-pointer rounded-control text-left transition-colors duration-150 ease-butter focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-              :class="[
-                item.message.id === props.message || selected.has(item.message.id) ? 'bg-fill' : 'hover:bg-fill/60',
-                item.message.id === cursor && !props.message && 'outline-2 -outline-offset-2 outline-hairline',
-              ]"
-              @click.prevent="click($event, item.message.id)"
+            <MessageMenu
+              :targets="menuTargets(item.message)"
+              :picked="selected.has(item.message.id)"
+              @read="(read) => markRead(idsOf(menuTargets(item.message)), read)"
+              @tags="tagEditor.open(menuTargets(item.message))"
+              @pick="toggle(item.message.id)"
+              @raw="downloadRaw(item.message.id)"
+              @delete="removeIds(idsOf(menuTargets(item.message)))"
             >
-              <MessageRow
-                :message="item.message"
-                :selected="item.message.id === props.message || selected.has(item.message.id)"
-                :checked="selected.has(item.message.id)"
-              />
-            </a>
+              <a
+                :href="router.resolve(routeFor(item.message.id)).href"
+                :data-id="item.message.id"
+                :data-demo="demoAttr(item.message.id)"
+                :aria-current="item.message.id === props.message ? 'true' : undefined"
+                class="block w-full cursor-pointer rounded-control text-left transition-colors duration-150 ease-butter focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                :class="[
+                  item.message.id === props.message || selected.has(item.message.id) ? 'bg-fill' : 'hover:bg-fill/60 data-[state=open]:bg-fill',
+                  item.message.id === cursor && !props.message && 'outline-2 -outline-offset-2 outline-hairline',
+                ]"
+                @click.prevent="click($event, item.message.id)"
+              >
+                <MessageRow
+                  :message="item.message"
+                  :selected="item.message.id === props.message || selected.has(item.message.id)"
+                  :checked="selected.has(item.message.id)"
+                />
+              </a>
+            </MessageMenu>
           </div>
         </div>
       </div>

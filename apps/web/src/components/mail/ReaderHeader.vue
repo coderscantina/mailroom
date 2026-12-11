@@ -12,7 +12,7 @@ import type { MessageSummary } from '~/generated'
 import { useI18n } from '~/plugins/i18n'
 
 defineProps<{ message: MessageSummary; facts: ReaderFacts; now: Date; canRelease: boolean }>()
-defineEmits<{ tags: []; release: []; raw: []; delete: [] }>()
+defineEmits<{ read: []; tags: []; release: []; raw: []; delete: [] }>()
 
 const { t, dateLocale } = useI18n()
 const words = computed(() => ({ today: t('mail.today'), yesterday: t('mail.yesterday') }))
@@ -26,6 +26,8 @@ const words = computed(() => ({ today: t('mail.today'), yesterday: t('mail.yeste
       </h2>
       <ReaderActions
         :can-release="canRelease"
+        :read="message.read"
+        @read="$emit('read')"
         @tags="$emit('tags')"
         @release="$emit('release')"
         @raw="$emit('raw')"
