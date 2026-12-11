@@ -14,7 +14,7 @@ import { useI18n } from '~/plugins/i18n'
 defineProps<{ message: MessageSummary; facts: ReaderFacts; now: Date; canRelease: boolean }>()
 defineEmits<{ tags: []; release: []; raw: []; delete: [] }>()
 
-const { t, locale } = useI18n()
+const { t, dateLocale } = useI18n()
 const words = computed(() => ({ today: t('mail.today'), yesterday: t('mail.yesterday') }))
 </script>
 
@@ -45,7 +45,7 @@ const words = computed(() => ({ today: t('mail.today'), yesterday: t('mail.yeste
       <time
         class="text-right text-muted tabular-nums"
         :datetime="message.received_at"
-      >{{ formatWhen(message.received_at, now, locale, words) }}</time>
+      >{{ formatWhen(message.received_at, now, dateLocale, words) }}</time>
 
       <span class="text-muted">{{ t('reader.to') }}</span>
       <span class="truncate select-text">

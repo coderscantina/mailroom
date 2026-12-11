@@ -15,7 +15,7 @@ import { useI18n } from '~/plugins/i18n'
 
 const props = defineProps<{ message: MessageDetail }>()
 
-const { t, locale } = useI18n()
+const { t, dateLocale } = useI18n()
 const now = useNow()
 
 const html = useHtmlCheck(() => props.message.id, () => props.message.has_html)
@@ -230,7 +230,7 @@ const row = 'flex gap-3 border-t border-divider py-3'
         <span
           v-if="checked?.checked_at"
           class="text-muted max-sm:hidden"
-        >{{ t('checks.checkedAt', { when: formatWhen(checked.checked_at, now, locale, words) }) }}</span>
+        >{{ t('checks.checkedAt', { when: formatWhen(checked.checked_at, now, dateLocale, words) }) }}</span>
         <Button
           v-if="message.links.length"
           variant="fill"

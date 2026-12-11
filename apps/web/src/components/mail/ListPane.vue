@@ -29,7 +29,7 @@ import { useI18n } from '~/plugins/i18n'
 
 const props = defineProps<{ inbox: string | null; message: string | null }>()
 
-const { t, locale } = useI18n()
+const { t, dateLocale } = useI18n()
 const shell = useShell()
 const info = useInfo()
 const route = useRoute()
@@ -75,7 +75,7 @@ const items = computed<Item[]>(() => {
   const list: Item[] = []
   let day = ''
   for (const message of messages.value) {
-    const label = dayLabel(message.received_at, now.value, locale.value, words.value)
+    const label = dayLabel(message.received_at, now.value, dateLocale.value, words.value)
     if (label !== day) list.push({ kind: 'day', key: `day:${label}`, label })
     day = label
     list.push({ kind: 'row', key: message.id, message })

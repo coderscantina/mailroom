@@ -8,7 +8,7 @@ export interface DayWords {
 
 const dayKey = (date: Date) => date.toDateString()
 
-/** `14:31` in the reader's locale. */
+/** `14:31`, or `02:31 PM` where the locale counts 12 hours. */
 export const formatTime = (iso: string, locale: string): string =>
   new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
 

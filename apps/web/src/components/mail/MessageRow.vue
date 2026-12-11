@@ -12,7 +12,7 @@ import { useI18n } from '~/plugins/i18n'
 
 const props = defineProps<{ message: MessageSummary; selected: boolean; checked?: boolean; checkFailed?: boolean }>()
 
-const { t, locale } = useI18n()
+const { t, dateLocale } = useI18n()
 const dim = computed(() => [
   'transition-opacity duration-100 motion-reduce:transition-none',
   props.message.read && !props.selected && 'opacity-70',
@@ -46,7 +46,7 @@ const dim = computed(() => [
           :class="!message.read ? 'font-semibold text-primary' : 'text-muted'"
           :datetime="message.received_at"
         >
-          {{ formatTime(message.received_at, locale) }}
+          {{ formatTime(message.received_at, dateLocale) }}
         </time>
       </div>
       <div class="flex items-center gap-3">

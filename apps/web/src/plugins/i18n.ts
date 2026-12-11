@@ -1,9 +1,10 @@
 // Adapted from Kit (f447e797, MIT): resources/js/plugins/i18n.ts.
-import type { App } from 'vue'
+import { computed, type App } from 'vue'
 import { createI18n, type Composer } from 'vue-i18n'
 
 import de from '~/i18n/de.json'
 import en from '~/i18n/en.json'
+import { dateLocale as combine, systemDates } from '~/lib/date-locale'
 
 export type MessageSchema = typeof en
 
@@ -79,10 +80,14 @@ function t(key: MessageKey, named?: Record<string, unknown>, plural?: number): s
   return named ? composer.t(key, named) : composer.t(key)
 }
 
+/** The locale every date and time renders in: the UI language with the system's date settings. */
+const dateLocale = computed(() => combine(composer.locale.value, systemDates()))
+
 export function useI18n() {
   return {
     t,
     locale: composer.locale,
+    dateLocale,
     locales,
     setLocale,
   }

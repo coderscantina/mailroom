@@ -11,7 +11,7 @@ const SHOWN = 3
 
 const props = defineProps<{ releases: Release[]; now: Date }>()
 
-const { t, locale } = useI18n()
+const { t, dateLocale } = useI18n()
 const words = computed(() => ({ today: t('mail.today'), yesterday: t('mail.yesterday') }))
 const latest = computed(() => [...props.releases].reverse().slice(0, SHOWN))
 </script>
@@ -37,7 +37,7 @@ const latest = computed(() => [...props.releases].reverse().slice(0, SHOWN))
       <span class="shrink-0">{{
         t(release.ok ? 'release.sentTo' : 'release.failedTo', {
           to: release.to.join(', '),
-          when: formatWhen(release.at, now, locale, words),
+          when: formatWhen(release.at, now, dateLocale, words),
         })
       }}</span>
       <span
